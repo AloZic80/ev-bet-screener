@@ -1,5 +1,7 @@
 # 0xBeta Screener: notes for Claude and other agents
 
+> **The notes moved (owner, 2026-11-28: "i do want them private ... as long as i dont have to get the paid version of Github").** GitHub Pages serves this repo for free only while it is public, so the app stays public and the notes went to a private repo: **`AloZic80/ev-bet-notes`** (attach it to the session with `add_repo`, access `push`, then clone it). It holds `agent-notes/`, `memory/`, `HANDOFF.md` and the audit reports. Every path below that starts `agent-notes/`, `memory/` or `HANDOFF.md` means that repo. Only `agent-notes/dk-predictions-2026-11-22_import.json` stays here, because two tests read it. Write new reports, history lines and decision notes in the private repo, never in this one. Never put the owner's bet exports, backups or a key in this public repo.
+
 ## What this is
 - A sports-betting screener in one file: `index.html` (HTML, CSS and JavaScript, about 11,700 lines).
   `phone.html` only frames `index.html` at phone width (Settings > Layout > Phone on a computer). There is no build step.
@@ -113,7 +115,7 @@
 - **Screens:** check every layout change at 390, 1000, 1280 and 1960 px. Counts on screen must match what is listed.
 - **Words:** plain language for someone who may not know betting; say exactly what to type at the book.
 
-## Where things are written down
+## Where things are written down (all `memory/` paths are in the private repo `AloZic80/ev-bet-notes`)
 | Need | Read |
 |---|---|
 | The current rule for something (formula, version, tests) | `memory/index.md`, then the one file it points to |
