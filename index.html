@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.80</title>
+<title>0xBeta Screener v5.81</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2304,7 +2304,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.80</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.81</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3288,7 +3288,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.80';
+const SCREENER_VERSION='v5.81';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -14127,6 +14127,14 @@ setTimeout(()=>refreshLivePrices(true), 1500);
 const BOOK_NAME={kalshi:'Kalshi', poly:'Polymarket US', novig:'Novig'};
 const BOOK_HOME={kalshi:'https://kalshi.com/', poly:'https://polymarket.us/', novig:'https://novig.com/', dk:'https://sportsbook.draftkings.com/', pp:'https://app.prizepicks.com/', px:'https://www.prophetx.co/'};   // v4.04: + PrizePicks
 const isPhone=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
+/* v5.81 (owner: "make ProphetX open up prefilled"): ProphetX opens a slip with the bet in it from its own id for that side (strike id), which the Worker looks up (GET /mine/prophetx/slip: the one game with exactly these two teams, then the one selection of that kind, team and line). No exact find: its home page. */
+function pxSlipQs(b){ const AH=giTeamsOf(b), kind=String(b&&b.kind||''); if(!AH || !/^(moneyline|spread|total)$/.test(kind)) return null;
+  const full=x=>x.name||((x.loc||'')+' '+(x.nick||'')).trim(), start=b.start||(b.gameInfo&&b.gameInfo.startISO), d=start?new Date(start):null; if(!d || isNaN(d)) return null;
+  const mk=String(b.market||'').match(/^([+-]?[\d.]+)/), line=mk?parseFloat(mk[1]):null, tx=kind==='total'?null:giTeamFor(b,b.team||b.name); if(kind!=='total' && !tx) return null;
+  const p={home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind}; if(tx) p.team=full(tx); if(kind!=='moneyline' && line!=null && isFinite(line)) p.line=String(line); if(kind==='total') p.side=String(b.side||sideOf(b)||'');
+  return new URLSearchParams(p).toString(); }
+function pxSlipUrl(j){ const id=encodeURIComponent(j.strikeId), od=j.odds!=null?encodeURIComponent(j.odds):'';
+  return isPhone() ? 'https://prophetx.onelink.me/E5Yi/autofill?deep_link_value=addtobetslip&deep_link_sub2='+id+(od?'&deep_link_sub3='+od:'') : 'https://www.prophetx.co/?action=addtobetslip&line_id='+id+'&line_ids='+id+(od?'&odds='+od:''); }
 function bookUrl(src, q, amount){
   if(!q || (!q.ok && !q.outcome)) return BOOK_HOME[src]||null;
   if(src==='novig' && q.outcome){
@@ -15256,6 +15264,7 @@ document.addEventListener('click', async e=>{
   e.preventDefault(); e.stopPropagation();
   const w=isPhone()?null:slipWindow();   // open now (pop-up blockers), point it once we know where   // v4.04: not on a phone (see slipReady)
   let url=BOOK_HOME[src], miss=null, kq=null;   // v5.20: kq = the Kalshi quote, for the market name
+  if(src==='px'){ try{ const qs=pxSlipQs(obj); if(qs){ const r=await fetch(API_BASE+'/mine/prophetx/slip?'+qs,{headers:apiHeaders()}); const j=r.ok?await r.json():null; if(j && j.ok && j.strikeId) url=pxSlipUrl(j); else if(j && j.why) miss='ProphetX: '+j.why+'; its home page is opened'; } }catch(e){} }   /* v5.81 */
   try{ if(src!=='dk' && src!=='pp' && src!=='px'){ const q=await quoteFor(obj, obj.book, true); kq=q;   /* v5.31: fresh, never the saved quote */
     const lim0=slipRow?jvMax(slipRow):null, over=!!(q && q.ok && lim0!=null && +slipRow.stake>0 && +q.price>lim0+1e-9);   /* v5.31 fix: only a pick with a stake is refused above its limit; a just-missed or skipped row (no stake) opens as before */   /* v5.31: the price now is above OK up to (the unrounded limit): no prefilled slip */
     // v3.05: a book price far from the card's price means the book matched a different bet (a half, the other side of
@@ -15288,7 +15297,7 @@ function slipReady(url, src, msg, kinfo){ if(!url) return; /* v5.20: + kinfo (Ka
   if(!el){ el=document.createElement('div'); el.id='slipGo'; el.className='slip-go'; el.setAttribute('role','status'); document.body.appendChild(el);
     el.addEventListener('click',e=>{ if(e.target.closest('.slip-go-x')){ el.hidden=true; return; } if(e.target.closest('a')) setTimeout(()=>{ el.hidden=true; },800); }); }
   const nm=BOOK_NAME[src]||(src==='dk'?'DraftKings':src==='pp'?'PrizePicks':src==='px'?'ProphetX':'the book'), web=/^novigapp:\/\//.test(url)?url.replace(/^novigapp:\/\//,'https://novig.com/'):'';
-  el.innerHTML='<span class="slip-go-t">'+(msg?'⚠ '+esc(msg):src==='dk'||src==='pp'||src==='px'?esc(nm)+': no prefilled slip, find the bet in the app':esc(nm)+' slip is ready')+'</span><a class="slip-go-a" href="'+esc(url)+'"'+(src==='kalshi'?kalshiAnchorAttrs(kinfo):'')+(src==='kalshi'&&kinfo&&kinfo.name?' title="Opens the game on Kalshi and copies the market name"':'')+'>Open in '+esc(nm)+' ›</a>'+(web?'<a class="slip-go-w" href="'+esc(web)+'" target="_blank" rel="noopener">website (if the app did not open)</a>':'')+'<button type="button" class="slip-go-x" aria-label="Close">×</button>';
+  el.innerHTML='<span class="slip-go-t">'+(msg?'⚠ '+esc(msg):src==='dk'||src==='pp'||(src==='px'&&url===BOOK_HOME.px)?esc(nm)+': no prefilled slip, find the bet in the app':esc(nm)+' slip is ready')+'</span><a class="slip-go-a" href="'+esc(url)+'"'+(src==='kalshi'?kalshiAnchorAttrs(kinfo):'')+(src==='kalshi'&&kinfo&&kinfo.name?' title="Opens the game on Kalshi and copies the market name"':'')+'>Open in '+esc(nm)+' ›</a>'+(web?'<a class="slip-go-w" href="'+esc(web)+'" target="_blank" rel="noopener">website (if the app did not open)</a>':'')+'<button type="button" class="slip-go-x" aria-label="Close">×</button>';
   el.hidden=false; }
 // mark clickable logos
 const _markGo=()=>document.querySelectorAll('#logBody img.blogo, #tbody img.blogo, #placeCards img.blogo, #liveBody img.blogo').forEach(i=>{ if(/kalshi|polymarket|novig|draftkings|prizepicks|prophetx/i.test(i.alt||'')){ i.classList.add('go'); i.title=/kalshi/i.test(i.alt||'')?'Kalshi — opens the game page and copies the market name (v5.20)':(i.alt||'')+' — open this bet'; } });
