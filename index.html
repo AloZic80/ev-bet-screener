@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.84</title>
+<title>0xBeta Screener v5.85</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2304,7 +2304,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.84</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.85</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3288,7 +3288,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.84';
+const SCREENER_VERSION='v5.85';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -6790,7 +6790,7 @@ function openBetEditor(tr, r, opt){
       '<label title="What you lost. Less than your stake if you cashed out part of it. A free bet loses $0.">Lost $ <input class="eb-lostamt" type="number" step="0.01" min="0" style="width:80px"></label>'+
       '<span class="meta eb-money-note"></span></span>':'')+
     (opt.edit?ebResultHtml(opt.edit):'')+'<span class="eb-check"></span><span class="eb-plan"></span><span class="meta eb-rec"></span>' /* v5.10: eb-plan, My plan’s reminder */+
-    '<button class="log sm eb-save">'+(opt.edit?'Save changes':'Save bet')+'</button> <button class="log sm undo eb-cancel">Cancel</button>'+
+    '<button class="log sm eb-save">'+(opt.edit?'Save changes':'Save bet')+'</button> <button class="log sm undo eb-cancel">Cancel</button>'+(opt.edit?'':' <button type="button" class="log sm eb-px" hidden title="Your Worker places ONE $1 fill-or-kill order at ProphetX, inside your limits (one confirm first)">Place $1 at ProphetX</button>')+
     '<span class="meta eb-msg" role="status"></span></div>'+(isCard?'':'</td>');
   if(isCard){ const at=tr.querySelector(':scope > .sc-act'); if(at) at.after(ed); else tr.appendChild(ed); } else tr.after(ed);   // v4.21: under the card's buttons
   try{ ebIntoView(ed); }catch(e){}   /* v4.97 (Las Karens, phone: "I bet this seems to do nothing": the form opened under the bottom bar) */
@@ -6828,6 +6828,8 @@ function openBetEditor(tr, r, opt){
     if(opt.edit && r.stake>0 && pr0>0) ed.querySelector('.eb-win').value=(r.stake/pr0).toFixed(2); }
   if(opt.edit) ed._m0=ebMoney0(opt.edit);   // v5.11 (bug): taken as the form opens with these numbers, so a re-read of the fills or a sync while it is open is not taken for a change you made
   const bookSel=ed.querySelector('.eb-book'), plain=ed.querySelector('.eb-plain'), pm=ed.querySelector('.eb-pm');
+  { const pxb=ed.querySelector('.eb-px'); if(pxb){ const showPx=()=>{ pxb.hidden=!(bookSel && /prophetx/i.test(bookSel.value||'')); }; showPx(); bookSel.addEventListener('change', showPx);   /* v5.85: only while the book is ProphetX */
+    pxb.addEventListener('click', ()=>pxPlaceOrder(r, pxKey(r), m=>{ const el=ed.querySelector('.eb-msg'); if(el) el.textContent=m; }, pxb)); } }
   const modeSel=ed.querySelector('.eb-mode');
   const pmMode=()=>modeSel.value==='pct';
   const syncMode=()=>{ plain.style.display=pmMode()?'none':'contents'; pm.style.display=pmMode()?'inline-flex':'none'; calcPm(); };
@@ -14822,27 +14824,30 @@ document.addEventListener('click', async e=>{ const b=e.target && e.target.close
   finally{ b.disabled=false; } });   // v5.32
 /* v5.84 (owner 2026-11-29: "ProphetX first. i want to see it work"): "Place $1 at ProphetX". One tap and one confirm box; the Worker (POST /autobet/prophetx) finds ProphetX's own id for the bet, reads the price there NOW, refuses if it is worse than the price shown here, checks the balance and sends ONE $1 fill-or-kill order (it fills what is there or is cancelled), then reads the order back. Needs the ProphetX switch ON on the control page, LIVE mode, today's Proceed and the kill switch off. The words below say what happened; nothing is added to the Bet log here: the fill arrives by itself. */
 function pxOrderWords(j){ const m={px_orders_off:'the ProphetX switch is off (control page, top, ProphetX orders)', px_needs_live_mode:'the Worker is not in LIVE mode', kill_switch:'the kill switch is on', not_armed_today:'it is not armed for today (press Proceed for today)', duplicate:'this bet was already ordered', same_game_axis:'you already have an order on this game', over_daily_budget:'the limit for today is reached', live_price_worse_than_limit:'the price at ProphetX is worse than the price you saw', no_fresh_live_price:'ProphetX did not show this bet as open just now', px_balance_too_low:'your ProphetX balance is below $1', px_balance_unread:'your ProphetX balance could not be read', game_started_or_too_close:'the game is about to start', no_fill:'nobody at ProphetX took the price (nothing was spent)', unknown:'ProphetX took the order but I cannot confirm it: check ProphetX', blocked:'ProphetX blocked the order', below_minimum_order:'below the minimum order'}; const k=String((j&&(j.reason||j.error))||''); return m[k]||(k?k.replace(/_/g,' '):'no answer'); }
-document.addEventListener('click', async e=>{ const b=e.target && e.target.closest && e.target.closest('#jvPop .jv-px'); if(!b || !window._jvCur) return; const cur=window._jvCur, r=jvCurRow(cur);
-  if(!r || jvSig(r, cur.near)!==cur.sig){ jvRecheck(); jvSaid(cur, 'The board changed: check the pick and press Place again.'); return; }
-  if(!(typeof SY!=='undefined' && SY.on && SY.key)){ jvSaid(cur, 'Turn on sync first (Settings, Your bets on every device): the Worker needs your sync password for this.'); return; }
-  const lim=Math.round(parseFloat(String(r.offeredRaw||'').replace('+',''))); if(!(Number.isInteger(lim) && Math.abs(lim)>=100)){ jvSaid(cur, 'No ProphetX price (American odds) for this pick, so nothing is sent.'); return; }
-  const qs=pxSlipQs(rowAsBet(r)); if(!qs){ jvSaid(cur, 'This kind of bet cannot be matched at ProphetX yet (moneyline, spread and total only).'); return; }
-  b.disabled=true; jvSaid(cur, 'Finding the bet at ProphetX…');
+/* v5.85 (owner 2026-11-29: "build v5.85"): the same order, from one shared function: the Jarvis pop-up button (v5.84) and the bet box's own button (any pick or row at ProphetX). say(text) writes the words where the tap happened. */
+async function pxPlaceOrder(r, key, say, btn){
+  if(!(typeof SY!=='undefined' && SY.on && SY.key)){ say('Turn on sync first (Settings, Your bets on every device): the Worker needs your sync password for this.'); return; }
+  const lim=Math.round(parseFloat(String(r.offeredRaw||'').replace('+',''))); if(!(Number.isInteger(lim) && Math.abs(lim)>=100)){ say('No ProphetX price (American odds) for this pick, so nothing is sent.'); return; }
+  const qs=pxSlipQs(rowAsBet(r)); if(!qs){ say('This kind of bet cannot be matched at ProphetX yet (moneyline, spread and total only).'); return; }
+  if(btn) btn.disabled=true; say('Finding the bet at ProphetX…');
   try{
     const sr=await fetch(API_BASE+'/mine/prophetx/slip?'+qs,{headers:apiHeaders(), cache:'no-store'}), sj=sr.ok?await sr.json():null;
-    if(!(sj && sj.ok && sj.strikeId && sj.eventId)){ jvSaid(cur, 'Not placed: '+((sj&&sj.why)||'ProphetX did not show exactly this bet (or the Worker is not on v3.99 yet)')+'.'); return; }
-    if(!confirm('Place a REAL $1 order at ProphetX?\n\n'+jvPickTxt(r)+'\n'+(sj.selection||'')+' · '+(sj.market||'')+'\nat '+(lim>0?'+':'')+lim+' or better.\n\nYour Worker sends ONE fill-or-kill order for $1: it fills what is there at that price or better, or it is cancelled. Nothing is held after that.')) { jvSaid(cur, 'Cancelled. Nothing was sent.'); return; }
-    jvSaid(cur, 'Placing at ProphetX…');
-    const body={key:String(cur.k), strikeId:String(sj.strikeId), eventId:String(sj.eventId), limit:lim, stake:1, startMs:Date.parse((r.gameInfo&&r.gameInfo.startISO)||'')||0, name:jvPickTxt(r)};
+    if(!(sj && sj.ok && sj.strikeId && sj.eventId)){ say('Not placed: '+((sj&&sj.why)||'ProphetX did not show exactly this bet (or the Worker is not on v3.99 yet)')+'.'); return; }
+    if(!confirm('Place a REAL $1 order at ProphetX?\n\n'+jvPickTxt(r)+'\n'+(sj.selection||'')+' · '+(sj.market||'')+'\nat '+(lim>0?'+':'')+lim+' or better.\n\nYour Worker sends ONE fill-or-kill order for $1: it fills what is there at that price or better, or it is cancelled. Nothing is held after that.')) { say('Cancelled. Nothing was sent.'); return; }
+    say('Placing at ProphetX…');
+    const body={key:String(key), strikeId:String(sj.strikeId), eventId:String(sj.eventId), limit:lim, stake:1, startMs:Date.parse((r.gameInfo&&r.gameInfo.startISO)||'')||0, name:jvPickTxt(r)};
     const post=()=>fetch(API_BASE+'/autobet/prophetx', {method:'POST', headers:syncHeaders({'Content-Type':'application/json'}), body:JSON.stringify(body), cache:'no-store'});
     let res=await post(), j=null; try{ j=await res.json(); }catch(_){}
     if(j && j.reason==='not_armed_today' && confirm('Proceed for today? Your Worker may then place real orders of about $1 each, inside your limits, until midnight (Central). It asks again tomorrow.')){ await apFetch('/autobet/arm','POST',{on:true}); apStatus=null; res=await post(); j=null; try{ j=await res.json(); }catch(_){} }
     const ok=!!(j && j.ok && j.placed);
     try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); L.push({t:new Date().toISOString(), pick:body.name, game:r.game||null, kind:r.kind||null, ok, book:'ProphetX', reason:ok?null:((j&&(j.reason||j.error))||('HTTP '+res.status))}); localStorage.setItem('mbev.autobet', JSON.stringify(L.slice(-200))); }catch(_){}
-    if(ok) jvSaid(cur, '✓ Order filled at ProphetX: $'+(+j.filled).toFixed(2)+' at '+(j.price>0?'+':'')+j.price+(j.warning?' (the Worker stopped itself: '+j.warning+'. Check ProphetX.)':'. Check it in the ProphetX app; the fill shows in your Bet log by itself.'));
-    else jvSaid(cur, 'Not placed: '+pxOrderWords(j||{error:'HTTP '+res.status})+(j&&j.killed?' (the kill switch is now ON)':'')+'.');
-  }catch(err){ jvSaid(cur, 'Not placed: '+String((err&&err.message)||err).slice(0,120)+'.'); }
-  finally{ b.disabled=false; } });   // v5.84
+    if(ok) say('✓ Order filled at ProphetX: $'+(+j.filled).toFixed(2)+' at '+(j.price>0?'+':'')+j.price+(j.warning?' (the Worker stopped itself: '+j.warning+'. Check ProphetX.)':'. Check it in the ProphetX app; the fill shows in your Bet log by itself.'));
+    else say('Not placed: '+pxOrderWords(j||{error:'HTTP '+res.status})+(j&&j.killed?' (the kill switch is now ON)':'')+'.');
+  }catch(err){ say('Not placed: '+String((err&&err.message)||err).slice(0,120)+'.'); }
+  finally{ if(btn) btn.disabled=false; } }
+document.addEventListener('click', async e=>{ const b=e.target && e.target.closest && e.target.closest('#jvPop .jv-px'); if(!b || !window._jvCur) return; const cur=window._jvCur, r=jvCurRow(cur);
+  if(!r || jvSig(r, cur.near)!==cur.sig){ jvRecheck(); jvSaid(cur, 'The board changed: check the pick and press Place again.'); return; }
+  await pxPlaceOrder(r, cur.k, m=>jvSaid(cur, m), b); });   // v5.84, v5.85: shared
 /* v5.33 (owner 2026-11-25: "make it AUTOMATIC"; "after each day, it needs to ask me... Proceed?"): the Autopilot card, the daily Proceed, the kill switch, and AUTOMATIC sending: while the Worker is armed for today and the switch is on, each approved Novig pick the app is showing
    is sent to the Worker (POST /autobet) once, one pick a minute, by the same code the Auto bet button uses. The Worker still enforces $1 an order, the day's total, the exact limit and the kill switch. This tab must stay open. The app logs the fills by itself; nothing is added to the Bet log here. */
 var apStatus=null, apAt=0;
