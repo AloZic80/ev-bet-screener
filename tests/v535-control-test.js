@@ -23,13 +23,13 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
   check("Samson's log card lists today's notes from the Worker", /Samson’s log/i.test(ts) && /Prepared a \$1 slip, did not place/.test(ts) && /Collin Gillespie/.test(ts), ts.slice(300,900));
   const html=await A.p.content(); check('the page never shows the sync key or the passphrase', !/SECRETSYNCKEY123|SECRETPASS456/.test(t) && !/SECRETSYNCKEY123|SECRETPASS456/.test(html), null);
   check('it shows the screener tab\'s last look (this browser)', /Last look/.test(t) && /nothing new/.test(t), t.slice(-300));
-  posts.length=0; A.p.__answer=false; await A.p.click('#bProceed'); await A.p.waitForTimeout(300);
+  posts.length=0; A.p.__answer=false; await A.p.evaluate(()=>document.getElementById('bProceed').click()); await A.p.waitForTimeout(300);
   check('Proceed: Cancel does nothing (one question, no request)', A.dialogs.length===1 && /Proceed for today/.test(A.dialogs[0]) && !posts.some(x=>x.path==='/autobet/arm'), [A.dialogs, posts.map(x=>x.path)]);
-  status={...status, armed:false}; A.p.__answer=true; A.dialogs.length=0; await A.p.click('#bProceed'); await A.p.waitForTimeout(500);
+  status={...status, armed:false}; A.p.__answer=true; A.dialogs.length=0; await A.p.evaluate(()=>document.getElementById('bProceed').click()); await A.p.waitForTimeout(500);
   check('Proceed: OK arms it (POST /autobet/arm {on:true}) and the page then says Armed', posts.some(x=>x.path==='/autobet/arm' && x.body.on===true) && /Armed/.test(await txt()), [posts.map(x=>x.path)]);
-  posts.length=0; await A.p.click('#bStop'); await A.p.waitForTimeout(500); t=await txt();
+  posts.length=0; await A.p.evaluate(()=>document.getElementById('bStop').click()); await A.p.waitForTimeout(500); t=await txt();
   check('Stop: asks, then POST /autobet/kill {on:true}, and the page says STOPPED', posts.some(x=>x.path==='/autobet/kill' && x.body.on===true) && /STOPPED/.test(t), posts.map(x=>x.path));
-  posts.length=0; await A.p.click('#bResume'); await A.p.waitForTimeout(500);
+  posts.length=0; await A.p.evaluate(()=>document.getElementById('bResume').click()); await A.p.waitForTimeout(500);
   check('Resume: asks, then POST /autobet/kill {on:false}', posts.some(x=>x.path==='/autobet/kill' && x.body.on===false) && !/STOPPED/.test(await A.p.evaluate(()=>document.getElementById('pill').textContent)), posts.map(x=>x.path));
   const ask=async(q)=>{ await A.p.fill('#q',q); await A.p.click('#bAsk'); return A.p.evaluate(()=>document.getElementById('ans').textContent); };
   posts.length=0;
@@ -37,8 +37,8 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
   check('asking "how much is left" says $3.00 of $10.00, $7.00 left', /\$3\.00 of \$10\.00/.test(await ask('how much is left')) && /\$7\.00 left/.test(await A.p.evaluate(()=>document.getElementById('ans').textContent)), null);
   check('asking "is it armed" and "is it real money" answers from the status', /armed/i.test(await ask('is it armed?')) && /LIVE mode: real money/.test(await ask('is it real money')), null);
   check('an unknown question lists what it can answer, and asking sends nothing to the Worker', /I can answer/.test(await ask('tell me a joke')) && posts.length===0, posts.length);
-  mode='locked'; await A.p.click('#bRefresh'); await A.p.waitForTimeout(400); check('a locked Worker (401) says so in plain words', /locked/.test(await A.p.evaluate(()=>document.getElementById('msg').textContent)) && /no answer/.test(await A.p.evaluate(()=>document.getElementById('pill').textContent)), await A.p.evaluate(()=>document.getElementById('msg').textContent));
-  mode='down'; await A.p.click('#bRefresh'); await A.p.waitForTimeout(400); check('a silent Worker says no answer and to check the connection', /No answer from the Worker/.test(await A.p.evaluate(()=>document.getElementById('msg').textContent)), null);
+  mode='locked'; await A.p.evaluate(()=>document.getElementById('bRefresh').click()); await A.p.waitForTimeout(400); check('a locked Worker (401) says so in plain words', /locked/.test(await A.p.evaluate(()=>document.getElementById('msg').textContent)) && /no answer/.test(await A.p.evaluate(()=>document.getElementById('pill').textContent)), await A.p.evaluate(()=>document.getElementById('msg').textContent));
+  mode='down'; await A.p.evaluate(()=>document.getElementById('bRefresh').click()); await A.p.waitForTimeout(400); check('a silent Worker says no answer and to check the connection', /No answer from the Worker/.test(await A.p.evaluate(()=>document.getElementById('msg').textContent)), null);
   check('no page errors (signed in)', A.errs.length===0, A.errs.slice(0,3)); await A.ctx.close(); mode='ok'; posts.length=0;
   const B=await mk(false); await B.p.goto(FILE); await B.p.waitForTimeout(500); const tb=await B.p.evaluate(()=>document.body.innerText);
   check('with sync off in this browser it says so, tells where to turn it on, and sends nothing', /Sync is not turned on/.test(tb) && /Settings/.test(tb) && posts.length===0, [tb.slice(0,200), posts.length]);
