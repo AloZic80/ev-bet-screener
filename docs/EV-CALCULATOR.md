@@ -57,7 +57,8 @@ Novig charges no fee before the game, so here net EV = gross EV.
 | Polymarket US | 6.95% × (1 − price) | Same curve. |
 | Novig | 0 before the game; 6% × (1 − price) once it is live | A live taker fee. |
 | FanDuel Predicts | 2% ÷ price | The app treats FanDuel's "2% of the payout" as paid on every slip, win or lose, as the slip shows it before you confirm. The payout is stake ÷ price, so the fee is 2% ÷ price of the stake. The 2% is an estimate (Settings › Fees); the app marks these EVs "approximate". |
-| ProphetX, Fliff, licensed books | the % of stake set in Settings | |
+| ProphetX | 2% × (1 − price) | Since v5.89 (the owner: ProphetX "charges a 2% fee on net gains"). ProphetX takes 2% of the profit, and only from a win. The profit on $1 at price p is (1 − p) ÷ p, so the expected fee at a fair price is 2% × (1 − p) of the stake; the app counts that on every bet, like Kalshi's. At a 10% edge the difference from the exact win-only fee is under 0.1 point. The 2% is the Settings box "ProphetX % of net gains". |
+| Fliff, licensed books | the % of stake set in Settings | |
 
 ## 3. "OK up to": the most you can pay
 
