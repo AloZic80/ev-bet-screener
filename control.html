@@ -162,11 +162,11 @@ body{padding:12px}.sub{font-size:12px;margin-bottom:8px}.stat{flex:1 1 44%;min-w
 <div class="card" id="sysCard" hidden><h2>Autopilot and Hands-free</h2>
 <div class="hint">Two separate systems, each with its own Stop, its own Proceed for today and its own books. A book that is OFF is skipped by that system only.</div>
 <div class="sysgrid">
-<div class="syspanel" id="sysAuto"><h3>Autopilot <span class="hint">runs while your screener tab is open in Chrome</span></h3><div class="sysstate" id="sysAutoState">–</div>
+<div class="syspanel" id="sysAuto"><h3>Autopilot <span class="hint">runs while your screener tab is open in Chrome</span></h3><div class="sysstate" id="sysAutoState">–</div><div class="sysnums hint" id="sysAutoNums"></div>
 <div class="row"><button class="stop" data-sys="autopilot" data-act="stop">Stop Autopilot</button><button data-sys="autopilot" data-act="resume">Resume</button></div>
 <div class="row"><button class="go" data-sys="autopilot" data-act="arm">Proceed for today</button><button data-sys="autopilot" data-act="disarm">Take back Proceed</button></div>
 <div class="row"><span class="hint">Books:</span><button class="chip" data-sys="autopilot" data-book="novig">Novig</button><button class="chip" data-sys="autopilot" data-book="prophetx">ProphetX</button></div></div>
-<div class="syspanel" id="sysHf"><h3>Hands-free <span class="hint">runs on the Worker, the tab can be closed</span></h3><div class="sysstate" id="sysHfState">–</div>
+<div class="syspanel" id="sysHf"><h3>Hands-free <span class="hint">runs on the Worker, the tab can be closed</span></h3><div class="sysstate" id="sysHfState">–</div><div class="sysnums hint" id="sysHfNums"></div>
 <div class="row"><button class="stop" data-sys="handsfree" data-act="stop">Stop Hands-free</button><button data-sys="handsfree" data-act="resume">Resume</button></div>
 <div class="row"><button class="go" data-sys="handsfree" data-act="arm">Proceed for today</button><button data-sys="handsfree" data-act="disarm">Take back Proceed</button></div>
 <div class="row"><span class="hint">Books:</span><button class="chip" data-sys="handsfree" data-book="novig">Novig</button><button class="chip" data-sys="handsfree" data-book="prophetx">ProphetX</button></div></div>
@@ -347,6 +347,8 @@ body{padding:12px}.sub{font-size:12px;margin-bottom:8px}.stat{flex:1 1 44%;min-w
   function sysPaint(){ var card=document.getElementById('sysCard'); if(!card) return; var sy=S&&S.systems; card.hidden=!sy; var mn=document.getElementById('masterNote'); if(mn) mn.hidden=!sy; var px=document.getElementById('bPx'); if(px&&sy) px.hidden=true; if(!sy) return;
     [['autopilot','sysAutoState','Autopilot'],['handsfree','sysHfState','Hands-free']].forEach(function(a){ var x=sy[a[0]]||{}, el=document.getElementById(a[1]); if(!el) return;
       el.textContent=x.killed?(x.killedOwn?'STOPPED (its own Stop)':'STOPPED (the master Stop above)'):(x.armed?'Armed for today':'Not armed: press Proceed for today'); el.className='sysstate '+(x.killed?'bad':(x.armed?'ok':'')); });
+    var os5=[]; try{ os5=ordersToday(S)||[]; }catch(e){}   /* v5.89: each system shows only its own numbers today: the Hands-free's orders carry the key hf:..., everything else is the Autopilot's */
+    [['sysAutoNums',false],['sysHfNums',true]].forEach(function(a){ var el=document.getElementById(a[0]); if(!el) return; var mine=os5.filter(function(o){ return /^hf:/.test(String(o&&o.key||''))===a[1]; }), pl=mine.filter(function(o){ return String(o.result||'')==='placed'; }), used=pl.reduce(function(t,o){ return t+(+o.cost||0); },0); el.textContent='Today: '+pl.length+' placed · $'+used.toFixed(2)+' used · '+(mine.length-pl.length)+' not placed'; });
     document.querySelectorAll('#sysCard [data-book]').forEach(function(b){ var on=!!(S.books&&S.books[b.getAttribute('data-sys')]&&S.books[b.getAttribute('data-sys')][b.getAttribute('data-book')]); b.textContent=(b.getAttribute('data-book')==='novig'?'Novig':'ProphetX')+': '+(on?'ON':'OFF'); b.className='chip'+(on?' on':''); }); }
   document.getElementById('sysCard').addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b) return; var sys=b.getAttribute('data-sys'), act=b.getAttribute('data-act'), bk=b.getAttribute('data-book'), name=sys==='autopilot'?'Autopilot':'Hands-free';
     if(act==='stop') return act2('Stop '+name,'/autobet/system',{system:sys,kill:true});
