@@ -199,7 +199,14 @@ table.tape td.c-m .m1{font-weight:700}
 <div class="card"><h2>What the screener tab did (this browser only)</h2>
 <div id="looks" class="hint">Nothing yet.</div></div>
 </div>
-<div class="tabpane" id="pane-hf" role="tabpanel" aria-labelledby="tab-hf">
+<div class="tabpane" id="pane-hf" role="tabpanel" aria-labelledby="tab-hf"><div class="card" id="apLCard"><h2>Hands-free: bet size and daily limit</h2>
+<details class="hf-d" id="apLBox"><summary id="apLSum">Limits · checking…</summary>
+<div id="apLNow" class="hint">Checking…</div>
+<div class="ask"><label class="hint">Per day ($) <input id="apLDaily" type="number" step="0.5" min="1" style="width:90px"></label> <label class="hint">One bet ($) <input id="apLOrder" type="number" step="0.5" min="1" style="width:90px"></label><button id="apLSave">Save</button></div>
+<div id="apLMsg" class="hint"></div>
+<div class="hint" id="apLRails"></div>
+<div id="apLLog" class="hint"></div>
+<div class="hint">Lower takes effect now. Higher starts at midnight.</div></details></div>
 <div class="card" id="hfCard"><h2>Hands-free: the Worker picks (football, NBA, NHL and tennis moneylines)</h2>
 <div class="hf-head"><span class="hf-badge off" id="hfBadge" role="status"><i></i><span id="hfBadgeTx">Checking…</span></span></div>
 <div class="hf-say" id="hfSay"></div>
@@ -324,7 +331,7 @@ table.tape td.c-m .m1{font-weight:700}
     if(!st){ pill.textContent='no answer'; pill.className='pill bad'; return; }
     pill.textContent=st.killed?'STOPPED':(st.mode==='LIVE'?'LIVE':'PAPER'); pill.className='pill'+(st.killed?' bad':(st.mode==='LIVE'?'':' paper'));
     document.getElementById('sUsed').textContent=money(st.reserved); document.getElementById('sLeft').textContent=money(st.left);
-    var os=ordersToday(st), nPl=placedCount(os), nNo=os.length-nPl; document.getElementById('sN').textContent=nPl+' / '+nNo; document.getElementById('sNn').textContent='placed / not placed';   /* v5.97 (owner: "say 4/24") */
+    var os=ordersToday(st), nPl=placedCount(os), nNo=os.length-nPl; document.getElementById('sN').textContent=String(nPl); document.getElementById('sNn').textContent='placed';   /* v5.99 (owner: "i dont need to know NOT placed, because those were skipped already") */   /* v5.97 (owner: "say 4/24") */
     var arm=st.killed?'Stopped':(st.requireArm?(st.armed?'Armed':'Not armed'):'Not required yet'); document.getElementById('sArm').textContent=arm;
     document.getElementById('sArmNote').textContent=st.requireArm?'until 11:59 PM':'the Worker does not ask for a daily Proceed yet';
     document.getElementById('note').textContent=(st.mode==='LIVE'?'REAL money · ':'Paper money · ')+'Budget '+money(st.budget)+(st.killed?' · STOPPED':'');   /* v5.97 (owner: "a novel just to say 1 thing?"): one short line */
@@ -376,7 +383,7 @@ table.tape td.c-m .m1{font-weight:700}
     var os5=[]; try{ os5=ordersToday(S)||[]; }catch(e){}   /* v5.89: each system shows only its own numbers today: the Hands-free's orders carry the key hf:..., everything else is the Autopilot's */
     [['sysAutoNums',false],['sysHfNums',true]].forEach(function(a){ var el=document.getElementById(a[0]); if(!el) return; var mine=os5.filter(function(o){ return /^hf:/.test(String(o&&o.key||''))===a[1]; }), pl=mine.filter(function(o){ return String(o.result||'')==='placed'; }), used=pl.reduce(function(t,o){ return t+(+o.cost||0); },0); var x6=(sy[a[1]?'handsfree':'autopilot']||{}), nm=a[1]?'Hands-free':'Autopilot', armTxt=x6.killed?'Stopped':(x6.armed?'Armed':'Not armed'), dt=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Chicago'});
       function tile(big,small){ return '<div class="stat"><b>'+esc(big)+'</b><span>'+esc(small)+'</span></div>'; }
-      el.className='sysnums'; el.innerHTML='<div class="row">'+tile('$'+used.toFixed(2),'used')+tile(money(S.left),'left')+tile(pl.length+' / '+(mine.length-pl.length),'placed / not placed')+tile(armTxt,'until 11:59 PM')+'</div>'; });   /* v5.97 (owner 2026-11-29: "each one of THESE" ... "gets one of THESE"): each system gets its own four tiles, like the main TODAY card */
+      el.className='sysnums'; el.innerHTML='<div class="row">'+tile('$'+used.toFixed(2),'used')+tile(money(a[1]&&APL&&APL.now?Math.max(0,APL.now.daily-(+S.reserved||0)):S.left),'left')+(a[1]&&APL&&APL.now&&APL.now.order>0?tile(pl.length+' / '+Math.floor(APL.now.daily/APL.now.order+1e-9),'placed / allowed'):tile(String(pl.length),'placed'))+tile(armTxt,'until 11:59 PM')+'</div><div class="hint">'+(a[1]?(APL&&APL.now?('$'+APL.now.order+' a bet \u00b7 $'+APL.now.daily+' a day \u00b7 change it below'):'bet size and day limit: below'):'$2.50 to $10 a bet, as the screener sizes it \u00b7 $50 a day shared')+'</div>'; });   /* v5.99 (owner: "i need to know somewhere that its $1 bets and only 10 a day ... and where can i change that") */   /* v5.97 (owner 2026-11-29: "each one of THESE" ... "gets one of THESE"): each system gets its own four tiles, like the main TODAY card */
     document.querySelectorAll('#sysCard [data-book]').forEach(function(b){ var on=!!(S.books&&S.books[b.getAttribute('data-sys')]&&S.books[b.getAttribute('data-sys')][b.getAttribute('data-book')]); var bn=(b.getAttribute('data-book')==='novig'?'Novig':'ProphetX'); b.textContent=on?'ON':'OFF'; b.title=bn+': '+(on?'ON':'OFF'); b.setAttribute('aria-label',bn+': '+(on?'ON':'OFF'));   /* v5.97: the logo carries the name */ b.className='chip'+(on?' on':''); }); }
   document.getElementById('sysCard').addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b) return; var sys=b.getAttribute('data-sys'), act=b.getAttribute('data-act'), bk=b.getAttribute('data-book'), name=sys==='autopilot'?'Autopilot':'Hands-free';
     if(act==='stop') return act2('Stop '+name,'/autobet/system',{system:sys,kill:true});
@@ -621,10 +628,10 @@ table.tape td.c-m .m1{font-weight:700}
     now.textContent='In force now: $'+APL.now.daily+' a day and $'+APL.now.order+' for each order'+(APL.usingDefaults?' (nothing saved yet: the Cloudflare variable and the $1 default)':'')+(pend.length?'. Waiting: '+pend.join('; '):'')+'.';
     document.getElementById('apLRails').textContent='The Worker will never allow more than $'+APL.ceiling.daily+' a day or $'+APL.ceiling.order+' an order, and never less than $'+APL.floor.daily+'.';
     var lg=document.getElementById('apLLog'); lg.textContent=''; (APL.log||[]).slice(0,8).forEach(function(x){ var d=document.createElement('div'); d.textContent=new Date(x.at).toLocaleString()+' \u00b7 '+x.device+' \u00b7 '+x.change; lg.appendChild(d); }); if(!(APL.log||[]).length) lg.textContent='No changes yet.';
-    var di=document.getElementById('apLDaily'), oi=document.getElementById('apLOrder'); if(document.activeElement!==di) di.value=APL.now.daily; if(document.activeElement!==oi) oi.value=APL.now.order; }
+    var di=document.getElementById('apLDaily'), oi=document.getElementById('apLOrder'); if(document.activeElement!==di) di.value=APL.now.daily; if(document.activeElement!==oi) oi.value=APL.now.order; try{ sysPaint(); }catch(e){} }
   /* v5.99: the Autopilot budget card is gone (owner: remove the $10 budget); its handler is skipped */ if(document.getElementById('apLSave')) document.getElementById('apLSave').onclick=async function(){ var m=document.getElementById('apLMsg'); if(!APL){ m.textContent='Nothing loaded yet.'; return; } var d=+document.getElementById('apLDaily').value, o=+document.getElementById('apLOrder').value, body={}, said=[];
-    if(isFinite(d)&&d!==APL.now.daily){ body.daily=d; said.push('Daily budget $'+APL.now.daily+' \u2192 $'+d+(d>APL.now.daily?' (from midnight Chicago)':' (at once)')); } if(isFinite(o)&&o!==APL.now.order){ body.order=o; said.push('One order $'+APL.now.order+' \u2192 $'+o+(o>APL.now.order?' (from midnight Chicago)':' (at once)')); }
-    if(!said.length){ m.textContent='Nothing changed.'; return; } if(!confirm('Change your Autopilot limits?\n\n'+said.join('\n')+'\n\nThese control real orders at Novig. The Worker still keeps its own ceiling.')) return;
+    if(isFinite(d)&&d!==APL.now.daily){ body.daily=d; said.push('Per day $'+APL.now.daily+' \u2192 $'+d+(d>APL.now.daily?' (from midnight Chicago)':' (at once)')); } if(isFinite(o)&&o!==APL.now.order){ body.order=o; said.push('One bet $'+APL.now.order+' \u2192 $'+o+(o>APL.now.order?' (from midnight Chicago)':' (at once)')); }
+    if(!said.length){ m.textContent='Nothing changed.'; return; } if(!confirm('Change the Hands-free limits?\n\n'+said.join('\n')+'\n\nThese control real orders at Novig. The Worker still keeps its own ceiling.')) return;
     var r=await call('/autopilot/limits','POST',body); m.textContent=r.ok?('Saved: '+((r.j.changed||[]).join('; ')||'nothing changed')+'.'):why(r); await apLLoad(); };
   async function hfLoad(scanNow){ var r=await call('/handsfree/scan'+(scanNow?'?now=1':'')); if(!r.ok){ document.getElementById('hfBadgeTx').textContent='NO ANSWER'; document.getElementById('hfBadge').className='hf-badge off'; document.getElementById('hfSay').textContent=''; document.getElementById('hfMode').textContent=r.noSync?'Sign in on this device first (the card above).':(r.status===404?'The Worker does not have hands-free yet.':why(r)); return false; } HF=r.j; hfPaint(); hfSrcLoad(); limLoad(); return true; }
   async function hfSet(mode,label){ var r=await call('/handsfree/mode','POST',{mode:mode}); if(r.ok){ hfSay('Mode is now '+label+'.'); await hfLoad(false); } else hfSay(why(r),true); }
