@@ -238,6 +238,7 @@ const runs = [
   ['v5.96 (owner 2026-11-30: "more data points"): a new bet keeps snap.cap (the system that placed it, minutes to kickoff, the price the board showed, its tab), never rewriting an old one, and Reports can group by that system', 'v596-capture-test.js', []],
   ['v5.97 (owner notes 2026-11-28 and chat 2026-11-29): an Auto tab next to Board (the control page inside the screener), the Autopilot allowed tabs as a setting, per-system TODAY tiles with one-word labels and placed / not placed, three plain buttons per card (STOP, PROCEED, NEXT DAY), each book own logo with ON or OFF, green for ON and LIVE, a short Armed tile, the Her numbers card in a closed dropdown', 'v597-auto-tab-test.js', []],
   ['v5.101 (queue): the Scorecard shows the closing-price boxes first, and the Automatic sending label says the Worker keeps going after the tab has been open', 'v5101-scorecard-test.js', []],
+  ['v5.102 (queue N20-2): the Hands-free Would have won card grades the picks it logged but did not place against ESPN final scores, read only', 'v5102-whw-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();

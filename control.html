@@ -232,6 +232,7 @@ table.tape td.c-m .m1{font-weight:700}
 <details class="hf-d" id="wordsHelp"><summary>What these words mean</summary><div class="hint">Every bet here is a <b>moneyline</b>: a bet that a team wins the game outright (tennis: wins the match). MONEYLINE, SPREAD and TOTAL are Pinnacle's own prices (decimal odds), shown so you can see the whole board; hands-free bets only the moneyline. <b>Fair</b> is Pinnacle's price with the bookmaker's margin removed; <b>Novig</b> is what Novig sells it for; <b>edge</b> is how much better Novig's price is than fair. A pick is a $1 order up to the limit shown.</div></details>
 <div id="hfGames"></div>
 <div id="hfLog" class="hint" style="margin-top:10px"></div></div>
+<div class="card" id="whwCard"><h2>Would have won</h2><div id="whwBody" class="hint">Checking…</div></div>
 </div>
 <div class="tabpane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
 
@@ -542,7 +543,31 @@ table.tape td.c-m .m1{font-weight:700}
     var tk=document.getElementById('tkText'); if(tk){ var lg2=(d.log||[]).filter(function(r){ return r&&r.result==='placed'; }).slice(0,10); tk.textContent=lg2.length?lg2.map(function(r){ return (r.t?clock(r.t)+' ':'')+(r.sport&&r.sport!=='football'?r.sport.toUpperCase()+' ':'')+r.team+' '+hfPct(r.price); }).join('   ·   '):'No bets placed yet'; }   /* v5.52; v5.93 (owner: "only give me bets that you did"): only the bets placed, under the name PLACED */
     var log=d.log||[]; if(log.length){ var h=document.createElement('b'); h.textContent='What it decided'; l.appendChild(h); log.slice(0,12).forEach(function(r){ var li=document.createElement('div'); li.textContent=new Date(r.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · '+r.team+' at '+hfPct(r.price)+' (fair '+hfPct(r.fair)+', edge '+hfPct(r.net)+') · '+r.result+(r.reason?' ('+r.reason+')':''); l.appendChild(li); }); }
     try{ tabDots(); }catch(e){}   /* v5.62 */
+    try{ whwRun(log); }catch(e){}   /* v5.102 */
   }
+  /* v5.102 (queue N20-2, owner: "grade the picks Hands-free saw but did not place and show a would have won report"): the picks the Worker logged but did not place (Shadow, held back, refused), checked against the final score at ESPN (public, no key). Read only: it places nothing and changes nothing. Before fees, $1 each. */
+  var WHW={cache:{}, busy:false, last:0};
+  var WHW_PATHS={football:['football/nfl','football/college-football'], basketball:['basketball/nba','basketball/mens-college-basketball'], hockey:['hockey/nhl','hockey/mens-college-hockey']};
+  function whwNorm(x){ return String(x||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+  function whwSame(a,b){ a=whwNorm(a); b=whwNorm(b); return !!a && !!b && a===b; }
+  function whwDay(d,n){ var t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); }
+  function whwBoard(path,day){ var k=path+'|'+day; if(WHW.cache[k]) return WHW.cache[k]; WHW.cache[k]=fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300').then(function(r){ return r.ok?r.json():null; }).then(function(j){ return (j&&j.events)||[]; }).catch(function(){ return null; }); return WHW.cache[k]; }
+  function whwFinal(ev){ var t=(ev.status&&ev.status.type)||{}; return !!(t.completed || t.state==='post'); }
+  function whwHit(c, team){ var t=(c&&c.team)||{}; return whwSame(t.displayName,team)||whwSame(t.shortDisplayName,team)||(t.location&&t.name&&whwSame(t.location+' '+t.name,team)); }
+  async function whwGrade(r){ var paths=WHW_PATHS[r.sport]; if(!paths||!r.team||!r.day) return {w:'unknown'}; var days=[r.day, whwDay(r.day,1)], found=[];
+    for(var i=0;i<paths.length;i++) for(var j=0;j<days.length;j++){ var evs=await whwBoard(paths[i],days[j]); if(!evs) continue;
+      for(var k=0;k<evs.length;k++){ var ev=evs[k], cs=((ev.competitions||[])[0]||{}).competitors||[]; if(cs.length!==2) continue; var mine=cs.filter(function(c){ return whwHit(c,r.team); }); if(mine.length===1) found.push({ev:ev, mine:mine[0], oth:cs.filter(function(c){ return c!==mine[0]; })[0]}); } }
+    if(found.length!==1) return {w:'unknown'};   /* none, or two games with that team on those two days: never guessed */
+    var f=found[0]; if(!whwFinal(f.ev)) return {w:'open'}; if(f.mine.winner===true) return {w:'won'}; if(f.oth.winner===true) return {w:'lost'}; return {w:'unknown'}; }
+  async function whwRun(log){ var el=document.getElementById('whwBody'); if(!el||WHW.busy) return; var rows=(log||[]).filter(function(r){ return r && r.team && r.game && r.price>0 && r.price<1 && /^(shadow|held back|refused)$/.test(String(r.result||'')); }), seen={}, list=[]; rows.forEach(function(r){ var k=r.day+'|'+r.game+'|'+r.team; if(seen[k]) return; seen[k]=1; list.push(r); });
+    if(!list.length){ el.textContent='Nothing logged yet that it did not place.'; return; }
+    if(Date.now()-WHW.last<60000) return; WHW.last=Date.now(); WHW.busy=true;
+    try{ var z=function(){ return {n:0,w:0,l:0,o:0,u:0,p:0}; }, G={shadow:z(), 'held back':z(), refused:z()}, T=z();
+      for(var i=0;i<list.length;i++){ var r=list[i], g=await whwGrade(r), pr=(1-r.price)/r.price; [G[r.result],T].forEach(function(x){ x.n++; if(g.w==='won'){ x.w++; x.p+=pr; } else if(g.w==='lost'){ x.l++; x.p-=1; } else if(g.w==='open') x.o++; else x.u++; }); }
+      var money=function(p){ return (p>=0?'+':'−')+'$'+Math.abs(p).toFixed(2); }, line=function(name,x){ return x.n?(name+': '+x.n+' · won '+x.w+' · lost '+x.l+(x.o?' · not final '+x.o:'')+(x.u?' · not found '+x.u:'')+' · '+money(x.p)):''; };
+      el.textContent=''; var h=document.createElement('div'); h.textContent='Not placed, $1 each, before fees: '+T.n+' picks · won '+T.w+' · lost '+T.l+(T.o?' · not final '+T.o:'')+(T.u?' · not found '+T.u:'')+' · '+money(T.p); h.style.fontWeight='600'; el.appendChild(h);
+      [['Shadow (watch only)',G.shadow],['Held back',G['held back']],['Refused',G.refused]].forEach(function(a){ var t=line(a[0],a[1]); if(t){ var d=document.createElement('div'); d.textContent=t; el.appendChild(d); } });
+    }catch(e){ el.textContent='Could not read the scores right now.'; } finally{ WHW.busy=false; } }
   /* v5.57 (owner 2026-11-27: "the betting limit will change later, but it will have a setting i change manually"): the hands-free safeguards as boxes you change yourself. They can only make hands-free hold back MORE than the Worker's own hard limits; nothing here raises $1 an order, the daily budget, the account cap, the daily Proceed or the kill switch. */
   var LIM=null, LIMDEF=[['perSport','Bets per sport, per day',true,[['max','bets',1,50]]],['perGame','Bets per game',true,[['max','bets',1,5]]],['perHour','Bets per hour',true,[['max','bets',1,30]]],['refusals','Stop after failed orders in a row',true,[['n','orders',2,20]]],['bank','Day budget from my bankroll',true,[['bank','bankroll $',0,1000000],['pct','% a day',0.1,25]]],['pin','Pinnacle (pinnapi) requests a day',false,[['budget','of 100',10,100]]],['pnd','Pinnacle (Pinnodds) requests a day',false,[['budget','of 100',10,100]]],['oad','The Odds API credits a day (0 = never)',false,[['budget','credits',0,50]]]];
   function limPaint(j){ LIM=j; var body=document.getElementById('limBody'), hard=document.getElementById('limHard'); body.textContent=''; var L=j.limits||{};
