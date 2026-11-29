@@ -1,4 +1,5 @@
 // node tests/v516-tabs-test.js [index.html] — v5.16 (owner 11/16: "add more tabs on the board if need be. So, boring, Machin, Volado, etc. add in between.
+const {legacyTab}=require('./_modenames.js');
 // Choose the names. Ask Karens"; and "change the Cover range Breakdown between 2.5% ... That 5% difference is to large"; then "between <45%, 45-<47.5%,
 // 47.6%-<50%, etc. to get more in detail with the data").
 // 1. Eight chance tabs by La Contadora's chance, half-open: 😴 Boring 75%+ · 🛋️ Tranqui 70–75 · 💪 Machín 65–70 (key safe) · ⚖️ Parejo 60–65 ·
@@ -30,7 +31,7 @@ const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky',
     check('tabOfChance and passFam put each edge in its tab (half-open: 70.0% is Tranqui, 69.99% Machín, 75.0% Boring, 50.0% Dado, 45.0% Suertudo)', E.every(x => x[1] === want[x[0]][0] && x[2] === want[x[0]][1]), E);
     const W = await p.evaluate(() => ['boring', 'tranqui', 'machin', 'parejo', 'volado', 'dado', 'suertudo', 'brujo'].map(tabWord));
     check('tabWord names all eight', JSON.stringify(W) === JSON.stringify(['Boring', 'Tranqui', 'Machín', 'Parejo', 'Volado', 'Dado', 'Suertudo', 'Brujo']), W);
-    const btn = await p.evaluate(() => [...document.querySelectorAll('#modeBar button')].map(x => ({ m: x.dataset.mode, t: x.textContent.replace(/\s+/g, ' ').trim(), title: x.title })));
+    const btn = await p.evaluate(() => [...document.querySelectorAll('#modeBar button')].map(x => ({ m: x.dataset.mode, t: x.textContent.replace(/\s+/g, ' ').trim(), title: x.title }))).then(a => a.map(o => Object.assign(o, { t: legacyTab(o.t) })));
     check('the tab row, safest to riskiest: Boring, Tranqui, Machín, Parejo, Volado, Dado, Suertudo, Brujo, then Old and AWOL', JSON.stringify(btn.map(x => x.m)) === JSON.stringify(ORDER) && /^😴 Boring/.test(btn[0].t) && /^🛋️ Tranqui/.test(btn[1].t) && /^💪 Machín/.test(btn[2].t) && /^⚖️ Parejo/.test(btn[3].t) && /^🪙 Volado/.test(btn[4].t) && /^🎲 Dado/.test(btn[5].t), btn.map(x => x.t));
     const rng = { boring: /75% or better/, tranqui: /70 to 75%/, safe: /65 to 70%/, parejo: /60 to 65%/, volado: /55 to 60%/, dado: /50 to 55%/, lucky: /45 to 50%/, clair: /under 45%/i };
     check('each chance tab has a tooltip with its range', btn.slice(0, 8).every(x => rng[x.m].test(x.title)), btn.slice(0, 8).map(x => x.m + ': ' + x.title));
