@@ -3963,7 +3963,7 @@ function auditCore(rows,cfg){
     const otherSide = !prior && r.side && logged.find(L=>onBoard(L) && (coreKey(L.name,L.market)===coreKey(r.name,r.market) || (propSame(L,r,true) && sameTime(L))) && sideOf(L) && sideOf(L)!==r.side);   // v4.39: worded by the book too
     // v2.56: same bet, but the line has moved since you took it (43.5 → 44.5)
     const moved = !prior && logged.find(L=>onBoard(L) && !L.sold && String(L.name||'').toLowerCase()===String(r.name||'').toLowerCase() &&
-      (L.kind||'')===(r.kind||'') && marketStem(L.market)===marketStem(r.market) && (sideOf(L)||'')===(r.side||'') && L.market!==r.market)
+      (L.kind||'')===(r.kind||'') && (marketStem(L.market)===marketStem(r.market) || (()=>{ const sf=statFam(L.market); return !!sf && sf!=='market' && sf===statFam(r.market); })()) /* v5.89 (audit part 3): the same stat in the book's other words ("3.5 Threes" and "4.5 Three Pointers Made") is the same bet at another line */ && (sideOf(L)||'')===(r.side||'') && L.market!==r.market)
       || (!prior && logged.find(L=>onBoard(L) && !L.sold && glSame(L) && L.market!==r.market));
     if(moved){ r.moved=moved; r.movedCmp=lineCompare(moved, r);
       r.flags.push(['dupe','Same bet, different line: you have '+heldLabel(moved)+' ($'+(moved.stake||0).toFixed(2)+' on '+bookLabel(moved.book||'?')+') · this one is '+lineOnly({betnow:betNowOf(r)})+(r.movedCmp?' — '+r.movedCmp:'')]); }
