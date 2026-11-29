@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.89</title>
+<title>0xBeta Screener v5.90</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2304,7 +2304,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.89</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.90</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3289,7 +3289,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.89';
+const SCREENER_VERSION='v5.90';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -14850,9 +14850,10 @@ async function pxPlaceOrder(r, key, say0, btn, auto){
     let res=await post(), j=null; try{ j=await res.json(); }catch(_){}
     if(!auto && j && j.reason==='not_armed_today' && confirm('Proceed for today? Your Worker may then place real orders of about $1 each, inside your limits, until midnight (Central). It asks again tomorrow.')){ await apFetch('/autobet/arm','POST',{on:true}); apStatus=null; res=await post(); j=null; try{ j=await res.json(); }catch(_){} }
     const ok=!!(j && j.ok && j.placed);
-    try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); L.push({t:new Date().toISOString(), pick:body.name, game:r.game||null, kind:r.kind||null, ok, auto:!!auto, book:'ProphetX', reason:ok?null:((j&&(j.reason||j.error))||('HTTP '+res.status))}); localStorage.setItem('mbev.autobet', JSON.stringify(L.slice(-200))); if(ok && !auto && Math.abs((+j.filled)-1)<=0.05 && Number.isInteger(+j.price) && Math.abs(+j.price)>=100) localStorage.setItem('mbev.pxProof', JSON.stringify({t:new Date().toISOString(), filled:+j.filled, price:+j.price})); }catch(_){}   /* the proof has its own record: the Novig order list is trimmed to 60 entries and must never push it out */
+    try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); L.push({t:new Date().toISOString(), pick:body.name, game:r.game||null, kind:r.kind||null, ok, auto:!!auto, book:'ProphetX', reason:ok?null:((j&&(j.reason||j.error))||('HTTP '+res.status))}); localStorage.setItem('mbev.autobet', JSON.stringify(L.slice(-200))); if(ok && !auto && !j.warning && !j.killed && Math.abs((+j.filled)-1)<=0.05 && Number.isInteger(+j.price) && Math.abs(+j.price)>=100) localStorage.setItem('mbev.pxProof', JSON.stringify({t:new Date().toISOString(), filled:+j.filled, price:+j.price})); }catch(_){}   /* the proof has its own record: the Novig order list is trimmed to 60 entries and must never push it out */
     out_={ok, j, said:lastSaid};
     if(ok) say('✓ Order filled at ProphetX: $'+(+j.filled).toFixed(2)+' at '+(j.price>0?'+':'')+j.price+(j.warning?' (the Worker stopped itself: '+j.warning+'. Check ProphetX.)':'. Check it in the ProphetX app; the fill shows in your Bet log by itself.'));
+    else if(!j || res.status>=500) say('NO ANSWER from the Worker: the order may be live at ProphetX. CHECK PROPHETX before you press anything again.');   /* review: a lost answer is unknown, never "Not placed" */
     else say('Not placed: '+pxOrderWords(j||{error:'HTTP '+res.status})+(j&&j.killed?' (the kill switch is now ON)':'')+'.');
   }catch(err){ say('Not placed: '+String((err&&err.message)||err).slice(0,120)+'.'); }
   finally{ if(btn) btn.disabled=false; }
