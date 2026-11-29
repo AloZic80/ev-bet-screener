@@ -12,7 +12,7 @@ const T=(ha,abbr)=>({ha,id:abbr,abbr,name:abbr+' Team',loc:abbr,nick:'Team',logo
 const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const row=(id,name,team,opp,book,price,fair,mkt,o)=>Object.assign({name,team,game:team+' @ '+opp,matchup:team+' @ '+opp,side:'O',sport:'NHL',market:'0.5 Assists',kind:'prop',book,offeredRaw:am(price),offeredProb:price,fairProb:fair,fairRaw:'',mktProb:mkt,stars:4,evModel:'projection',projValue:0.8,
   gameInfo:{state:'pre',startISO:iso(TIP),eventId:'88'+id,timeCT:'',detail:'',teams:[T('away',team),T('home',opp)]},src:'api:NHL:props',apiKey:id,loadedAt:iso(NOW-60e3)},o||{});
-// La Contadora by hand: Aho, model 56%, market 47%: min(0.56, 0.47 + 0.35 × 0.09) = 50.15% (🪙 Volado). Polymarket US fee 6.95% × (1 − price).
+// La Contadora by hand: Aho, model 56%, market 47%: min(0.56, 0.47 + 0.35 × 0.09) = 50.15% (55–60%). Polymarket US fee 6.95% × (1 − price).
 // Her EV at 47¢: (0.5015/0.47 − 1 − 0.0695 × 0.53) / 1.03684 = +2.9%; at 48¢: +0.8%, under the 1.5% floor. So her most is between 47 and 48¢: Limit 47¢.
 const ROWS=[row('aho','Sebastian Aho','CAR','SEA','Polymarket US',0.44,0.56,0.47),
   row('jar','Seth Jarvis','BOS','NYR','Polymarket US',0.45,0.60,0.50,{side:'U'}),                  // an Under: NO on "1+"
@@ -30,7 +30,7 @@ const strip=async(p,name)=>{ await p.evaluate(N=>{ const r=lastRows.find(x=>x.pa
     const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
     await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html}); if(/0xbeta/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
     await p.goto('http://app.test/'); await p.waitForTimeout(1300);
-    await p.evaluate(()=>setMode('volado')); await p.waitForTimeout(300);   // every sample bet is 50 to 60% for La Contadora: 🪙 Volado
+    await p.evaluate(()=>setMode('volado')); await p.waitForTimeout(300);   // every sample bet is 50 to 60% for La Contadora: 55–60%
     const A=await strip(p,'Sebastian Aho');
     if(W===1280){
       const M=await p.evaluate(()=>{ const r=lastRows.find(x=>x.apiKey==='aho'), c=cfgRead(), mx=maxPriceFor(okProbR(r), r.book, c.eMin);

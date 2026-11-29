@@ -10,7 +10,7 @@ check('the Unknown cover row has no extra info mark (owner: PULL IT)', !/Bets sa
   await safe('tab names', async()=>{
     const o=await ev(X.p,()=>{ const out={}; ['boring','tranqui','safe','parejo','volado','dado','lucky','clair'].forEach(m=>{ const e=document.querySelector('#modeBar button[data-mode="'+m+'"]'); out[m]={title:e.title, text:e.textContent.replace(/\s+/g,' ').trim(), name:tabProName(m)}; }); return out; });
     const want={boring:'Heavy Favorite',tranqui:'Strong Favorite',safe:'Favorite',parejo:'Lean',volado:'Slight Lean',dado:"Pick'em",lucky:'Slight Underdog',clair:'Longshot'};
-    check('the eight tabs carry the professional names (Set A) in their tooltips, in order from 75%+ down to under 45%', Object.keys(want).every(m=>o[m].name===want[m] && o[m].title.indexOf(want[m]+' · ')===0), o);
+    check('the eight tabs carry the professional names (Set A) in their tooltips, in order from 75%\+ down to under 45%', Object.keys(want).every(m=>o[m].name===want[m] && o[m].title.indexOf(want[m]+' · ')===0), o);
     check('the tab faces still show only the percent (no names)', Object.keys(want).every(m=>!new RegExp(want[m].replace("'","\\'")).test(o[m].text) && /\d%|<45%/.test(o[m].text)), o); });
   await safe('reports line', async()=>{
     const o=await ev(X.p,()=>({five:rpPlain({w:3,l:2,p:0}), one:rpPlain({w:1,l:0,p:0}), many:rpPlain({w:80,l:60,p:0}), zero:rpPlain({w:0,l:0,p:0}), fifteen:rpPlain({w:9,l:6,p:0})}));

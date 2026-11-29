@@ -20,7 +20,7 @@ const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const prop=(id,name,team,market,side,price,fair,mkt,gi,sport,extra)=>Object.assign({name,team,game:gi.teams[0].abbr+' @ '+gi.teams[1].abbr,matchup:gi.teams[0].abbr+' @ '+gi.teams[1].abbr,side,sport,market,kind:'prop',book:'Novig',
   offeredRaw:am(price),offeredProb:price,fairProb:fair,fairRaw:am(fair),mktProb:mkt,stars:4,evModel:'projection',projValue:10,gameInfo:gi,src:'api:seed:'+sport,apiKey:id,loadedAt:iso(NOW-60e3)},extra||{});
 const ROWS=[
-  prop('perf','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL'),      // a 🪙 Volado bet (under 60%)
+  prop('perf','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL'),      // a 55–60% bet (under 60%)
   prop('leg','Victor Eklund','NYI','0.5 Shots','O',0.705,0.74,0.725,G2,'NHL'),                    // a 🛋️/💪 bet (over 60%)
   prop('bet2','Bo Horvat','NYI','1.5 Shots','O',0.705,0.74,0.725,G2,'NHL'),                       // will be bet (already bet)
   prop('aw','Mathew Barzal','NYI','0.5 Assists','O',0.705,0.74,0.725,G2,'NHL')];                  // will be 👻 AWOL (price not trusted)

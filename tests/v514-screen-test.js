@@ -4,7 +4,7 @@
 // B. the "#1 math pick ... Show it" banner and the "#1 MATH PICK" card label are gone; the card order is the same.
 // C. Parole fits a phone (360, 390, 414: the page does not scroll sideways; its table scrolls inside its own box); no change at 1000+.
 // D. phone: Load and Refresh fit in the bottom bar, More ▾ has a close ×, "Placed at" has the full row, tap targets are 40 px; none of it changes the computer layout.
-// E. words: the Novig fee line, the Parlay "no stake" cap, Reports "Is the model honest?", the Boring card wording, the calm Parlay headline, the Paste Sample, the free entry hint,
+// E. words: the Novig fee line, the Parlay "no stake" cap, Reports "Is the model honest?", the 75%\+ card wording, the calm Parlay headline, the Paste Sample, the free entry hint,
 //    "wins $" rounded to the cent.
 // Fails on the v5.13 file, passes on the new one.
 const path=require('path'); const INDEX=path.join(__dirname,'..','index.html');
@@ -16,7 +16,7 @@ const T=(ha,abbr,loc,nick)=>({ha,id:abbr,abbr,name:loc+' '+nick,loc,nick,logo:''
 const TEAMS=[T('away','LAC','Los Angeles','Clippers'),T('home','MIN','Minnesota','Timberwolves')];
 const prop=(name,market,stars,p,fair,mkt,k,book,raw)=>({name,team:'MIN',game:'LAC @ MIN',matchup:'LAC @ MIN',side:'O',sport:'NBA',market,kind:'prop',book:book||'Novig',offeredRaw:raw||'-108',offeredProb:p,fairProb:fair,fairRaw:'',mktProb:mkt,stars,evModel:'market',
   gameInfo:{state:'pre',startISO:iso(NOW+6*H),timeCT:'',detail:'',teams:TEAMS},src:'api:NBA:props',apiKey:k,loadedAt:iso(NOW-60e3)});
-const VOLADO=[prop('Five Star','16.5 Points',5,0.52,0.54,0.535,'k1'), prop('Three Star','8.5 Rebounds',3,0.45,0.52,0.51,'k2'), prop('Four Star','4.5 Assists',4,0.50,0.535,0.53,'k3')];   // 53% chances: all under Volado, none under the default Machín
+const VOLADO=[prop('Five Star','16.5 Points',5,0.52,0.54,0.535,'k1'), prop('Three Star','8.5 Rebounds',3,0.45,0.52,0.51,'k2'), prop('Four Star','4.5 Assists',4,0.50,0.535,0.53,'k3')];   // 53% chances: all under 55–60%, none under the default 65–70%
 const FAV=[prop('Cheap Fav','16.5 Points',4,230/330,0.75,0.72,'k9','DraftKings','-230')];   // a $10 bet at -230 wins $4.3478
 const bet=(id,o)=>Object.assign({id,key:id,sport:'NFL',kind:'prop',book:'Novig',odds:'+100',stake:2,date:DAY,dateSet:true,manual:true,game:'KC @ BUF',name:'Player '+id,side:'O',market:'10.5 Points',betnow:'O 10.5 +100',snap:{at:iso(NOW-5*H)}},o);
 const LOG=[ bet('a',{stake:3,odds:'-150',result:'win',gradedBy:'manual',start:iso(NOW-4*H)}), bet('b',{stake:1.5,result:'loss',gradedBy:'manual',start:iso(NOW-4*H)}), bet('c',{stake:2,start:iso(NOW+3*H)}) ];
@@ -51,10 +51,10 @@ const paroleFx=()=>{ const rungs=[0.58,0.57,0.56].map((p,i)=>({p,sweet:i===1,net
   // ================= B. no #1 math pick =================
   S=await open(b,{w:390,h:844,rows:VOLADO,cfg:{books:'Novig',cfgVer:3.03}});
   let m=await S.p.evaluate(()=>({mode:betMode, banner:!!document.querySelector('#topHint:not([hidden]), .top-hint-go'), txt:document.body.innerText.includes('#1 math pick')}));
-  check('B1. Machín (nothing here, the bets are under Volado) shows no "#1 math pick is under ... Show it ›" banner', m.mode==='safe' && !m.banner && !m.txt, m);
-  await S.p.evaluate(()=>setMode('dado')); await S.p.waitForTimeout(400);   /* v5.16 (owner: more tabs): the three 53% bets are 🎲 Dado (50–55%) now */
+  check('B1. 65–70% (nothing here, the bets are under 55–60%) shows no "#1 math pick is under ... Show it ›" banner', m.mode==='safe' && !m.banner && !m.txt, m);
+  await S.p.evaluate(()=>setMode('dado')); await S.p.waitForTimeout(400);   /* v5.16 (owner: more tabs): the three 53% bets are 50–55% (50–55%) now */
   m=await S.p.evaluate(()=>({cards:[...document.querySelectorAll('#placeCards .sc-card')].map(c=>(c.querySelector('.sc-who')||c).innerText.split('\n').find(t=>/Star/.test(t))||''), top:document.querySelectorAll('.sc-mathtop').length, txt:/MATH PICK/i.test(document.body.innerText), order:lastRows.map(r=>({n:r.name,k:mathKey(r)})).sort((x,y)=>y.k-x.k).map(x=>x.n)}));
-  check('B2. Volado lists its three cards in the same order as before (best edge first), with no "#1 MATH PICK" label anywhere', m.cards.length===3 && m.cards.map(c=>c.replace(/ [A-Z]{2,3}$/,'')).join()===m.order.join() && m.top===0 && !m.txt, m);
+  check('B2. 55–60% lists its three cards in the same order as before (best edge first), with no "#1 MATH PICK" label anywhere', m.cards.length===3 && m.cards.map(c=>c.replace(/ [A-Z]{2,3}$/,'')).join()===m.order.join() && m.top===0 && !m.txt, m);
   await S.ctx.close();
 
   // ================= C. Parole fits the phone =================
@@ -99,7 +99,7 @@ const paroleFx=()=>{ const rungs=[0.58,0.57,0.56].map((p,i)=>({p,sweet:i===1,net
   const cal=await S.p.evaluate(()=>{ renderCalibration(); return document.getElementById('calEmpty').textContent; });
   check('E3. Reports "Is the model honest?" with 2 graded bets that carry no model cover: says "2 of your bets are graded, but none has the model\'s cover % saved" and points to the study (no "Nothing graded yet")', /2 of your bets are graded/.test(cal) && /cover %/.test(cal) && !/^Nothing graded yet/.test(cal), cal);
   const ring=await S.p.evaluate(()=>{ const z=x=>ringOf({actProb:x,fairProb:x,offeredProb:0.6,fee:0,actNet:0.08,net:0.08,flags:[]},cfgRead()).checks.find(c=>c.k==='zone').t; return {boring:z(0.8), low:z(0.4), mid:z(0.6)}; });
-  check('E4. a Boring card (80%) says it is Boring, 75% or better as in Settings, not "not 50 to 75%"; under 50% says below; inside says "in the zone"', /Boring \(75% or better/.test(ring.boring) && !/not 50 to 75%/.test(ring.boring+ring.low) && /below the ◎ zone/.test(ring.low) && /in the zone/.test(ring.mid), ring);
+  check('E4. a 75%\+ card (80%) says it is 75%\+, 75% or better as in Settings, not "not 50 to 75%"; under 50% says below; inside says "in the zone"', /75%\+ \(75% or better/.test(ring.boring) && !/not 50 to 75%/.test(ring.boring+ring.low) && /below the ◎ zone/.test(ring.low) && /in the zone/.test(ring.mid), ring);
   const pk=await S.p.evaluate(()=>{ const host=document.createElement('div'); document.body.appendChild(host); const legs=p=>[{name:'A',p,book:'PrizePicks',own:true,sport:'NBA'},{name:'B',p,book:'PrizePicks',own:true,sport:'NBA'}];
     host.innerHTML=pkCard('Test',legs(0.78),pkEntry(legs(0.78),[3],cfgRead()),'t',false); const c=host.querySelector('.pk-calm'), e=host.querySelector('.pk-ev'), cs=e&&getComputedStyle(e); const out={calm:c&&c.textContent, ev:e&&e.textContent, size:cs&&parseFloat(cs.fontSize), weight:cs&&cs.fontWeight, color:cs&&cs.color, soft:getComputedStyle(document.body).getPropertyValue('--soft')}; host.remove(); return out; });
   check('E5. the Parlay card leads with calm words "Needs 57.7% a pick to break even · these average 78.0% (model)"; the expected return is a small plain line, not 24 px green', /^Needs [\d.]+% a pick to break even · these average 78\.0% \(model\)$/.test(pk.calm||'') && /expected return/.test(pk.ev||'') && pk.size<=14 && !/^rgb\(\s*(2[0-9]|3[0-9]|4[0-9]),/.test(pk.color) && pk.weight<=500, pk);
@@ -120,7 +120,7 @@ const paroleFx=()=>{ const rungs=[0.58,0.57,0.56].map((p,i)=>({p,sweet:i===1,net
   check('E7. a free entry says it is typed at its face value (not $0), in both parlay forms (the Bet log panel and + Add a bet), note and tooltip', /face value/.test(fe.note) && /face value/.test(fa) && /face value/.test(fe.tipP) && /face value/.test(fe.tipA), {pl:fe.note, ab:fa});
   await S.ctx.close();
   S=await open(b,{w:1280,h:900,rows:FAV,cfg:{books:'DraftKings',bank:'1000',cfgVer:3.03}});
-  await S.p.evaluate(()=>setMode('tranqui')); await S.p.waitForTimeout(300);   /* v5.16 (owner: more tabs): her 73.1% is 🛋️ Tranqui (70–75%) now, not Machín */
+  await S.p.evaluate(()=>setMode('tranqui')); await S.p.waitForTimeout(300);   /* v5.16 (owner: more tabs): her 73.1% is 70–75% (70–75%) now, not 65–70% */
   const wn=await S.p.evaluate(()=>{ const r=lastRows[0], t=[...document.querySelectorAll('.sc-money')].map(e=>e.innerText.replace(/\s+/g,' ')).join(' | '); const m=t.match(/wins \$([\d.]+)/); return {stake:r&&r.stake, txt:t, wins:m&&m[1], exact:r?(r.stake*100/230).toFixed(2):null}; });
   check('E8. a $10 bet at -230 says "wins $4.35" (10 × 100 / 230 = 4.3478, to the cent), not $4.34', wn.stake===10 && wn.wins==='4.35' && wn.wins===wn.exact, wn);
   await S.ctx.close();

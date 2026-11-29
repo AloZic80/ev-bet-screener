@@ -1,6 +1,6 @@
 // node tests/awol-test.js — v4.81 (Alonzo, Thu 11/12, the Collin Gillespie card, Novig −135, "⚠ Novig did not find this exact game", still under
 const {legacyTab}=require('./_modenames.js');
-// 💪 Machín: "Why is this still under Machín and it says Novig sentinels can't find it? Those go either on OLD or a AWOL category / Tab if they can't be
+// 65–70%: "Why is this still under 65–70% and it says Novig sentinels can't find it? Those go either on OLD or a AWOL category / Tab if they can't be
 // found anymore"). 👻 AWOL: a card whose own book said it cannot find the bet on the last check (a 🦑 Sentinels press, the open check, a tap on the
 // price) is listed under 👻 AWOL, whatever its chance; a check that finds it sends it back. Busy, not mapped or a Draw are on our side: not AWOL.
 // Listing only: the stake stays; it is not counted in "to bet now".
@@ -14,7 +14,7 @@ const GI={state:'pre',startISO:iso(TIP),eventId:'401900',timeCT:'',detail:'',tea
 const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const row=(id,name,team,market,book,price,c,extra)=>Object.assign({name,team,game:'CHA @ PHX',matchup:'CHA @ PHX',side:'O',sport:'NBA',market,kind:'prop',book,offeredRaw:am(price),offeredProb:price,fairProb:c,fairRaw:'',mktProb:c,stars:3,evModel:'market',
   gameInfo:GI,src:'api:NBA:props',apiKey:id,loadedAt:iso(NOW-60e3)},extra||{});
-// La Contadora = c (model = market): 64% at 58% (Novig, no fee): EV +10.3%, 💪 Machín
+// La Contadora = c (model = market): 64% at 58% (Novig, no fee): EV +10.3%, 65–70%
 const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), row('b','Devin Booker','PHX','2.5 Threes','Novig',0.58,0.64), row('m','Miles Bridges','CHA','1.5 Threes','Novig',0.58,0.64)];
 (async()=>{ const b=await chromium.launch();
   for(const W of [1280,390,1000,1960]){
@@ -29,14 +29,14 @@ const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), ro
     const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     const press=async()=>{ await p.evaluate(async()=>{ await shopExchanges(); }); await p.waitForTimeout(400); };
     const t0=await tabs();
-    if(W===1280) check('seven tabs: 👻 AWOL after ⏱ Old, 0 at first; the three bets under 💪 Machín', t0.length===10 /* v5.16 (owner: more tabs): eight chance tabs, then Old and AWOL; the 64% bets are ⚖️ Parejo */ && /^👻 AWOL 0$/.test(t0[9]) && /^⚖️ Parejo 3$/.test(t0[3]), t0);
+    if(W===1280) check('seven tabs: 👻 AWOL after ⏱ Old, 0 at first; the three bets under 65–70%', t0.length===10 /* v5.16 (owner: more tabs): eight chance tabs, then Old and AWOL; the 64% bets are 60–65% */ && /^👻 AWOL 0$/.test(t0[9]) && /^60–65% 3$/.test(t0[3]), t0);
     // a 🦑 press: Novig cannot find Gillespie's market; Booker is busy (our side); Bridges is found
     ANS['Collin Gillespie']={ok:false, note:'Novig: no market at your line'}; ANS['Devin Booker']={ok:false, busy:true, note:'Novig: busy — too many markets to read in one go, try again in a minute'};
     await press();
     const t1=await tabs();
     const s1=await p.evaluate(()=>({g:modeFamOf(lastRows.find(r=>r.apiKey==='g')), b:modeFamOf(lastRows.find(r=>r.apiKey==='b')), stake:+lastRows.find(r=>r.apiKey==='g').stake, hold:lastRows.find(r=>r.apiKey==='g').hold||null, count:(document.getElementById('count')||{}).textContent||''}));
     if(W===1280){
-      check('Novig says "no market at your line" for Gillespie: he moves to 👻 AWOL (1), 💪 Machín 2; "busy" is our side: Booker stays', /^👻 AWOL 1$/.test(t1[9]) && /^⚖️ Parejo 2$/.test(t1[3]) && s1.g==='awol' && s1.b==='parejo', {t1, s1});
+      check('Novig says "no market at your line" for Gillespie: he moves to 👻 AWOL (1), 65–70% 2; "busy" is our side: Booker stays', /^👻 AWOL 1$/.test(t1[9]) && /^60–65% 2$/.test(t1[3]) && s1.g==='awol' && s1.b==='parejo', {t1, s1});
       check('v4.83 (agreed with Sally): Gillespie is $0 and holds none of the daily max, with what he would get kept ("if found: up to $X"); the big number counts only what you can bet now (2)', s1.stake===0 && s1.hold && s1.hold.why==='awol' && s1.hold.stake>0 && /^2$/.test(s1.count.trim()), s1);
       const pw=await p.evaluate(()=>[...document.querySelectorAll('#cuts .pass-where .cut-list > div')].map(x=>x.textContent.trim()));
       check('"N elsewhere ▸" says where he is: "1 in 👻 AWOL: the book could not find them on its last check, $0 until found (look at the book first)"', pw.includes('1 in 👻 AWOL: the book could not find them on its last check, $0 until found (look at the book first)'), pw);
@@ -47,15 +47,15 @@ const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), ro
       const lab=await p.evaluate(()=>{ const c=[...document.querySelectorAll('#placeCards .sc-card')].find(x=>/Collin Gillespie/.test(x.textContent)); return {ring:((c&&c.querySelector('.sc-ringb'))||{}).textContent||'', top:!!(c&&/#1 MATH PICK/.test(c.textContent)), betNow:!!(c&&/BET NOW/.test(c.textContent))}; });
       check('v4.82: his card never says BET NOW or #1 MATH PICK while the book cannot find it (the ring itself stays: the six checks are frozen)', !lab.betNow && !lab.top && (!lab.ring || /👻 AWOL · look at the book first/.test(lab.ring)), lab);
       check('its Place these and La Contadora say: look at the book first; a Sentinels press that finds it sends it back', /👻 not found at the book/.test(v.head||'') && /the book could not find these on its last check\. Look at the book first/.test(v.head||'') && /The book could not find these on its last check/.test(v.lc||''), v);
-      // Novig finds it again: back to 💪 Machín
+      // Novig finds it again: back to 65–70%
       ANS['Collin Gillespie']='found'; ANS['Devin Booker']='found'; await press(); await p.evaluate(()=>setMode('parejo') /* v5.16 */); await p.waitForTimeout(300);
       const t2=await tabs();
-      check('a press that finds him sends him back: 💪 Machín 3, 👻 AWOL 0', /^⚖️ Parejo 3$/.test(t2[3]) && /^👻 AWOL 0$/.test(t2[9]), t2);
+      check('a press that finds him sends him back: 65–70% 3, 👻 AWOL 0', /^60–65% 3$/.test(t2[3]) && /^👻 AWOL 0$/.test(t2[9]), t2);
       // the open check after a load ("no market at your line" there sets exClosed): it was the Started group; now 👻 AWOL
       await p.evaluate(()=>{ const r=lastRows.find(x=>x.apiKey==='m'); r.exClosed='Novig: no market at your line'; refresh(); }); await p.waitForTimeout(300);
       const t3=await tabs(), m3=await p.evaluate(()=>modeFamOf(lastRows.find(r=>r.apiKey==='m')));
       const b3=await p.evaluate(()=>{ setMode('awol'); const r=lastRows.find(x=>x.apiKey==='m'); return {stake:+r.stake, hidden:document.getElementById('cHideStarted').checked}; }); await p.evaluate(()=>setMode('parejo') /* v5.16 */);
-      check('the open check that finds his market closed (v2.97: no money for a market with no seller, unchanged) lists Bridges under 👻 AWOL, not 💪 Machín; with no stake he is not a card, so the AWOL number stays 0', m3==='awol' && /^👻 AWOL 0$/.test(t3[9]) && /^⚖️ Parejo 2$/.test(t3[3]) && b3.stake===0, {t3, m3, b3});
+      check('the open check that finds his market closed (v2.97: no money for a market with no seller, unchanged) lists Bridges under 👻 AWOL, not 65–70%; with no stake he is not a card, so the AWOL number stays 0', m3==='awol' && /^👻 AWOL 0$/.test(t3[9]) && /^60–65% 2$/.test(t3[3]) && b3.stake===0, {t3, m3, b3});
       await p.evaluate(()=>{ delete lastRows.find(x=>x.apiKey==='m').exClosed; refresh(); }); await p.waitForTimeout(300);
       // a tap on the price: Novig does not find it → 👻 AWOL; "not mapped" (our side) does not
       ANS['Collin Gillespie']={ok:false, note:'Novig: no market at your line'};

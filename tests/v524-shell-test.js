@@ -43,7 +43,7 @@ const SNAP=()=>{ const vis=e=>{ const r=e.getBoundingClientRect(); return r.widt
   for(const [W,theme] of [[1280,'light'],[390,'dark']]){
     const X=await boot(b,W,900,{theme}); const s=await X.p.evaluate(SNAP);
     const keys=await X.p.evaluate(()=>Object.keys(localStorage).sort().join(','));
-    check('God '+W+' px: no key, so the app is in God view and the bar is exactly Board|Live Games|Parlay|Bet log|Settings', s.level==='god' && s.tabs.join('|')==='Board|Live Games|Parlay|Bet log|Settings', {level:s.level, tabs:s.tabs});
+    check('God '+W+' px: no key, so the app is in God view and the bar is exactly Board|Auto|Live Games|Parlay|Bet log|Settings', s.level==='god' && s.tabs.join('|')==='Board|Auto|Live Games|Parlay|Bet log|Settings', {level:s.level, tabs:s.tabs});
     check('God '+W+' px: the Easy tabs and the four Easy views are not visible, the Board is the open view, body[data-view] is v-board', s.etabsShown===0 && s.viewsShown.join()==='v-board' && s.on.join()==='v-board' && s.bodyView==='v-board' && s.bodyGroup==='board', s);
     check('God '+W+' px: no banner shows, no sideways scroll', (!s.banner || !s.banner.shown) && s.sw<=0, {banner:s.banner, sw:s.sw});
     check('God '+W+' px: nothing new is saved at start-up (no mbev.viewAs, no mbev.viewLabels)', !/mbev\.viewAs|mbev\.viewLabels/.test(keys), keys);
@@ -81,7 +81,7 @@ const SNAP=()=>{ const vis=e=>{ const r=e.getBoundingClientRect(); return r.widt
     check('Easy '+W+' '+theme+': Today, My bets, Learn and Settings all have their real content (v5.24 steps 3a and 3b), no placeholder line is left', ph.length===4 && ph.every(x=>!/coming in the next step/.test(x)) && /^My bets \//.test(ph[1]) && /^Learn \//.test(ph[2]) && /^Settings \//.test(ph[3]), ph);   // v5.24 (step 3b): My bets, Learn and Settings are built too (3a: Today)
     // Back to God mode
     await p.click('#easyBack'); await p.waitForTimeout(200); s=await p.evaluate(SNAP);
-    check('Easy '+W+' '+theme+': Back to God mode returns to God: five tabs, the Board open, no banner, the key says god', s.level==='god' && s.tabs.join('|')==='Board|Live Games|Parlay|Bet log|Settings' && s.on.join()==='v-board' && s.bodyView==='v-board' && !(s.banner&&s.banner.shown) && s.key==='god' && s.etabsShown===0, s);
+    check('Easy '+W+' '+theme+': Back to God mode returns to God: five tabs, the Board open, no banner, the key says god', s.level==='god' && s.tabs.join('|')==='Board|Auto|Live Games|Parlay|Bet log|Settings' && s.on.join()==='v-board' && s.bodyView==='v-board' && !(s.banner&&s.banner.shown) && s.key==='god' && s.etabsShown===0, s);
     const back=await p.evaluate(()=>{ document.querySelector('.tab[data-view="v-live"]').click(); const a=document.querySelector('.view.on').id; document.querySelector('.tabs .tab.etab[data-view="v-etoday"]').click(); const b2=document.querySelector('.view.on').id; document.querySelector('.tab[data-view="v-board"]').click(); return a+'|'+b2; });
     check('Easy '+W+' '+theme+': in God an Easy tab click does nothing and a God tab works again', back==='v-live|v-live', back);
     check('Easy '+W+' '+theme+': no page errors', !X.errs.length, X.errs);
@@ -102,7 +102,7 @@ const SNAP=()=>{ const vis=e=>{ const r=e.getBoundingClientRect(); return r.widt
     await p.reload(); await p.waitForTimeout(1500); s=await p.evaluate(SNAP);
     check('Switch '+W+' px: after a reload Easy is still the level and Today is open (first paint and boot)', s.level==='easy' && s.on.join()==='v-etoday' && s.bodyView==='v-etoday' && s.tabs.join('|')==='Today|My bets|Learn|Settings', s);
     await p.click('#easyBack'); await p.waitForTimeout(250); s=await p.evaluate(SNAP);
-    check('Switch '+W+' px: Back to God mode restores God with the Board', s.level==='god' && s.on.join()==='v-board' && s.tabs.join('|')==='Board|Live Games|Parlay|Bet log|Settings' && s.key==='god', s);
+    check('Switch '+W+' px: Back to God mode restores God with the Board', s.level==='god' && s.on.join()==='v-board' && s.tabs.join('|')==='Board|Auto|Live Games|Parlay|Bet log|Settings' && s.key==='god', s);
     await p.click('.tabs .tab[data-view="v-settings"]'); await p.waitForTimeout(150);
     await p.click('#easySwitchBox [data-level="god"]'); await p.waitForTimeout(150); s=await p.evaluate(SNAP);
     check('Switch '+W+' px: tapping ⚡ God while already in God stays on Settings', s.level==='god' && s.on.join()==='v-settings', s);

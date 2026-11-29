@@ -23,7 +23,7 @@ const LOG=[bet('w',{stake:3,odds:'-150',result:'win',gradedBy:'manual',start:iso
   const line=await p.evaluate(()=>document.getElementById('tbFoldBtn').textContent.replace(/\s+/g,' ').trim());
   check(W+' px: the TODAY line does not say "in play" when nothing is in play (it used to copy the grey "worst" number)', !/in play/i.test(line) && /3 bets/.test(line), line);
   const cw=await p.evaluate(()=>({now:+document.getElementById('count').textContent, where:(document.getElementById('countWhere')||{}).textContent||''}));
-  const sum=(cw.where.match(/\d+/g)||[]).reduce((a,x)=>a+(+x),0);
+  const sum=[...cw.where.matchAll(/%\s+(\d+)/g)].reduce((a,x)=>a+(+x[1]),0);   /* v5.97: the tabs are ranges (65–70% 1), so only the count after each range is added */
   check(W+' px: v5.00 (Alonzo: "it says 24 bets to bet now...i dont see that amount"): under the number, where they are by tab, and they add up to it', cw.now>0 && /^in /.test(cw.where) && sum===cw.now, cw);
   const tops=await p.evaluate(async()=>{ const n=[]; for(const m of Object.keys(MODES)){ setMode(m); await new Promise(r=>setTimeout(r,120)); n.push(...[...document.querySelectorAll('.sc-mathtop')].map(()=>m)); } setMode('safe'); return n; });
   check(W+' px: v5.14 (owner 11/15: "REmove math pick"): no ✅ #1 MATH PICK label on any tab', tops.length===0, tops);
