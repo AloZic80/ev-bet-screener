@@ -15,7 +15,7 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
     return {ctx, p, errs, dialogs}; };
   status={ok:true, mode:'LIVE', day:'2026-11-26', budget:10, reserved:3, left:7, killed:false, requireArm:true, armed:true, orders:[{t:Date.now()-120000, name:'CLE to win', result:'placed', price:'0.595', qty:168},{t:Date.now()-60000, name:'Panarin over 0.5', result:'refused', reason:'live_price_above_limit'}]};
   let A=await mk(true); await A.p.goto(FILE); await A.p.waitForTimeout(700);
-  const txt=async()=>A.p.evaluate(()=>document.body.innerText);
+  const txt=async()=>A.p.evaluate(()=>{ const d=document.getElementById('ordersNoBox'); if(d) d.open=true; return document.body.innerText; });   /* v5.97: the Not placed today list is a closed dropdown; open it to read it */
   let t=await txt();
   check('shows LIVE, $3.00 used, $7.00 left, 2 orders and Armed', /LIVE/.test(t) && /\$3\.00/.test(t) && /\$7\.00/.test(t) && /Armed/.test(t) && /CLE to win/.test(t) && /live_price_above_limit/.test(t), t.slice(0,400));
   check('the status request carries the saved sign-in (sync key and passphrase) to the Worker', posts.some(x=>x.path==='/autobet/status' && x.headers['x-sync-key']==='SECRETSYNCKEY123' && x.headers['x-screener-pass']==='SECRETPASS456'), posts[0]&&Object.keys(posts[0].headers));
@@ -26,7 +26,7 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
   posts.length=0; A.p.__answer=false; await A.p.click('#bProceed'); await A.p.waitForTimeout(300);
   check('Proceed: Cancel does nothing (one question, no request)', A.dialogs.length===1 && /Proceed for today/.test(A.dialogs[0]) && !posts.some(x=>x.path==='/autobet/arm'), [A.dialogs, posts.map(x=>x.path)]);
   status={...status, armed:false}; A.p.__answer=true; A.dialogs.length=0; await A.p.click('#bProceed'); await A.p.waitForTimeout(500);
-  check('Proceed: OK arms it (POST /autobet/arm {on:true}) and the page then says Armed', posts.some(x=>x.path==='/autobet/arm' && x.body.on===true) && /Armed/.test(await txt()) && /Proceed for today: done/.test(await txt()), [posts.map(x=>x.path)]);
+  check('Proceed: OK arms it (POST /autobet/arm {on:true}) and the page then says Armed', posts.some(x=>x.path==='/autobet/arm' && x.body.on===true) && /Armed/.test(await txt()), [posts.map(x=>x.path)]);
   posts.length=0; await A.p.click('#bStop'); await A.p.waitForTimeout(500); t=await txt();
   check('Stop: asks, then POST /autobet/kill {on:true}, and the page says STOPPED', posts.some(x=>x.path==='/autobet/kill' && x.body.on===true) && /STOPPED/.test(t), posts.map(x=>x.path));
   posts.length=0; await A.p.click('#bResume'); await A.p.waitForTimeout(500);

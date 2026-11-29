@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const fs=require('fs');
 const html=fs.readFileSync(process.argv[2]||INDEX,'utf8');
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+'  → '+JSON.stringify(got===undefined?null:got).slice(0,700)); };
 const NOW=Date.parse('2026-11-13T19:00:00Z'), iso=ms=>new Date(ms).toISOString(), H=3600e3;
-const bet=(id,o)=>Object.assign({id,key:id,sport:'NBA',kind:'prop',book:'Novig',stake:2,date:'2026-11-12',dateSet:true,game:'SAC @ POR',team:'POR',name:'P '+id,side:'O',market:'1.5 Threes',odds:'-110',start:'2026-11-13T02:00:00Z',snap:{at:'2026-11-12T18:00:00Z', act:0.67 /* v5.16 (owner: more tabs): was 0.62; Machín is 65–70% now */}},o);
+const bet=(id,o)=>Object.assign({id,key:id,sport:'NBA',kind:'prop',book:'Novig',stake:2,date:'2026-11-12',dateSet:true,game:'SAC @ POR',team:'POR',name:'P '+id,side:'O',market:'1.5 Threes',odds:'-110',start:'2026-11-13T02:00:00Z',snap:{at:'2026-11-12T18:00:00Z', act:0.67 /* v5.16 (owner: more tabs): was 0.62; 65–70% is 65–70% now */}},o);
 const LOG=[bet('a',{name:'Won Guy', result:'win', gradedBy:'espn'}),
   bet('b',{name:'Lost Guy', sport:'NHL', book:'DraftKings', team:'DAL', stake:3, result:'loss', gradedBy:'espn', snap:{at:'2026-11-11T20:00:00Z', act:0.55}}),   // placed on 11/11, game day 11/12
   bet('c',{name:'Tonight Guy', date:'2026-11-13', start:iso(NOW+7*H), stake:4, snap:{at:iso(NOW-H), act:0.66}}),   // to play
@@ -53,9 +53,9 @@ const REM=[{id:'rm1', lost:1.5, date:'2026-11-12', dateSet:true, start:'2026-11-
   await p.evaluate(()=>{ const s=document.getElementById('rpBook'); s.value='Novig'; s.dispatchEvent(new Event('change',{bubbles:true})); const t=document.getElementById('rpTeam'); t.value='por'; t.dispatchEvent(new Event('change',{bubbles:true})); }); const fT=await rd();
   check('filters: NBA keeps 5 (the NHL and NFL bets leave); + Novig + team "por" still 5; the count of filters shows', fN.ks['Tickets']==='5' && fT.ks['Tickets']==='5' && /3 filters on/.test(fT.asof), {nba:fN.ks.Tickets, t:fT.ks.Tickets, asof:fT.asof});
   await p.evaluate(()=>{ const s=document.getElementById('rpTab'); s.value='volado'; s.dispatchEvent(new Event('change',{bubbles:true})); }); const fV=await rd();
-  check('tab filter by La Contadora’s chance when taken: Volado (50–60%) holds no NBA Novig bet here (they are 60–66%)', fV.ks['Tickets']===undefined && /No bets in this report/.test(await p.evaluate(()=>document.getElementById('rpHead').textContent)), fV.ks);
+  check('tab filter by La Contadora’s chance when taken: 55–60% (50–60%) holds no NBA Novig bet here (they are 60–66%)', fV.ks['Tickets']===undefined && /No bets in this report/.test(await p.evaluate(()=>document.getElementById('rpHead').textContent)), fV.ks);
   await p.evaluate(()=>{ const s=document.getElementById('rpTab'); s.value='machin'; s.dispatchEvent(new Event('change',{bubbles:true})); }); const fM=await rd();
-  check('tab Machín (65–70% since v5.16): Won Guy, Tonight Guy, Free Guy, October Guy', fM.ks['Tickets']==='4', fM);
+  check('tab 65–70% (65–70% since v5.16): Won Guy, Tonight Guy, Free Guy, October Guy', fM.ks['Tickets']==='4', fM);
   // CSV of exactly these bets
   const csv=await p.evaluate(()=>{ const S=rpSet(); return logCsv('', new Set(S.L), {basis:'game day', range:'r', filters:'f', at:'t'}); });
   const parse=line=>{ const out=[]; let cur='', q=false; for(let i=0;i<line.length;i++){ const ch=line[i]; if(q){ if(ch==='"'){ if(line[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=ch; } else if(ch==='"') q=true; else if(ch===','){ out.push(cur); cur=''; } else cur+=ch; } out.push(cur); return out; };

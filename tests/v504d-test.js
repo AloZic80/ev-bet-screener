@@ -10,7 +10,7 @@ const T=(ha,abbr)=>({ha,id:abbr,abbr,name:abbr+' Team',loc:abbr,nick:'Team',logo
 const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const row=(id,name,book,price,fair,mkt,extra)=>Object.assign({name,team:'H'+id,game:'A'+id+' @ H'+id,matchup:'A'+id+' @ H'+id,side:'O',sport:'NBA',market:'1.5 Threes',kind:'prop',book,offeredRaw:am(price),offeredProb:price,fairProb:fair,fairRaw:'',mktProb:mkt,stars:3,evModel:'market',
   gameInfo:{state:'pre',startISO:iso(TIP),eventId:'8'+id.charCodeAt(0),timeCT:'',detail:'',teams:[T('away','A'+id),T('home','H'+id)]},src:'api:NBA:props',apiKey:id,loadedAt:iso(NOW-60e3)},extra||{});
-// three books, bets on more than one tab (the v5.00 test's Volado and Safe prices), plus a row that does not pass (counted by no chip)
+// three books, bets on more than one tab (the v5.00 test's 55–60% and Safe prices), plus a row that does not pass (counted by no chip)
 const ROWS=[row('a','Ann Novig','Novig',0.54,0.585,0.575), row('b','Ben Novig','Novig',0.55,0.585,0.575,{market:'2.5 Threes'}), row('c','Cal Bovada','Bovada',0.54,0.585,0.575),
   row('d','Dee Safe','Novig',0.62,0.69,0.67,{market:'3.5 Rebounds'}), row('e','Eve Safe','Bovada',0.62,0.69,0.67,{market:'4.5 Rebounds'}), row('f','Fay Draft','DraftKings',0.62,0.69,0.67,{market:'5.5 Rebounds'}),
   row('g','Gus Nope','Bovada',0.60,0.58,0.58)];

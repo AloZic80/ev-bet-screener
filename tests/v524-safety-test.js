@@ -8,7 +8,7 @@ const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html
 const cust=html.replace('const DEV_APP=true','const DEV_APP=false'); if(cust===html) throw new Error('the DEV_APP flag was not found');
 const K=require('./v524-easy-kit.js')(html), { T, FORBID, GODONLY, EMOJI, PROMISE, inView, rect }=K, R=K.mk(), check=R.check;
 const GOD_DEV=new RegExp(GODONLY.source.replace('|God|','|'));   // the dev app says God mode on purpose (the banner, the dev row, "press Load"): the customer build is scanned for it too
-const TABS=/\b(Tranqui|Parejo|Volado|Perfecta|Boring|Sentinel)\b/;
+const TABS=/\b(70–75%|60–65%|55–60%|Perfecta|75%\+|Sentinel)\b/;
 const bad=(t,dev)=>{ const m=[ (t.match(FORBID)||[])[0], (t.match(dev?GOD_DEV:GODONLY)||[])[0], (t.match(PROMISE)||[])[0], (t.match(TABS)||[])[0], EMOJI.test(t)?'emoji':'' ].filter(Boolean); return m; };
 const HONEST='Any single bet can lose. The edge only shows over many bets.';
 const HELP=/Betting should stay fun\. Only use money you set aside and can afford to lose\. Help: 1-800-GAMBLER \(placeholder, to be confirmed by a lawyer\)\./;

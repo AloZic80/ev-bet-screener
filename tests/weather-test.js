@@ -33,7 +33,7 @@ let OM_OK=true; const asked={geo:0, om:0};
       const at=t=>Date.parse(t+':00Z')===kick; return J(r,{hourly:{time:T, temperature_2m:T.map(t=>at(t)?x.t:70), precipitation_probability:T.map(t=>at(t)?x.p:0), precipitation:T.map(()=>0), snowfall:T.map(t=>at(t)?x.s:0), wind_speed_10m:T.map(t=>at(t)?x.w:2), wind_gusts_10m:T.map(t=>at(t)?x.g:4)}}); }
     if(/football\/nfl\/scoreboard/.test(u)) return J(r,SB);
     if(/espn\.com/.test(u)) return J(r,{events:[]}); return r.abort(); });
-  await p.goto('http://app.test/'); await p.waitForTimeout(2500); await p.evaluate(()=>{ try{ setMode('parejo'); }catch(e){} }); await p.waitForTimeout(2200);   // v5.16 (owner: more tabs): the 60% fixtures are in ⚖️ Parejo (60–65%), no longer Machín
+  await p.goto('http://app.test/'); await p.waitForTimeout(2500); await p.evaluate(()=>{ try{ setMode('parejo'); }catch(e){} }); await p.waitForTimeout(2200);   // v5.16 (owner: more tabs): the 60% fixtures are in 60–65% (60–65%), no longer 65–70%
   const read=()=>p.evaluate(()=>{ const o={}; document.querySelectorAll('span.wx').forEach(e=>{ const card=e.closest('.pcard,tr'); const n=(card.querySelector('.pc-nm')||card.querySelector('.pick')).firstChild.textContent.trim(); if(e.textContent) o[n]={t:e.textContent, c:e.className, title:e.title}; }); return o; });
   let W=await read();
   check('wind at kickoff (21 mph, gusts 33) in Baltimore', W['Windy QB'] && W['Windy QB'].t==='🌬️ 21 mph · gusts 33' && /in Baltimore \(Open-Meteo\): wind 21 mph, gusts 33/.test(W['Windy QB'].title), W['Windy QB']);

@@ -17,7 +17,7 @@ const names=L=>L.map(p=>p.r.name);
    const E=await p.evaluate(()=>{ const L=easyList(); return {total:L.total, picks:L.picks.map(x=>({key:x.key,name:x.r.name,chance:x.chance,edge:x.edge,nums:{st:x.nums.st,pay:x.nums.pay,back:x.nums.back,wins:x.nums.wins},sentence:x.sentence,fam:x.family,book:x.book,price:x.price})), waiting:L.waiting.length, ver:SCREENER_VERSION}; });
    check('1a: five picks, none waiting', E.picks.length===5 && E.waiting===0 && E.total===5, {n:E.picks.length, w:E.waiting});
    check('1b: the order is the God board order at 60%+ (Luka, Bam, Pacheco, Charbonnet, Lakers)', E.picks.map(x=>x.name).join('|')==='Luka Doncic|Bam Adebayo|Isiah Pacheco|Zach Charbonnet|Los Angeles Lakers', E.picks.map(x=>x.name));
-   // the God board: the four tabs from 60% up, each tab's own cards ($ above 0), in the tab order Boring, Tranqui, Machin, Parejo
+   // the God board: the four tabs from 60% up, each tab's own cards ($ above 0), in the tab order 75%\+, 70–75%, Machin, 60–65%
    const god=[]; for(const m of ['boring','tranqui','safe','parejo']){ await p.evaluate(m=>setMode(m),m); await p.waitForTimeout(450);
      god.push(...await p.evaluate(()=>[...document.querySelectorAll('#placeCards .sc-card:not(.sc-x)')].filter(c=>c.querySelector('.bet-btn')).map(c=>({pck:c.dataset.pck, nm:(c.querySelector('.pc-nm')||{}).childNodes[0].textContent.trim(), money:(c.querySelector('.sc-money')||{}).textContent, cv:(c.querySelector('.cv-her')||{}).textContent, ev:(c.querySelector('.sc-pill.ev b')||{}).textContent})))); }
    check('1c: the God board lists the same five, in the same order', god.map(g=>g.nm).join('|')===E.picks.map(x=>x.name).join('|'), god.map(g=>g.nm));
@@ -139,7 +139,7 @@ const names=L=>L.map(p=>p.r.name);
    check('5g: exchange edge line: the price assumed includes the fee (50¢ x (1 + 3.475%) = 51.7%), chance 53.1%', d.e.assumes===+((d.p*(1+d.fee))*100).toFixed(1) && d.e.assumes===51.7 && d.e.line1.includes('(51.7%)') && d.e.line2.startsWith('Estimated edge +2.5%'), d.e);
    check('5h: Kalshi: shares, limit, most it can cost and pays equal kalshiHow and the God card\'s own Max cost $5.69 and Shares 11.43', E.mc.nums.shares===11.43 && E.mc.nums.shares===E.mc.contracts && E.mc.nums.limit===48 && E.mc.nums.cost===5.69 && E.mc.nums.payout===11.43, E.mc);
    check('5i: exchange fair text: a share costs 48¢ and pays $1; shares cost at most $5.69 and pay $11.43; limit rule uses 48¢', /costs 48¢ and pays \$1/.test(E.mc.f.mean) && /11\.43 shares cost at most \$5\.69/.test(E.mc.f.here) && /limit of 48¢ or lower/.test(E.mc.f.rule), E.mc.f);
-   // the God cards' own ticket text (Dado tab holds both exchange picks)
+   // the God cards' own ticket text (50–55% tab holds both exchange picks)
    await p.evaluate(()=>setMode('dado')); await p.waitForTimeout(450);
    const T=await p.evaluate(()=>{ const t={}; document.querySelectorAll('#placeCards .sc-card').forEach(c=>{ const k=c.querySelector('.sc-tkt'); if(k) t[c.querySelector('.pc-nm').childNodes[0].textContent.trim()]=k.textContent; }); return t; });
    check('5j: the God ticket says Shares 12 / Cost ≤ $6.21 (Polymarket) and Shares 11.43 / Max cost $5.69 (Kalshi): the same numbers as easyNums', /Shares 12 \(whole shares\)/.test(T['Anthony Davis']) && /Cost ≤ \$6\.21/.test(T['Anthony Davis']) && /Limit 50¢/.test(T['Anthony Davis']) && /Shares 11\.43/.test(T['Christian McCaffrey']) && /Max cost \$5\.69/.test(T['Christian McCaffrey']) && /Limit 48¢/.test(T['Christian McCaffrey']), T);

@@ -1,9 +1,9 @@
-// node tests/v516-tabs-test.js [index.html] — v5.16 (owner 11/16: "add more tabs on the board if need be. So, boring, Machin, Volado, etc. add in between.
+// node tests/v516-tabs-test.js [index.html] — v5.16 (owner 11/16: "add more tabs on the board if need be. So, boring, Machin, 55–60%, etc. add in between.
 const {legacyTab}=require('./_modenames.js');
 // Choose the names. Ask Karens"; and "change the Cover range Breakdown between 2.5% ... That 5% difference is to large"; then "between <45%, 45-<47.5%,
 // 47.6%-<50%, etc. to get more in detail with the data").
-// 1. Eight chance tabs by La Contadora's chance, half-open: 😴 Boring 75%+ · 🛋️ Tranqui 70–75 · 💪 Machín 65–70 (key safe) · ⚖️ Parejo 60–65 ·
-//    🪙 Volado 55–60 (key volado) · 🎲 Dado 50–55 · 🍀 Suertudo 45–50 · 🔮 Brujo under 45. Each lists only its own; its button count equals its cards;
+// 1. Eight chance tabs by La Contadora's chance, half-open: 75%\+ 75%\+ · 70–75% 70–75 · 65–70% 65–70 (key safe) · 60–65% 60–65 ·
+//    55–60% 55–60 (key volado) · 50–55% 50–55 · 45–50% 45–50 · under 45% under 45. Each lists only its own; its button count equals its cards;
 //    stakes and decisions are the same in every tab; old saved mode keys still open; the tab row fits a 390 px phone.
 // 2. Cover range rows in fixed 2.5-point steps (<45%, 45–<47.5% … 77.5–<80%, 80%+) in the calendar, the Bet result study, Reports and the CSV; totals unchanged.
 // Each test bet has model = market = its chance, so La Contadora's chance is exactly that (as tabs-v476-test). Run on the old file it must fail.
@@ -28,11 +28,11 @@ const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky',
   { const { ctx, page: p, errors } = await openPractice(b, { html, rows: () => ROWS, settleMs: 1800 });
     const E = await p.evaluate(() => [0.80, 0.75, 0.7499, 0.70, 0.6999, 0.65, 0.6499, 0.60, 0.5999, 0.55, 0.5499, 0.50, 0.4999, 0.45, 0.4499].map(a => { let t = null, f = null; try { t = tabOfChance(a); f = passFam({ actProb: a }); } catch (e) { t = 'ERR'; } return [a, t, f]; }));
     const want = { 0.80: ['boring', 'boring'], 0.75: ['boring', 'boring'], 0.7499: ['tranqui', 'tranqui'], 0.70: ['tranqui', 'tranqui'], 0.6999: ['machin', 'safe'], 0.65: ['machin', 'safe'], 0.6499: ['parejo', 'parejo'], 0.60: ['parejo', 'parejo'], 0.5999: ['volado', 'volado'], 0.55: ['volado', 'volado'], 0.5499: ['dado', 'dado'], 0.50: ['dado', 'dado'], 0.4999: ['suertudo', 'lucky'], 0.45: ['suertudo', 'lucky'], 0.4499: ['brujo', 'hail'] };
-    check('tabOfChance and passFam put each edge in its tab (half-open: 70.0% is Tranqui, 69.99% Machín, 75.0% Boring, 50.0% Dado, 45.0% Suertudo)', E.every(x => x[1] === want[x[0]][0] && x[2] === want[x[0]][1]), E);
+    check('tabOfChance and passFam put each edge in its tab (half-open: 70.0% is 70–75%, 69.99% 65–70%, 75.0% 75%\+, 50.0% 50–55%, 45.0% 45–50%)', E.every(x => x[1] === want[x[0]][0] && x[2] === want[x[0]][1]), E);
     const W = await p.evaluate(() => ['boring', 'tranqui', 'machin', 'parejo', 'volado', 'dado', 'suertudo', 'brujo'].map(tabWord));
-    check('tabWord names all eight', JSON.stringify(W) === JSON.stringify(['Boring', 'Tranqui', 'Machín', 'Parejo', 'Volado', 'Dado', 'Suertudo', 'Brujo']), W);
+    check('tabWord names all eight', JSON.stringify(W) === JSON.stringify(['75%\+', '70–75%', '65–70%', '60–65%', '55–60%', '50–55%', '45–50%', 'under 45%']), W);
     const btn = await p.evaluate(() => [...document.querySelectorAll('#modeBar button')].map(x => ({ m: x.dataset.mode, t: x.textContent.replace(/\s+/g, ' ').trim(), title: x.title }))).then(a => a.map(o => Object.assign(o, { t: legacyTab(o.t) })));
-    check('the tab row, safest to riskiest: Boring, Tranqui, Machín, Parejo, Volado, Dado, Suertudo, Brujo, then Old and AWOL', JSON.stringify(btn.map(x => x.m)) === JSON.stringify(ORDER) && /^😴 Boring/.test(btn[0].t) && /^🛋️ Tranqui/.test(btn[1].t) && /^💪 Machín/.test(btn[2].t) && /^⚖️ Parejo/.test(btn[3].t) && /^🪙 Volado/.test(btn[4].t) && /^🎲 Dado/.test(btn[5].t), btn.map(x => x.t));
+    check('the tab row, safest to riskiest: 75%\+, 70–75%, 65–70%, 60–65%, 55–60%, 50–55%, 45–50%, under 45%, then Old and AWOL', JSON.stringify(btn.map(x => x.m)) === JSON.stringify(ORDER) && /^75%\+/.test(btn[0].t) && /^70–75%/.test(btn[1].t) && /^65–70%/.test(btn[2].t) && /^60–65%/.test(btn[3].t) && /^55–60%/.test(btn[4].t) && /^50–55%/.test(btn[5].t), btn.map(x => x.t));
     const rng = { boring: /75% or better/, tranqui: /70 to 75%/, safe: /65 to 70%/, parejo: /60 to 65%/, volado: /55 to 60%/, dado: /50 to 55%/, lucky: /45 to 50%/, clair: /under 45%/i };
     check('each chance tab has a tooltip with its range', btn.slice(0, 8).every(x => rng[x.m].test(x.title)), btn.slice(0, 8).map(x => x.m + ': ' + x.title));
     const st = await p.evaluate(() => lastRows.filter(r => /^v516/.test(r.apiKey)).map(r => [r.apiKey, !!r.pass, +(+r.stake || 0).toFixed(2), +(+r.actProb).toFixed(4)]));
@@ -49,13 +49,13 @@ const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky',
     const ref = JSON.stringify(seen.safe);
     check('stakes and decisions (pass, stake) are identical in every tab', ORDER.slice(0, 8).every(m => JSON.stringify(seen[m]) === ref), Object.keys(seen).map(m => m + ' ' + (JSON.stringify(seen[m]) === ref)));
     const cw = await p.evaluate(() => { const c = document.getElementById('countWhere'); return c ? c.textContent : ''; });
-    check('"N in the tabs" names the new tabs with their counts', /🛋️ Tranqui 2/.test(cw) && /⚖️ Parejo 1/.test(cw) && /🎲 Dado 1/.test(cw) && /💪 Machín 2/.test(cw) && /🪙 Volado 1/.test(cw), cw);
+    check('"N in the tabs" names the new tabs with their counts', /70–75% 2/.test(cw) && /60–65% 1/.test(cw) && /50–55% 1/.test(cw) && /65–70% 2/.test(cw) && /55–60% 1/.test(cw), cw);
     await p.evaluate(() => setMode('dado')); await p.waitForTimeout(200);
     const ct = await p.evaluate(() => (document.getElementById('contadora') || {}).textContent || '');
-    check('🎲 Dado: La Contadora says its range, and where the others are', /50 to 55%/.test(ct) && /Tranqui has 2/.test(ct) && /Parejo has 1/.test(ct), ct);
+    check('50–55%: La Contadora says its range, and where the others are', /50 to 55%/.test(ct) && /70–75% has 2/.test(ct) && /60–65% has 1/.test(ct), ct);
     check('no page errors (tabs)', !errors.length, errors);
     await ctx.close(); }
-  // ---- old saved mode keys still open a valid tab; Brujo from yesterday goes back to Machín
+  // ---- old saved mode keys still open a valid tab; under 45% from yesterday goes back to 65–70%
   for (const [saved, want] of [[{ mode: 'safe', day: F.DAY }, 'safe'], [{ mode: 'volado', day: F.DAY }, 'volado'], [{ mode: 'boring', day: F.DAY }, 'boring'], [{ mode: 'tranqui', day: F.DAY }, 'tranqui'], [{ mode: 'clair', day: '2026-11-14' }, 'safe'], [{ mode: 'nope', day: F.DAY }, 'safe']]) {
     const ctx = await b.newContext({ timezoneId: 'America/Chicago', viewport: { width: 1280, height: 900 } }); await ctx.clock.install({ time: new Date(F.NOW) });
     await ctx.addInitScript(([R, d, s]) => { try { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', '1'); localStorage.clear(); localStorage.setItem('mbev.cfg', JSON.stringify({ books: 'Novig', bank: '2000', cfgVer: 3.03 })); localStorage.setItem('mbev.cards', '1'); localStorage.setItem('mbev.board', JSON.stringify({ v: 1, savedAt: new Date().toISOString(), slate: d, rows: R })); localStorage.setItem('mbev.mode', JSON.stringify(s)); } catch (e) {} }, [ROWS, F.DAY, saved]);

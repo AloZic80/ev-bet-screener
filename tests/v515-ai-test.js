@@ -164,7 +164,7 @@ const waitFor=async(p,fn,arg,ms)=>{ try{ await p.waitForFunction(fn,arg,{timeout
   await S.ctx.close();
 
   // ===== 4. prices from a screenshot + 5. news =====
-  S=await open(b,{log:LOG.filter(x=>x.id!=='b-novig')}); await tab(S.p,'v-board'); await ev(S.p,()=>{ const m=document.querySelector('#modeBar button[data-mode="volado"]'); if(m) m.click(); }); await S.p.waitForTimeout(500);   // the 58% chance is on the Volado tab
+  S=await open(b,{log:LOG.filter(x=>x.id!=='b-novig')}); await tab(S.p,'v-board'); await ev(S.p,()=>{ const m=document.querySelector('#modeBar button[data-mode="volado"]'); if(m) m.click(); }); await S.p.waitForTimeout(500);   // the 58% chance is on the 55–60% tab
   // news
   const pre=await ev(S.p,()=>{ const card=[...document.querySelectorAll('#placeCards .pcard')].find(c=>{ const r=lastRows.find(x=>x.idx===+c.dataset.idx); return r && r.name==='Nikola Jokic'; }); const r=card?lastRows.find(x=>x.idx===+card.dataset.idx):null; return r?{stake:r.stake, act:r.actNet, pass:r.pass, idx:r.idx}:null; });
   const nb=await ev(S.p,idx=>{ const card=document.querySelector('.pcard[data-idx="'+idx+'"]'); if(!card) return 'no card'; const d=card.querySelector('details.sc-why'); if(d) d.open=true; const btn=card.querySelector('.ai-news-btn'); if(!btn) return 'no button'; btn.click(); return btn.textContent; }, pre&&pre.idx);

@@ -85,7 +85,7 @@ async function saveForm(p){ for(let i=0;i<3;i++){ if(!(await p.$('#ezHost .edito
    const A=await open(b,1280,900,{easy:false}), p=A.page; await p.evaluate(()=>{ setMode('volado'); localStorage.setItem('mbev.easy','{"welcomed":1}'); easySetLevel('easy'); }); await p.waitForTimeout(600);
    await formOpen(p); await saveForm(p); await p.waitForSelector('#ezPick .ez-conf',{timeout:6000});
    const S=await p.evaluate(()=>{ const x=logged[logged.length-1]; return {name:x.name, mode:x.snap.mode, tab:x.snap.listed&&x.snap.listed.tab, fam:window._easyFam, betMode:betMode}; });
-   check('2e (S2-2): with Volado open in God, a Boring pick saved from the form records snap.mode "boring" (its own tab), and the tab is not left set', S.name==='Luka Doncic' && S.mode==='boring' && S.fam===null && S.betMode==='volado', S);
+   check('2e (S2-2): with 55–60% open in God, a 75%\+ pick saved from the form records snap.mode "boring" (its own tab), and the tab is not left set', S.name==='Luka Doncic' && S.mode==='boring' && S.fam===null && S.betMode==='volado', S);
    check('2f: no page errors', A.errors.length===0, A.errors); await A.ctx.close(); }
 
  // ---------- 3. messages ----------

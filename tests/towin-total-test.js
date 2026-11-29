@@ -16,7 +16,7 @@ const ev={ id:'401909001', date:'2026-11-16T01:00Z', shortName:'CHA @ DET',   //
   competitions:[{ competitors:[
     {homeAway:'home',score:'0',team:{abbreviation:'DET',shortDisplayName:'Pistons',name:'Pistons',location:'Detroit'}},
     {homeAway:'away',score:'0',team:{abbreviation:'CHA',shortDisplayName:'Hornets',name:'Hornets',location:'Charlotte'}} ] }] };
-// two board rows (as editor-stays-test): 🪙 Volado bets on Kalshi, so a card has I bet this
+// two board rows (as editor-stays-test): 55–60% bets on Kalshi, so a card has I bet this
 const team=(ha,abbr)=>({ha,id:abbr,abbr,name:abbr,loc:abbr,nick:abbr,logo:'',rec:'',color:'333333',alt:'ffffff'});
 const row=(o)=>Object.assign({name:'Miami (OH) RedHawks',team:'M-OH',game:'OHIO @ M-OH',matchup:'M-OH vs OHIO',side:'',sport:'NCAAF',market:'Moneyline',kind:'moneyline',book:'Kalshi',offeredRaw:'-108',offeredProb:0.519,fairProb:0.551,fairRaw:'',mktProb:0.551,stars:null,evModel:'market',
   gameInfo:{state:'pre',startISO:iso(NOW+5*H),timeCT:'',detail:'',teams:[team('away','OHIO'),team('home','M-OH')]},src:'api:oddsapi:NCAAF',apiKey:'k1'},o||{});

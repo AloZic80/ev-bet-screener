@@ -1,7 +1,7 @@
 // node tests/v483-test.js — v4.83 (agreed with Sally, owner "BUILD" Thu 11/12): the 🔔 alert waits for a 🦑 press to finish, an open banner drops
 // cards that stopped being Perfectas you can see, a filter change takes a quiet baseline, #1 MATH PICK never goes to a ⏱ Old card, 👻 AWOL and ⏱ Old
 // cards are $0 and hold none of the daily max ("if found / if refreshed: up to $X"), and a tap on the price that gets a sure NO OFFER is $0 at once.
-// La Contadora = 64% (model = market) at 58% (Novig, no fee): EV +10.3%, 💪 Machín, ◎ 6 of 6 while the price is under 10 minutes old.
+// La Contadora = 64% (model = market) at 58% (Novig, no fee): EV +10.3%, 65–70%, ◎ 6 of 6 while the price is under 10 minutes old.
 const path=require('path'); const INDEX=path.join(__dirname,'..','index.html');
 const { chromium } = require('playwright'); const fs=require('fs');
 const html=fs.readFileSync(process.argv[2]||INDEX,'utf8');
@@ -71,7 +71,7 @@ const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), ro
       check('5. Bridges in 👻 AWOL says "$0 if found: up to $X"', /^\$0 ?if found: up to \$\d+\.\d\d/.test(c2||''), c2);
       const dec=await p.evaluate(()=>{ localStorage.setItem('mbev.cards','0'); refresh(); return [...document.querySelectorAll('.dec')].map(x=>x.textContent.trim()); });
       check('5. table view: his row says "👻 AWOL $0" (not BET $X)', dec.includes('👻 AWOL $0') && !dec.some(t=>/^BET \$/.test(t)), dec);
-      await ev(()=>{ localStorage.setItem('mbev.cards','1'); setMode('parejo'); /* v5.16 (owner: more tabs): 64% is ⚖️ Parejo now */ });
+      await ev(()=>{ localStorage.setItem('mbev.cards','1'); setMode('parejo'); /* v5.16 (owner: more tabs): 64% is 60–65% now */ });
       // 6. a tap on the price: Kalshi says there is no offer to buy → $0 at once, out of Place these
       ANS['Kel Oubre']={ok:false, note:'Kalshi: no offer to buy right now'};
       const k0=await look();

@@ -18,10 +18,10 @@ const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const prop=(id,name,team,market,side,price,fair,mkt,gi,sport,extra)=>Object.assign({name,team,game:gi.teams[0].abbr+' @ '+gi.teams[1].abbr,matchup:gi.teams[0].abbr+' @ '+gi.teams[1].abbr,side,sport,market,kind:'prop',book:'Novig',
   offeredRaw:am(price),offeredProb:price,fairProb:fair,fairRaw:am(fair),mktProb:mkt,stars:4,evModel:'projection',projValue:10,gameInfo:gi,src:'api:'+sport+':props',apiKey:id,loadedAt:iso(NOW-60e3)},extra||{});
 const ROWS=[
-  prop('perf','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL'),                                  // ◎ 6 of 6 (🪙 Volado)
+  prop('perf','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL'),                                  // ◎ 6 of 6 (55–60%)
   prop('five','Dalton Kincaid','BUF','40.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL',{loadedAt:iso(NOW-14*60e3)}),         // 5 of 6: price 14 min old
   prop('lucky','Will Cuylle','SJ','1.5 Shots','O',0.535,0.5546,0.526,G2,'NHL'),                                               // just missed (La Contadora +0.2%)
-  prop('leg','Victor Eklund','NYI','0.5 Shots','O',0.705,0.74,0.725,G2,'NHL'),                                                // 💪 Machín, not a Perfecta
+  prop('leg','Victor Eklund','NYI','0.5 Shots','O',0.705,0.74,0.725,G2,'NHL'),                                                // 65–70%, not a Perfecta
   Object.assign(prop('kxsp','Seattle Kraken','SEA','+1.5 Spread','',0.62,0.70,0.68,G3,'NHL'),{kind:'spread',book:'Kalshi',src:'api:NHL:lines'}),   // Kalshi underdog spread
   Object.assign(prop('draw','Draw','ARS','Moneyline','',0.278,0.31,0.30,G4,'EPL'),{kind:'moneyline',src:'api:EPL:lines',matchup:'ARS vs CHE'})];  // a soccer Draw (team = home)
 async function open(b, W, init){ const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:W,height:900}}); await ctx.clock.install({time:new Date(NOW)});
@@ -43,16 +43,16 @@ const NOTIF=()=>{ window._notes=[]; window.Notification=class{ constructor(t,o){
   check('v4.81 (Los Chismosos): a near-miss you place anyway is saved as one (tier lucky), so it stays out of the Scorecard as before', placed==='lucky', placed);
   await S.p.evaluate(()=>setMode('lucky')); await S.p.waitForTimeout(300);
   const lk=await S.p.evaluate(()=>({cards:[...document.querySelectorAll('#placeCards .sc-card')].length, heads:[...document.querySelectorAll('#placeCards .pc-head')].map(h=>h.textContent.replace(/\s+/g,' ').trim()), info:(document.getElementById('contadora')||{}).textContent.replace(/\s+/g,' ')}));
-  check('🍀 Suertudo: no Just missed card or header; La Contadora says the near-misses are a NO and not offered, 👀 Watch keeps their record', !lk.cards && !lk.heads.some(h=>/Just missed/i.test(h)) && /The ones that just missed my floor are a NO, so they are not offered: 👀 Watch keeps their record\./.test(lk.info) && /🍀 no Coin Flip right now · near-misses: 👀 Watch only/.test(lk.info), lk);
+  check('45–50%: no Just missed card or header; La Contadora says the near-misses are a NO and not offered, 👀 Watch keeps their record', !lk.cards && !lk.heads.some(h=>/Just missed/i.test(h)) && /The ones that just missed my floor are a NO, so they are not offered: 👀 Watch keeps their record\./.test(lk.info) && /🍀 no Coin Flip right now · near-misses: 👀 Watch only/.test(lk.info), lk);
   await S.p.evaluate(()=>{ setMode('safe'); }); await S.p.evaluate(()=>{ if(!window._barOpen){ window._barOpen=true; barMoreApply(); } }) /* v4.94: the board controls are behind Filters; tap it first */; await S.p.selectOption('#boardView','watch'); await S.p.waitForTimeout(300);
   const wt=await S.p.evaluate(()=>[...document.querySelectorAll('#tbody tr:not(.group-row):not(.notes-row) .pick')].map(x=>x.textContent.trim()).concat([...document.querySelectorAll('#placeCards .sc-card')].map(c=>c.textContent)).join(' | '));
   await S.p.evaluate(()=>{ if(!window._barOpen){ window._barOpen=true; barMoreApply(); } }) /* v4.94: the board controls are behind Filters; tap it first */; await S.p.selectOption('#boardView','all'); await S.p.waitForTimeout(200);
   // ================= 2. Show › ◎ Perfectas, every tab =================
   const per={};
   for(const m of ['boring','safe','volado','lucky','clair']){ await S.p.evaluate(m=>setMode(m), m); await S.p.waitForTimeout(150); await S.p.evaluate(()=>{ if(!window._barOpen){ window._barOpen=true; barMoreApply(); } }) /* v4.94: the board controls are behind Filters; tap it first */; await S.p.selectOption('#boardView','perf'); await S.p.waitForTimeout(250); per[m]=(await cards(S.p)).join(); await S.p.evaluate(()=>{ if(!window._barOpen){ window._barOpen=true; barMoreApply(); } }) /* v4.94: the board controls are behind Filters; tap it first */; await S.p.selectOption('#boardView','all'); await S.p.waitForTimeout(150); }
-  check('Show › ◎ Perfectas lists both Perfectas in every tab: Jefferson (a 🪙 Volado bet) and the Kalshi SEA +1.5 (a 💪 Machín bet, 68.7%), not only in their own tab', Object.values(per).every(v=>v.split(',').sort().join()==='kxsp,perf'), per);
+  check('Show › ◎ Perfectas lists both Perfectas in every tab: Jefferson (a 55–60% bet) and the Kalshi SEA +1.5 (a 65–70% bet, 68.7%), not only in their own tab', Object.values(per).every(v=>v.split(',').sort().join()==='kxsp,perf'), per);
   // ================= 3. Kalshi spreads and the Draw =================
-  await S.p.evaluate(()=>setMode('safe')); await S.p.waitForTimeout(300);   // SEA +1.5 at 68.7%: a 💪 Machín bet
+  await S.p.evaluate(()=>setMode('safe')); await S.p.waitForTimeout(300);   // SEA +1.5 at 68.7%: a 65–70% bet
   const K=await S.p.evaluate(()=>{ const r=lastRows.find(x=>x.apiKey==='kxsp'), mx=maxPriceFor(okProbR(r), r.book, cfgRead().eMin), k=kalshiHow(r,+r.stake,r.offeredProb,mx);
     const fav=kalshiHow(Object.assign({}, r, {team:'CAR', name:'Carolina Hurricanes', market:'-1.5 Spread'}), 5, 0.4, 0.45), dr=kalshiHow(lastRows.find(x=>x.apiKey==='draw'), 5, 0.3, 0.3);
     const c=[...document.querySelectorAll('#placeCards .sc-card')].find(x=>/Seattle Kraken/.test(x.textContent)), line=c&&c.querySelector('.sc-kx'); let how=null;

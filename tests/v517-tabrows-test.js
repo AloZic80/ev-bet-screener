@@ -1,5 +1,5 @@
 // node tests/v517-tabrows-test.js [index.html] — v5.17 (owner 11/16: the 2.5-point cover rows "could be more than one on the board tabs. So, build").
-// Under the tab row, the open chance tab shows a chip row: All (N) and one chip per 2.5-point row of its range, highest first (Boring 80%+, 77.5–<80%, 75–<77.5%; Brujo has one row, so no chips).
+// Under the tab row, the open chance tab shows a chip row: All (N) and one chip per 2.5-point row of its range, highest first (75%\+ 80%+, 77.5–<80%, 75–<77.5%; under 45% has one row, so no chips).
 // A chip only filters the cards (and the table rows); All or the same chip again clears it; another tab clears it; the order, the chances, the stakes and the decisions never change.
 // Each card in a chance tab shows its row beside the chance line. Run on the old file it must fail.
 const fs = require('fs'), path = require('path');
@@ -13,7 +13,7 @@ const T = (ha, abbr) => ({ ha, id: abbr, abbr, name: abbr + ' Team', loc: abbr, 
 const am = p => p >= 0.5 ? String(Math.round(-100 * p / (1 - p))) : '+' + Math.round(100 * (1 - p) / p);
 const row = (id, player, c, gap) => ({ name: player, team: 'T' + id, game: 'T' + id + ' @ H' + id, matchup: 'T' + id + ' @ H' + id, side: 'O', sport: 'NHL', market: '1.5 Shots On Goal', kind: 'prop', book: 'Novig', offeredRaw: am(c - (gap || 0.04)), offeredProb: +(c - (gap || 0.04)).toFixed(4), fairProb: c, fairRaw: '', mktProb: c, stars: 3, evModel: 'market',
   gameInfo: { state: 'pre', startISO: iso(TIP), eventId: '9' + id, timeCT: '', detail: '', teams: [T('away', 'T' + id), T('home', 'H' + id)] }, src: 'api:NHL:props', apiKey: 'v517' + id, loadedAt: iso(F.NOW - 60e3) });
-// name, chance: two or more bets in both rows of Boring, Tranqui, Machín, Parejo, Volado, Dado and Suertudo; one Brujo
+// name, chance: two or more bets in both rows of 75%\+, 70–75%, 65–70%, 60–65%, 55–60%, 50–55% and 45–50%; one under 45%
 const CH = [['a', 'Alpha', 0.81], ['b', 'Bravo', 0.79], ['c', 'Charlie', 0.76], ['d', 'Delta', 0.735], ['e', 'Echo', 0.72], ['f', 'Foxtrot', 0.715], ['g', 'Golf', 0.69], ['h', 'Hotel', 0.67], ['i', 'India', 0.66],
   ['j', 'Juliet', 0.635], ['k', 'Kilo', 0.61], ['l', 'Lima', 0.585], ['m', 'Mike', 0.56], ['n', 'Nova', 0.535], ['o', 'Oscar', 0.51], ['p', 'Papa', 0.485], ['q', 'Quebec', 0.46], ['r', 'Romeo', 0.44]];
 const ROWS = CH.map(x => row(x[0], x[1] + ' Edge', x[2], x[2] >= 0.70 ? 0.07 : 0.04));
@@ -34,7 +34,7 @@ const chips = () => { const el = document.getElementById('tabRows'); return { hi
     for (const m of ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky', 'clair']) {
       await p.evaluate(m => setMode(m), m); await p.waitForTimeout(250);
       const all = await p.evaluate(cards), c0 = await p.evaluate(chips), btn = await p.evaluate(() => +((document.querySelector('#modeBar button.on .mode-n') || {}).textContent || '').trim());
-      if (m === 'clair') { check('Brujo has one row, so no chip row is shown', c0.hidden && all.length === 1, { c0, all }); continue; }
+      if (m === 'clair') { check('under 45% has one row, so no chip row is shown', c0.hidden && all.length === 1, { c0, all }); continue; }
       const rows = TABS[m], want = ['All (' + all.length + ')'].concat(rows.map(k => NAMES[k] + ' ' + ROWTXT[k] + ' (' + all.filter(n => WANTROW[n] === k).length + ')'));
       check(m + ': chips are All (N) then ' + rows.map(k => NAMES[k] + ' ' + ROWTXT[k]).join(', ') + ' highest first, All lit', !c0.hidden && JSON.stringify(c0.items.map(x => x.t)) === JSON.stringify(want) && c0.items[0].on && c0.items.slice(1).every(x => !x.on), { c0, want });
       const parts = c0.items.slice(1).map(x => +(x.t.match(/\((\d+)\)$/) || [])[1]);
@@ -63,7 +63,7 @@ const chips = () => { const el = document.getElementById('tabRows'); return { hi
     const only = await p.evaluate(cards);
     await p.evaluate(() => setMode('tranqui')); await p.waitForTimeout(200); await p.evaluate(() => setMode('safe')); await p.waitForTimeout(250);
     const back = await p.evaluate(cards), cb = await p.evaluate(chips);
-    check('switching tab clears the row: back on Machín it lists both rows with All lit', only.length === 2 && back.length === 3 && cb.items[0].on, { only, back });
+    check('switching tab clears the row: back on 65–70% it lists both rows with All lit', only.length === 2 && back.length === 3 && cb.items[0].on, { only, back });
     // table layout: the same filter
     await p.evaluate(() => { try { localStorage.setItem('mbev.cards', '0'); } catch (e) {} });
     const hasToggle = await p.evaluate(() => typeof boardCardsOn === 'function');
