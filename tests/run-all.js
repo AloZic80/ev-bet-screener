@@ -235,6 +235,7 @@ const runs = [
   ['v5.93 (owner 2026-11-30, the fast group): the professional tab names (Set A) in the tab tooltips, the Unknown cover row explained, and the plain-words sample line on top of Reports', 'v593-fast-test.js', []],
   ['v5.94 (owner 2026-11-30: "The approve Daily Button. YES."): Approve tomorrow and Take back for each system on the control page (Worker v3.106; hidden on an older Worker), the Autopilot sends only from the five allowed chance tabs, the reason under each order, the Worker version, the TODAY | headings', 'v594-approve-tomorrow-test.js', []],
   ['v5.95 (owner 2026-11-30: "build it ALL"): her numbers shared, stage 1: the screener sends your sizing settings and the picks La Contadora approved to the Worker (v3.108), quietly and with no order code; the control page shows them and the exact times Proceed was pressed', 'v595-her-numbers-test.js', []],
+  ['v5.96 (owner 2026-11-30: "more data points"): a new bet keeps snap.cap (the system that placed it, minutes to kickoff, the price the board showed, its tab), never rewriting an old one, and Reports can group by that system', 'v596-capture-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
