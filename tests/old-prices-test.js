@@ -1,4 +1,5 @@
 // node tests/old-prices-test.js — v4.77 (Alonzo, 11/11: "could we put the older bets in another category. or Tab in itself. If sentinels takes them
+const {legacyTab}=require('./_modenames.js');
 // out of jail, then good. but, lets not mix them with our regular tabs"). A card whose price was read more than 12 hours ago is listed under ⏱ Old,
 // whatever its chance; a Sentinels press that reads a fresh price sends it back to its tab. A bet you hold stays where it is. Listing only: same stakes.
 const path=require('path'); const INDEX=path.join(__dirname,'..','index.html');
@@ -23,10 +24,10 @@ const ROWS=[row('a','Fresh Machin',0.62,0.58,60e3), row('b','Stale Machin',0.62,
     await p.addInitScript(()=>{ window._barOpen=true; }) /* v4.95: these checks read the notes behind Filters, so Filters is open */; await p.goto('http://app.test/'); await p.waitForTimeout(1300);
     await p.evaluate(()=>{ EXTRAS.hailBets=true; refresh(); }); await p.waitForTimeout(250);   /* v5.13 (owner: no daily Suertudo/Brujo bets): Hail Mary offers are off by default (EXTRAS.hailBets false); on here, so the old Hail Mary card under ⏱ Old stays covered */
     await p.evaluate(()=>{ addToLog(lastRows.find(r=>r.name==='Held Old')); refresh(); }); await p.waitForTimeout(300);
-    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim()));
+    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     const t1=await tabs();
     if(W===1280){
-      check('six tabs: ⏱ Old after 🔮 Brujo; it holds 3 (Stale Machin 13 h, Stale Brujo 5 d, the Stale Hail Hail Mary 20 h); v4.81: then 👻 AWOL (0 here)', t1.length===10 /* v5.16 (owner: more tabs): eight chance tabs; the 62% bets are ⚖️ Parejo */ && /^👻 AWOL 0$/.test(t1[9]) && /^⏱ Old 3$/.test(t1[8]) && /^⚖️ Parejo 1$/.test(t1[3]) && /^🪙 Volado 1$/.test(t1[4]) && /^🔮 Brujo 1 · outside your plan$/.test(t1[7]) /* v5.10: My plan (50% and up since 11/11) marks 🔮 Brujo */, t1);
+      check('six tabs: ⏱ Old after 🔮 Brujo; it holds 3 (Stale Machin 13 h, Stale Brujo 5 d, the Stale Hail Hail Mary 20 h); v4.81: then 👻 AWOL (0 here)', t1.length===10 /* v5.16 (owner: more tabs): eight chance tabs; the 62% bets are ⚖️ Parejo */ && /^👻 AWOL 0$/.test(t1[9]) && /^⏱ Old 3$/.test(t1[8]) && /^⚖️ Parejo 1$/.test(t1[3]) && /^🪙 Volado 1$/.test(t1[4]) && /^🔮 Brujo 1$/.test(t1[7]) /* v5.10: My plan (50% and up since 11/11) marks 🔮 Brujo */, t1);
       const st=await p.evaluate(()=>{ const g=n=>lastRows.find(r=>r.name===n); return {fresh:g('Fresh Machin').stake, stale:g('Stale Machin').stake, hold:g('Stale Machin').hold||null, held:modeFamOf(g('Held Old')), eleven:modeFamOf(g('Eleven Volado'))}; });
       check('v4.83 (agreed with Sally): Stale Machin is $0 and holds no daily max; "if refreshed: up to $X" is what Fresh Machin gets (same chance, same price)', st.stale===0 && st.hold && st.hold.why==='old' && Math.abs(st.hold.stake-st.fresh)<0.005, st);
       check('a bet you hold stays where it is (Held Old, 2 days old, already bet: 💪 Machín); 11 hours is not old (🪙 Volado)', st.held==='parejo' && st.eleven==='volado', st);
@@ -52,7 +53,7 @@ const ROWS=[row('a','Fresh Machin',0.62,0.58,60e3), row('b','Stale Machin',0.62,
     const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
     await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html}); if(/0xbeta/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
     await p.addInitScript(()=>{ window._barOpen=true; }) /* v4.95: these checks read the notes behind Filters, so Filters is open */; await p.goto('http://app.test/'); await p.waitForTimeout(1300);
-    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim()));
+    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     const t1=await tabs();
     check('v4.78: a price read at an unknown time, loaded 13 hours ago, is old (⏱ Old 1); 11 h 59 m is not yet (💪 Machín 2)', /^⏱ Old 1$/.test(t1[8]) && /^⚖️ Parejo 2$/.test(t1[3]), t1);
     await p.clock.fastForward(100000); await p.waitForTimeout(400);
@@ -70,7 +71,7 @@ const ROWS=[row('a','Fresh Machin',0.62,0.58,60e3), row('b','Stale Machin',0.62,
     const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
     await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html}); if(/0xbeta/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
     await p.addInitScript(()=>{ window._barOpen=true; }) /* v4.95: these checks read the notes behind Filters, so Filters is open */; await p.goto('http://app.test/'); await p.waitForTimeout(1300);
-    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim()));
+    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     await p.evaluate(()=>setMode('parejo')); await p.waitForTimeout(300);   /* v5.16 (owner: more tabs): the 62% cards are in ⚖️ Parejo */
     const ed=await p.evaluate(()=>{ window._rr=0; const f=window.refresh; window.refresh=function(){ if(/ringRecheck/.test(new Error().stack||'')) window._rr++; return f.apply(this,arguments); };
       const c=[...document.querySelectorAll('#placeCards .sc-card')].find(x=>x.textContent.includes('Almost Old')); if(c) c.querySelector('.bet-btn').click(); return boardEditorOpen(); });

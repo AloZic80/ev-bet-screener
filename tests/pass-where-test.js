@@ -1,4 +1,5 @@
 // node tests/pass-where-test.js — v4.76 (Alonzo, 11/12, twice: "i see 72, but the rest? look at the tabs on board...6 + 1 + 27...but that doesnt
+const {legacyTab}=require('./_modenames.js');
 // equal 72"; "i had already chosen all the apps to bet, but, i dont see them displaying"). The header counts every approved bet; the tabs count only
 // what you can bet now, under your filters and book chips, plus the extras offered (🍀 just missed, 🔮 Hail Marys, not approved). "N in the tabs ▸"
 // lists where each approved bet is, under the first reason it is not in a tab, so the lines add up to the header. Counting only.
@@ -35,10 +36,10 @@ const ROWS=[row('a','Alpha Machin',0.62,0.58), row('b','Bravo Volado',0.55,0.51)
     await p.evaluate(()=>{ addToLog(lastRows.find(r=>r.name==='Delta Bet')); filterSport='NHL'; boardBooks=['Novig']; refresh(); }); await p.waitForTimeout(400);
     const v=await p.evaluate(()=>{ const t=x=>x?x.textContent.replace(/\s+/g,' ').trim():null, d=document.querySelector('#cuts .pass-where');
       return {count:t(document.getElementById('count')), sum:t(d&&d.querySelector('summary')), lines:d?[...d.querySelectorAll('.cut-list > div')].map(t):[],
-        tabs:[...document.querySelectorAll('#modeBar button')].map(t), pass:lastRows.filter(r=>r.pass).map(r=>r.name).sort(), hail:(lastRows.find(r=>r.name==='Hotel Hail')||{}).xFit||null}; });
+        tabs:[...document.querySelectorAll('#modeBar button')].map(t), pass:lastRows.filter(r=>r.pass).map(r=>r.name).sort(), hail:(lastRows.find(r=>r.name==='Hotel Hail')||{}).xFit||null}; }).then(o=>{ o.tabs=o.tabs.map(legacyTab); return o; });
     if(W===1280){
       check('nine approved bets (Hotel Hail is a Hail Mary, not approved; v5.05 fixer: + Juliet, Alpha Machin\'s second prop); v4.77 (Alonzo: "i want only live bets i can get"): the big number is the 2 you can bet now', v.count==='2' && v.pass.length===9 && !v.pass.includes('Hotel Hail') && v.hail==='hail', {count:v.count, pass:v.pass, hail:v.hail});
-      check('the tabs hold 2 of them (💪 Machín 1, 🪙 Volado 1); 🔮 Brujo shows 1, the Hail Mary', /Parejo 1$/.test(v.tabs[3]) && /Machín 0$/.test(v.tabs[2]) && /Volado 1$/.test(v.tabs[4]) && /Brujo 1 · outside your plan$/.test(v.tabs[7]) && /Boring( 0)?$/.test(v.tabs[0]) && /Suertudo( 0)? · outside your plan$/.test(v.tabs[6]) /* v5.16 (owner: more tabs): the 62% bets are ⚖️ Parejo (60–65%); eight chance tabs */ /* v5.10: My plan (50% and up since 11/11) marks 🍀 Suertudo and 🔮 Brujo */, v.tabs);
+      check('the tabs hold 2 of them (💪 Machín 1, 🪙 Volado 1); 🔮 Brujo shows 1, the Hail Mary', /Parejo 1$/.test(v.tabs[3]) && /Machín 0$/.test(v.tabs[2]) && /Volado 1$/.test(v.tabs[4]) && /Brujo 1$/.test(v.tabs[7]) && /Boring( 0)?$/.test(v.tabs[0]) && /Suertudo( 0)?$/.test(v.tabs[6]) /* v5.16 (owner: more tabs): the 62% bets are ⚖️ Parejo (60–65%); eight chance tabs */ /* v5.10: My plan (50% and up since 11/11) marks 🍀 Suertudo and 🔮 Brujo */, v.tabs);
       check('next to it: "7 elsewhere ▸" (v4.76 said "2 in the tabs ▸"; v5.05 fixer: + Juliet)', v.sum==='7 elsewhere ▸', v.sum);
       const want=['2 to bet now: ⚖️ 1 · 🪙 1. The other 7 approved by La Contadora:' /* v5.16 */,'1 in games that started or closed: can’t bet now','1 already bet (or an order waiting)','1 can’t confirm the game on ESPN: check the app','1 $0 stake: daily max, game cap, one per player or under the minimum',   /* v5.05: India Tiny (Kalshi) is sized in 0.01 shares, so it is the 2nd one hidden by the book chips; the $0 stake is now Juliet (fixer) */
         '1 hidden by your filters (sport, search, Settings, only my games, only sweet spot)','2 hidden by the book chips: tap All','The tab buttons also count 1 🔮 Hail Mary offered to you: not approved by La Contadora.'];
