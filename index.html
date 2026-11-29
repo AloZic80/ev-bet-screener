@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.95</title>
+<title>0xBeta Screener v5.96</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2299,6 +2299,9 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 /* v5.92 (owner 2026-11-30): mode tabs show the chance range (no emojis or names), the tabs the Autopilot may send from are greenish; each source's detail on its own line */
 #modeBar button.mode-take{background:#12301f;border-color:#2e6b45;color:#bfe9cf}#modeBar button.mode-take.on{background:var(--jetta);border-color:var(--jetta);color:#fff}
 .src-chip small{display:block;font-weight:500;opacity:.85}#bpChip[data-left]::after{content:attr(data-left);display:block;font-size:11px;font-weight:500;opacity:.85}
+/* v5.96 (owner 2026-11-30: a tab or icon for Autopilot and Hands-free in the header): one tap to the control page from every tab */
+.auto-chip{display:inline-block;margin-left:6px;padding:3px 8px;white-space:nowrap;border:1px solid var(--rule);border-radius:999px;font-size:12px;font-weight:600;color:var(--soft);text-decoration:none;vertical-align:middle}.auto-chip:hover{border-color:var(--jetta);color:var(--ink)}
+@media (max-width:1100px){ .auto-chip .ac-t{display:none} .auto-chip{padding:2px 5px;margin-left:3px} }   /* v5.96: an icon only on narrower screens, so the header never scrolls sideways */
 </style>
 </head>
 <body>
@@ -2307,7 +2310,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.95</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.96</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3252,7 +3255,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
   <div id="rpHead"></div>
   <div id="rpSplit"></div>
   <h3 class="rp-h">Breakdown</h3>   <!-- v4.90: Reports step 2 -->
-  <div class="rp-ctl"><label class="rp-lab">By <select id="rpBy"><option value="sport">Sport</option><option value="book">Book</option><option value="kind">Bet type</option><option value="price">Price paid</option><option value="tab">Tab (her chance when taken)</option><option value="band">Band</option><option value="market">Market</option><option value="stm">Sport · type · market</option><option value="band25">Band, 2.5% steps (exploratory)</option></select></label>   <!-- v5.07: + Market, Sport · type · market -->   <!-- v5.10: + Band, 2.5% steps (exploratory) -->
+  <div class="rp-ctl"><label class="rp-lab">By <select id="rpBy"><option value="sport">Sport</option><option value="book">Book</option><option value="kind">Bet type</option><option value="price">Price paid</option><option value="tab">Tab (her chance when taken)</option><option value="band">Band</option><option value="market">Market</option><option value="stm">Sport · type · market</option><option value="band25">Band, 2.5% steps (exploratory)</option><option value="sys">System that placed it</option></select></label>   <!-- v5.07: + Market, Sport · type · market -->   <!-- v5.10: + Band, 2.5% steps (exploratory) -->
     <label class="rp-lab" id="rpPxWrap">Show price as <select id="rpPx"><option value="chance">Break-even chance, all in</option><option value="american">American odds, all in</option></select></label></div>
   <div id="rpBreak"></div>
   <h3 class="rp-h">Profit over time</h3><div id="rpChart"></div><div id="rpMonths"></div>
@@ -3292,7 +3295,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.95';
+const SCREENER_VERSION='v5.96';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -8200,6 +8203,10 @@ function saidOf(r){
   const onList = !started && !!r.pass && r.stake>0 && !r.removed && !r.moved && !r.glConflict;
   return {decision:d, stake:r.stake>0?+(+r.stake).toFixed(2):0, onList};
 }
+/* v5.96 (owner 2026-11-30: "more data points" ... "add items 1, 2"): data that cannot be recovered later, kept with each NEW bet in snap.cap. system: autopilot (the screener sent it), fill (a book fill with no card to tell), hand (placed from the card by you). minToKick: minutes between placing it and the game start. sugPrice: the price the board showed (what was suggested). Old bets have none and are shown as untagged. Fails to nothing, never blocks a save. Hoisted. */
+function capSnap(r){ try{ const st=Date.parse((r.gameInfo&&r.gameInfo.startISO)||r.gameStart||''), as=autoSentGet(), k=pxKey(r);
+  const sys=(as&&as.keys&&as.keys[k])?'autopilot':(r._fill?'fill':'hand');
+  return {system:sys, minToKick:isNaN(st)?null:Math.round((st-Date.now())/60000), sugPrice:(r.offeredProb>0&&r.offeredProb<1)?+(+r.offeredProb).toFixed(4):null, tab:(()=>{ try{ return passFam(r); }catch(e){ return null; } })()}; }catch(e){ return undefined; } }
 function addToLog(r){
   if(!r) return;
   logged.push({
@@ -8230,6 +8237,7 @@ function addToLog(r){
       bandSnapshot:(()=>{ try{ const q=r.noAct?null:okProb(r.actFair!==undefined?r.actFair:r.fairProb, r.actMkt!==undefined?r.actMkt:r.mktProb), st=Date.parse((r.gameInfo&&r.gameInfo.startISO)||r.gameStart||''); return q!=null ? {p:+q.toFixed(4), source:'act', enteredAt:new Date().toISOString(), pregame:isNaN(st)?null:Date.now()<st, thresholdsPolicy:'cover-bands-v1', selectionPolicy:POLICY.math, displayPolicy:'bands-act-v1', appVersion:SCREENER_VERSION} : undefined; }catch(e){ return undefined; } })(),   /* v4.88: the band when taken */   /* v4.86: tab, selection, classification, availability */
       kalshiFee:kalshiFeeSnap(r),   /* v5.05 (K8): Kalshi bets only: the fee policies, shares and limit when you took it */
       syntheticHold:(()=>{ const h=shNow(r); return h ? (h.ok ? {type:h.type, quoted:h.quoted, feeAdjusted:h.feeAdjusted, sides:h.sides.map(x=>Object.assign({},x)), policy:h.policy} : {unavailable:h.why, policy:shCfg().pol}) : undefined; })(),   /* v4.84: the hold when you took it (a label) */
+      cap:capSnap(r),   /* v5.96: what is worth keeping for later reports, saved once with a NEW bet only (never rewritten): the system that placed it, minutes to kickoff, the price the board showed */
       said: r.said || saidOf(r), mode: window._easyFam || betMode /* v5.24 (step 3a): I placed it records the tab the pick’s own chance belongs to, not the God tab that happens to be open */ }
   });
   saveLog();
@@ -12542,6 +12550,7 @@ function rpGroupKey(b, by, sp){   /* v5.07 (fixer): sp = the sport a no-sport pr
   if(by==='tab'){ const t=rpTabOf(b); return t?tabWord(t):'No tab'; }
   if(by==='band'){ if(b.kind==='parlay') return 'No band (parlays)'; const k=rpBandOf(b); return k===''||k==='0'?'Unknown':cvRowTxt(+k)+' · '+cvRowName(+k); }   // v5.17
   if(by==='price') return RP.px==='american' ? (rpOddsBucket(b) ? RP_ODDS[rpOddsBucket(b)] : RP_PX.u) : RP_PX[rpPxBand(b)];
+  if(by==='sys'){ const c=b.snap&&b.snap.cap; return c&&c.system?({autopilot:'Autopilot (the screener sent it)', fill:'Book fill (no card)', hand:'By hand (from a card)'})[c.system]||c.system:'Untagged (saved before v5.96)'; }   /* v5.96 */
   if(by==='market') return marketFamilyOf(b, sp).label;   // v5.07
   if(by==='stm') return rpStmOf(b, sp);   // v5.07
   if(by==='band25'){ const k=rpBand25Of(b); return k==null?'No La Contadora chance':rpBand25Txt(k); }   // v5.10 (scope P4): exploratory 2.5-point steps of La Contadora’s chance saved before the game
@@ -12635,7 +12644,7 @@ function mfSportProof(list, pool){ const need=new Map();   /* v5.07 (fixer; scop
   (list||[]).forEach(b=>{ if(b && b.kind==='prop' && !String(b.sport||'').trim()){ const e=mfEvOf(b); if(e) need.set(b,e); } }); if(!need.size) return null;
   const want=new Set(need.values()), seen=new Map(); (pool||logged.concat(removedBets)).forEach(x=>{ if(!x || x.kind==='parlay') return; const s=String(x.sport||'').trim().toUpperCase(); if(!s || s==='PARLAY') return; const e=mfEvOf(x); if(!e || !want.has(e)) return; (seen.get(e)||seen.set(e,new Set()).get(e)).add(s); });
   const out=new Map(); need.forEach((e,b)=>{ const s=seen.get(e); if(s && s.size===1) out.set(b,[...s][0]); }); return out.size?out:null; }
-function rpByWord(by){ return ({sport:'Sport', book:'Book', kind:'Bet type', price:'Price paid', tab:'Tab (her chance when taken)', band:'Band', market:'Market', stm:'Sport · type · market', band25:'Band, 2.5% steps (exploratory)' /* v5.10 */})[by]||'Sport'; }   /* v5.07: the grouping’s name for the So far card */
+function rpByWord(by){ return ({sport:'Sport', book:'Book', kind:'Bet type', price:'Price paid', tab:'Tab (her chance when taken)', band:'Band', market:'Market', stm:'Sport · type · market', band25:'Band, 2.5% steps (exploratory)' /* v5.10 */, sys:'System that placed it' /* v5.96 */})[by]||'Sport'; }   /* v5.07: the grouping’s name for the So far card */
 /* v5.10 (scope P4): La Contadora’s saved chance (snap.act only) in 2.5-point steps from 0 to 100, for a single saved before its game, as Said vs won requires
    (rpPregame); anything else (parlays, no chance saved, saved after the start) is “No La Contadora chance”. Exploratory: the official bands stay 5% wide. */
 function rpBand25Of(b){ if(!b || b.kind==='parlay') return null; const s=b.snap||{}, a=+s.act; if(s.act==null || !(a>0 && a<1) || !rpPregame(b)) return null; return Math.min(39, Math.floor(a*40+1e-9)); }
