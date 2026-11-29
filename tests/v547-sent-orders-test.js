@@ -1,5 +1,5 @@
 // node tests/v547-sent-orders-test.js — v5.47 (owner 2026-11-26: Autopilot bet LSU -7.5 and, 29 minutes later, SMU +6.5 on the same game; "BUILD"): the board counts an order Autopilot just sent as already bet for that game and axis, without waiting for the fill to reach the Bet log.
-// sentHeldFor is checked case by case: the other side of the same game, the same game's total (a different axis), another game, an order Novig did not take, an order from more than 40 hours ago, a prop; and the page source: both order paths keep the game and the kind, and the one-bet-per-game rule in the audit asks sentHeldFor. No page errors.
+// sentHeldFor is checked case by case: the other side of the same game, the same game's total (a different axis), another game, an order Novig did not take, an order from more than 40 hours ago, a prop; and the page source: all three order paths (the Novig button, the automatic send and, from v5.84, ProphetX) keep the game and the kind, and the one-bet-per-game rule in the audit asks sentHeldFor. No page errors.
 const fs=require('fs'), path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L; const SRC=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 (async()=>{ const b=await chromium.launch(); const X=await open(b,1280);
   await safe('sent orders', async()=>{
@@ -17,7 +17,7 @@ const fs=require('fs'), path=require('path'); const L=require('./v527-jarvis-lib
     check('an order Novig did not take is not a bet; an order from over 40 hours ago is not counted; a prop is not a game line', R.refused===null && R.old===null && R.prop===null, [R.refused,R.old,R.prop]);
     check('a total sent holds the game\'s total axis, and does not hold its side axis', !!R.totalSent && R.totalVsSide===null, [R.totalSent,R.totalVsSide]);
     check('a broken or empty Autopilot list never breaks the board (no answer, no error)', R.junk===null && R.none===null, [R.junk,R.none]);
-    check('both order paths keep the game and the kind with each sent order, and the one-bet-per-game rule in the audit asks sentHeldFor', (SRC.match(/game:r\.game\|\|null, kind:r\.kind\|\|null, ok/g)||[]).length===2 && /\|\| sentHeldFor\(r, ax\)/.test(SRC) && /^function sentHeldFor\(/m.test(SRC), null);
+    check('all three order paths (the Novig button, the automatic send and, from v5.84, ProphetX) keep the game and the kind with each sent order, and the one-bet-per-game rule in the audit asks sentHeldFor', (SRC.match(/game:r\.game\|\|null, kind:r\.kind\|\|null, ok/g)||[]).length===3 && /\|\| sentHeldFor\(r, ax\)/.test(SRC) && /^function sentHeldFor\(/m.test(SRC), null);
     check('no page errors (sent orders)', X.errs.length===0, X.errs.slice(0,3));
   });
   await b.close(); const r=L.res(); console.log('\n'+r.pass+' passed, '+r.fail+' failed'); process.exit(r.fail?1:0); })();
