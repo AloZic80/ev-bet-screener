@@ -37,7 +37,7 @@ async function goReports(p){ await p.evaluate(()=>document.querySelector('.tab[d
   let {b,ctx,p,errs}=await open();
   let A=await recs(p);
   const gc=by(A,'Golf Coin','1.5 Shots On Goal'), hu=by(A,'Hotel Unlikely'), gp=by(A,'Golf Coin','0.5 Points');
-  check('an approved Coin Flip card under the 50% plan (Golf Coin, 47%) is one paper bet at $1, its first price frozen, in "Paper · Coin Flip"', !!gc && gc.group==='coin' && gc.first.price===0.43 && gc.first.act===0.47 && gc.first.kelly>0 && gc.result===null && gc.planMin===50 && gc.policy==='paper-v1' && /^v5\.\d\d$/.test(gc.ver), gc&&{g:gc.group,f:gc.first});
+  check('an approved Coin Flip card under the 50% plan (Golf Coin, 47%) is one paper bet at $1, its first price frozen, in "Paper · Coin Flip"', !!gc && gc.group==='coin' && gc.first.price===0.43 && gc.first.act===0.47 && gc.first.kelly>0 && gc.result===null && gc.planMin===50 && gc.policy==='paper-v1' && /^v5\.\d{2,3}$/.test(gc.ver), gc&&{g:gc.group,f:gc.first});
   check('an approved card under 45% (Hotel Unlikely, 40%) is a paper bet in "Paper · Unlikely (<45%)", reported apart', !!hu && hu.group==='unlikely', hu&&hu.group);
   check('approved cards inside the plan (Charlie 62%, Echo 55%) are not paper bets', !by(A,'Charlie Strong') && !by(A,'Echo Slight'), A.map(o=>o.name));
   check('a card that fails the price / value rules (Foxtrot, no edge) is not a paper bet', !by(A,'Foxtrot Fail'), A.map(o=>o.name));
