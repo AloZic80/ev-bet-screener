@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.88</title>
+<title>0xBeta Screener v5.89</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2304,7 +2304,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.88</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.89</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2867,7 +2867,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
     <summary>Platform fees — verify these on each site before trusting a net number</summary>
     <div class="grid" style="margin-top:12px">
       <div class="field"><label for="fKalshi">Kalshi % of price</label><input id="fKalshi" type="number" value="7" step="0.5"></div>
-      <div class="field"><label for="fProphet">ProphetX % of stake</label><input id="fProphet" type="number" value="1" step="0.25"></div>
+      <div class="field"><label for="fProphet">ProphetX % of net gains</label><input id="fProphet" type="number" value="2" step="0.25"></div>
       <div class="field"><label for="fPoly" title="Charged as 6.95% × (1 − price) of what you put up, the same way as Kalshi (not a flat 6.95% of the price).">Polymarket US % of price (× (1 − price))</label><input id="fPoly" type="number" value="6.95" step="0.05"></div>
       <div class="field"><label for="fNovig" title="Novig charges nothing before the game. Once the game has started, takers pay 6% × price × (1 − price) per contract, which is 6% × (1 − price) of what you put up; the screener adds that itself to a bet on a game that has started (the board, + Add a bet and the bet editor). This box is only an extra on top.">Novig % of stake (extra)</label><input id="fNovig" type="number" value="0" step="0.25"></div>
       <div class="field"><label for="fFliff">Fliff % of stake</label><input id="fFliff" type="number" value="0" step="0.25"></div>
@@ -3289,7 +3289,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.88';
+const SCREENER_VERSION='v5.89';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -3413,7 +3413,7 @@ function pct(x,d){ return (x*100).toFixed(d===undefined?1:d)+'%'; }
 function feeRate(bookRaw, prob, cfg, live){   // v3.03: Polymarket US on Kalshi's curve (6.95%); Novig's 6% curve only once the game is live
   const b=(bookRaw||'').toLowerCase();
   if(b.includes('kalshi')) return (cfg.kalshi/100)*(1-prob);
-  if(b.includes('prophet')) return cfg.prophet/100;
+  if(b.includes('prophet')) return (cfg.prophet/100)*(1-prob);   // v5.89 (owner 2026-11-29: ProphetX "charges a 2% fee on net gains"): 2% of the profit, and the profit on $1 staked at price p is (1 - p) / p. Counted as paid on every bet like Kalshi's, that is 2% x (1 - p) of the stake: the exact expected fee when the bet is fairly priced (it is only taken from a win), and within 0.1 point of it at a 10% edge
   if(b.includes('polymarket')) return (cfg.poly/100)*(1-prob);
   if(b.includes('novig')) return cfg.novig/100 + (live ? 0.06*(1-prob) : 0);
   if(b.includes('fliff')) return cfg.fliff/100;
@@ -11981,7 +11981,7 @@ function rgPaint(){ const el=document.getElementById('rgGrid'); if(!el) return; 
       T('Books you bet',c.books.length?c.books.length+' books':'all books',c.books.slice(0,6).join(', ')+(c.books.length>6?'…':''))+'</div>'+
     '<div class="rg-g"><h3>Stake sizing</h3>'+T('Bankroll',usd(c.bank))+T('Kelly',String(c.kelly),'× edge after a '+String(c.shrink)+' haircut: together '+String(+((+c.kelly)*(+c.shrink)).toFixed(4))+' of full Kelly')+T('Bets',usd(c.sMin)+' to '+usd(c.sMax))+T('Model weight',String(c.mWeight),'0 = market only, 1 = model only')+'</div>'+
     '<div class="rg-g"><h3>Limits</h3>'+T('Per game',c.gameCapPct+'%',usd(c.gameCap))+T('Daily max',c.dayMaxPct+'%',c.dayMax>0?usd(c.dayMax)+' · the Hard stop asks past it':'off')+T('Mode',(MODES[c.mode]&&MODES[c.mode].label)||c.mode||'Safe')+'</div>'+
-    '<div class="rg-g"><h3>Fees</h3>'+T('Kalshi',F.kalshi+'% of price','× (1 − price)')+T('Polymarket US',F.poly+'% of price','× (1 − price), the same way as Kalshi')+T('Novig',(F.novig>0?F.novig+'% of stake':'No fee')+' before the game','once the game has started: 6% × (1 − price) of what you put up'+(F.novig>0?', plus your '+F.novig+'%':''))+T('ProphetX',F.prophet+'% of stake')+T('Licensed books',F.book+'% of stake')+'</div>'; }
+    '<div class="rg-g"><h3>Fees</h3>'+T('Kalshi',F.kalshi+'% of price','× (1 − price)')+T('Polymarket US',F.poly+'% of price','× (1 − price), the same way as Kalshi')+T('Novig',(F.novig>0?F.novig+'% of stake':'No fee')+' before the game','once the game has started: 6% × (1 − price) of what you put up'+(F.novig>0?', plus your '+F.novig+'%':''))+T('ProphetX',F.prophet+'% of net gains','× (1 − price) of the stake: ProphetX takes its fee from the winnings only; counted as paid on every bet it is this much, exact when the price is fair')+T('Licensed books',F.book+'% of stake')+'</div>'; }
 try{ cnPaint(); crPaint(); rgPaint();
   document.getElementById('cnTest').addEventListener('click',cnTest);
   document.getElementById('crRefresh').addEventListener('click',crRefresh);
@@ -13050,7 +13050,7 @@ function save(){
     const o={};
     KEYS.forEach(k=>o[k]=document.getElementById(k).value);
     CHECKS.forEach(k=>o[k]=document.getElementById(k).checked);
-    o.cfgVer=3.03;
+    o.cfgVer=5.89;
     cfgSaveFailNote(!lsSafeSet('mbev.cfg',JSON.stringify(o)));   // v5.25 (ENG-1): the safe save, and a note when it fails (was silent)
   }catch(e){}
   syncTouched();
@@ -13066,10 +13066,11 @@ function loadCfg(){
       Object.keys(old).forEach(k=>{ if(o[k]===undefined || parseFloat(o[k])===old[k]) delete o[k]; });
     }
     // v3.03: Polymarket US is a curve now (% of price, like Kalshi) — 0 (the old default) becomes 6.95
+    if(!(o.cfgVer>=5.89)) o.fProphet='2';   /* v5.89: the ProphetX setting changed meaning (a flat % of stake became 2% of net gains, the owner's own figure): one time, an old saved value is replaced by 2 */
     if(!(o.cfgVer>=3.03) && (o.fPoly===undefined || o.fPoly==='' || parseFloat(o.fPoly)===0)) o.fPoly='6.95';
     KEYS.forEach(k=>{ if(o[k]!==undefined) document.getElementById(k).value=o[k]; });
     CHECKS.forEach(k=>{ if(o[k]!==undefined) document.getElementById(k).checked=o[k]; });
-    if(!(o.cfgVer>=3.03)) save();
+    if(!(o.cfgVer>=5.89)) save();
   }catch(e){}
 }
 /* v3.54: Layout — Auto, Phone, Desktop. The header button switches to the other layout; Settings has all three. */
