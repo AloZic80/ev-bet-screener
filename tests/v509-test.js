@@ -50,7 +50,7 @@ const books=v=>v.main.map(c=>c.txt.replace(' · ','|'));
   await S.p.evaluate(async()=>{ await shopExchanges(); }); await S.p.waitForTimeout(400); v=await look(S);
   check('Send the Sentinels: Novig 70.0% stays off the card (Hard Rock is fresh and better) but now shows under it: "-233 · 70.0% · OK ✓"; Kalshi 70.0% is over her OK to there (fee) and comes second',
     v.card.book==='Hard Rock' && JSON.stringify(books(v))===JSON.stringify(['-233|70.0% · OK ✓','-233|70.0% → 71.5% with fee · over']) /* v5.14 (owner: Karens review 2): Kalshi with its fee, 70 × (1 + 0.07 × 0.30) = 71.47% */ && v.main[0].ok && v.main[1].ok===false && /novig\.com/.test(v.main[0].href||''), {main:v.main, card:v.card});
-  check('Novig’s chip opens its slip (no stake filled); Kalshi’s opens its market', v.main[0].href==='https://novig.com/events/out-1/novig' && v.main[1].href==='https://kalshi.com/m/x', v.main.map(x=>x.href));
+  check('Novig’s chip opens its slip with the stake sized at its price (v5.92: it was empty before); Kalshi’s opens its market', /^https:\/\/novig\.com\/events\/out-1\/novig\/\d+\.\d\d$/.test(v.main[0].href) && v.main[1].href==='https://kalshi.com/m/x', v.main.map(x=>x.href));
   check('no "better" line: Novig’s EV '+(ev(0.70)*100).toFixed(2)+'% is under the card’s '+(ev(P0)*100).toFixed(2)+'%', !v.notes.some(n=>/Better confirmed/.test(n)), v.notes);
   // ===== 2. the one-tap check =====
   S.live=(kind,bk)=>kind!=='alt'?null:bk==='poly'?0.66:bk==='kalshi'?{ok:false, note:'Kalshi: no offer to buy right now'}:{ok:false, busy:true, note:'Novig: busy — too many markets to read in one go, try again in a minute'};
