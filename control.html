@@ -151,6 +151,7 @@ body{padding:12px}.sub{font-size:12px;margin-bottom:8px}.stat{flex:1 1 44%;min-w
 <button id="bProceed" class="go">Proceed for today</button>
 <button id="bStop" class="stop">Stop everything</button>
 <button id="bResume">Resume</button>
+<button id="bPx" hidden title="Lets the Place $1 at ProphetX button send orders. Off by default.">ProphetX orders: OFF</button>
 </div>
 <div class="hint" id="note"></div></div>
 
@@ -287,6 +288,7 @@ body{padding:12px}.sub{font-size:12px;margin-bottom:8px}.stat{flex:1 1 44%;min-w
   function ordersToday(st){ return ((st&&st.orders)||[]).filter(function(o){ return !o.day || o.day===st.day; }); }
   function placedCount(list){ return list.filter(function(o){ return String(o.result||'')==='placed'; }).length; }
   function paint(){
+    try{ pxBtnPaint(); }catch(e){}   /* v5.84 */
     var st=S, pill=document.getElementById('pill');
     if(!st){ pill.textContent='no answer'; pill.className='pill bad'; return; }
     pill.textContent=st.killed?'STOPPED':(st.mode==='LIVE'?'LIVE':'PAPER'); pill.className='pill'+(st.killed?' bad':(st.mode==='LIVE'?'':' paper'));
@@ -321,6 +323,9 @@ body{padding:12px}.sub{font-size:12px;margin-bottom:8px}.stat{flex:1 1 44%;min-w
   document.getElementById('bRefresh').onclick=function(){ refresh(); };
   document.getElementById('bProceed').onclick=function(){ act('Proceed for today','/autobet/arm',{on:true},'Proceed for today? Your Worker may then place real orders of about $1 each at Novig, inside your limits, until midnight (Central). It asks again tomorrow.'); };
   document.getElementById('bStop').onclick=function(){ act('Stop everything','/autobet/kill',{on:true},'Stop all auto bets now? Nothing new is placed until you press Resume.'); };
+  /* v5.84: the ProphetX switch (Worker v3.99): off by default; ON asks first; OFF never asks. Hidden until the Worker sends its books. */
+  function pxBtnPaint(){ var b=document.getElementById('bPx'); if(!b) return; var bk=S&&S.books; if(!bk){ b.hidden=true; return; } b.hidden=false; b.textContent='ProphetX orders: '+(bk.prophetx?'ON':'OFF'); b.className=bk.prophetx?'go':''; }
+  document.getElementById('bPx').onclick=function(){ var on=!(S&&S.books&&S.books.prophetx); act('ProphetX orders '+(on?'ON':'OFF'),'/autobet/books',{book:'prophetx',on:on}, on?'Turn ProphetX orders ON? The Place $1 at ProphetX button can then send ONE real $1 order per bet, inside your limits (and only with LIVE mode, today\'s Proceed and the kill switch off). You can turn it off here at any time.':''); };
   document.getElementById('bResume').onclick=function(){ act('Resume','/autobet/kill',{on:false},'Turn the kill switch off? Orders can be placed again (only if it is armed for today).'); };
   function answer(q){
     q=String(q||'').toLowerCase(); if(!S) return 'I have no status from the Worker yet. Press Refresh now.';
