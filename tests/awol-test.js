@@ -1,4 +1,5 @@
 // node tests/awol-test.js — v4.81 (Alonzo, Thu 11/12, the Collin Gillespie card, Novig −135, "⚠ Novig did not find this exact game", still under
+const {legacyTab}=require('./_modenames.js');
 // 💪 Machín: "Why is this still under Machín and it says Novig sentinels can't find it? Those go either on OLD or a AWOL category / Tab if they can't be
 // found anymore"). 👻 AWOL: a card whose own book said it cannot find the bet on the last check (a 🦑 Sentinels press, the open check, a tap on the
 // price) is listed under 👻 AWOL, whatever its chance; a check that finds it sends it back. Busy, not mapped or a Draw are on our side: not AWOL.
@@ -25,7 +26,7 @@ const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), ro
       if(/\/live\?/.test(u)){ const bets=JSON.parse(decodeURIComponent(u.split('bets=')[1])), R={}; bets.forEach(d=>{ const a=ANS[d.name]; R[d.id]=a==='found'?{ok:true, src:'novig', price:0.58, bid:0.56, at:Date.now(), outcome:'o-'+d.name}:a||{ok:true, src:'novig', price:0.58, bid:0.56, at:Date.now(), outcome:'o-'+d.name}; }); return r.fulfill({contentType:'application/json',body:JSON.stringify({results:R})}); }
       if(/0xbeta/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
     await p.addInitScript(()=>{ window._barOpen=true; }) /* v4.95: these checks read the notes behind Filters, so Filters is open */; await p.goto('http://app.test/'); await p.waitForTimeout(1300);
-    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim()));
+    const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     const press=async()=>{ await p.evaluate(async()=>{ await shopExchanges(); }); await p.waitForTimeout(400); };
     const t0=await tabs();
     if(W===1280) check('seven tabs: 👻 AWOL after ⏱ Old, 0 at first; the three bets under 💪 Machín', t0.length===10 /* v5.16 (owner: more tabs): eight chance tabs, then Old and AWOL; the 64% bets are ⚖️ Parejo */ && /^👻 AWOL 0$/.test(t0[9]) && /^⚖️ Parejo 3$/.test(t0[3]), t0);

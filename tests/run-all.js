@@ -232,6 +232,9 @@ const runs = [
   ['v5.30 (owner 11/25: "BUILD I SAID"): Paper money: an approved card under the plan minimum is one $1 paper bet (Unlikely and Coin Flip apart), one inside the plan or failing the price / value rules is not, a $0 from the one-per-player limit is; near-start price within 30 minutes, first price kept, stale step, the reason when it stops qualifying; ESPN grades it; IndexedDB keeps it across reloads; mbev.log, Today, Reports totals and the Scorecard unchanged; Easy shows nothing; the written guess before any outcome; 390 and 1280 px fit', 'v530-paper-test.js', []],
   ['v5.30 round 3 (owner 11/25: "Paper grade could be on the app but be graded apart away from the repo"): paper bets sent to a fake Worker (v3.51 contract, both locks in headers): one POST of only the changed records, a GET merges the Worker grade and keeps the local first, device B gets device A’s records, no calls without a sync password or while paused (the plain line), the backfill once, local grading when the Worker is down, void not counted, a live or pick’em real bet is not bet for real, the storage-hang line and one save error with a backoff', 'v530-paper-sync-test.js', []],
   ['v5.92 (owner 2026-11-30, the quick group): the Novig link of an also-at price carries the stake sized at that price (never above the card), the chance tabs show the range with no emojis and the Autopilot tabs are greenish, the sources bar (pinnapi, calls left, connected), control.html (version tag, sport chips with a circle, the ProphetX test card is gone, a cleaner Games table)', 'v592-quick-test.js', []],
+  ['v5.93 (owner 2026-11-30, the fast group): the professional tab names (Set A) in the tab tooltips, the Unknown cover row explained, and the plain-words sample line on top of Reports', 'v593-fast-test.js', []],
+  ['v5.94 (owner 2026-11-30: "The approve Daily Button. YES."): Approve tomorrow and Take back for each system on the control page (Worker v3.106; hidden on an older Worker), the Autopilot sends only from the five allowed chance tabs, the reason under each order, the Worker version, the TODAY | headings', 'v594-approve-tomorrow-test.js', []],
+  ['v5.95 (owner 2026-11-30: "build it ALL"): her numbers shared, stage 1: the screener sends your sizing settings and the picks La Contadora approved to the Worker (v3.108), quietly and with no order code; the control page shows them and the exact times Proceed was pressed', 'v595-her-numbers-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
@@ -243,3 +246,4 @@ for (const [name, file, args] of runs) {
 }
 console.log(bad ? `\n${bad} test file(s) failed` : '\nAll tests passed');
 process.exit(bad ? 1 : 0);
+

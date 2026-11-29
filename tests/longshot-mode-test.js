@@ -1,4 +1,5 @@
 // node tests/longshot-mode-test.js — v4.74 (Alonzo, USC +251 and Kraken +251 under Safe at 28.5%: "Safe are leans and such ... Have them only where
+const {legacyTab}=require('./_modenames.js');
 // they belong"): a bet La Contadora approves with a chance under 45% is listed under 🔮 Clairvoyant ("edge · long shot"), not 🛡️ Safe. Only where it
 // is listed: its stake and the math do not change. By hand: model 42%, market 38% → 0.38 + 0.35 × 0.04 = 39.4% at 36% (+9.44%): a long shot.
 // Model 58%, market 56% → 56.7% at 52% (+9.0%): a lean, stays in Safe.
@@ -23,7 +24,7 @@ const ROWS=[row('L','SEA','CAR',0.36,0.42,0.38), row('S','BOS','NYR',0.52,0.58,0
     const R=await p.evaluate(()=>Object.fromEntries(lastRows.map(r=>[r.apiKey,{act:+r.actProb.toFixed(4), stake:r.stake, pass:!!r.pass, fam:modeFamOf(r)}])));
     check(W+' px: SEA at 39.4% passes with its stake ($1.00) and belongs to Clairvoyant (v4.76: 🔮 Brujo, family hail); BOS at 56.7% passes and stays in Safe (v4.76: with the leans, under 🪙 Volado, 50–60%)', R.L.pass && R.L.stake===1 && Math.abs(R.L.act-0.394)<1e-4 && R.L.fam==='hail' && R.S.pass && R.S.stake>0 && Math.abs(R.S.act-0.567)<1e-4 && R.S.fam==='volado', R);
     const look=async()=>p.evaluate(()=>({safe:(document.querySelector('[data-mode="safe"]')||document.body).textContent.replace(/\s+/g,' ').trim(), volado:(document.querySelector('[data-mode="volado"]')||document.body).textContent.replace(/\s+/g,' ').trim(), clair:(document.querySelector('[data-mode="clair"]')||document.body).textContent.replace(/\s+/g,' ').trim(),
-      list:[...document.querySelectorAll('#placeCards .sc-card, #tbody tr:not(.group-row)')].map(x=>x.textContent).join(' | '), head:(document.querySelector('#placeCards .pc-head')||{}).textContent||''}));
+      list:[...document.querySelectorAll('#placeCards .sc-card, #tbody tr:not(.group-row)')].map(x=>x.textContent).join(' | '), head:(document.querySelector('#placeCards .pc-head')||{}).textContent||''})).then(o=>{ ['safe','volado','clair'].forEach(k=>{ if(o[k]!=null) o[k]=legacyTab(o[k]); }); return o; });
     const vM=await look();   // 💪 Machín (key safe, 60–75%), where the app opens
     await p.evaluate(()=>setMode('volado')); await p.waitForTimeout(400); let v=await look();   /* v4.76: BOS at 56.7% is listed under 🪙 Volado (50–60%); Machín lists neither bet */
     check(W+' px: Safe lists BOS and not SEA; the Safe button says 1 (v4.76: 🪙 Volado lists BOS and not SEA, its button says 1; 💪 Machín, where the app opens, lists neither and says 0)', /BOS/.test(v.list) && !/SEA/.test(v.list) && /Volado\s*1/.test(v.volado) && !/SEA/.test(vM.list) && !/BOS/.test(vM.list) && /Machín\s*0/.test(vM.safe), {machin:{safe:vM.safe, list:vM.list.slice(0,200)}, volado:v.volado, list:v.list.slice(0,200)});
