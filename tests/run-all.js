@@ -243,6 +243,7 @@ const runs = [
   ['v5.103 (owner): the control page Check ProphetX fields button reads field names only, no key and no balance', 'v5103-pxfields-test.js', []],
   ['v5.103 (owner): rows skipped only because you do not bet their book collapse into one line on the Board (swapped rows and the swap search untouched)', 'v5103-foreign-test.js', []],
   ['v5.104 (owner): a ProphetX order the app places is saved to the Bet log when it fills, and graded from ProphetX\'s own settled result', 'v5104-px-test.js', []],
+  ['v5.105 (owner): the Hands-free panel left is its own $10 minus its own orders; the Autopilot keeps the shared $50; the Price sources footer names PinnWire', 'v5105-left-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
