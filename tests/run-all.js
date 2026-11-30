@@ -247,6 +247,8 @@ const runs = [
   ['v5.106 (owner): the control page Owls Insight look is read only: League keys and Read one league call GET /owls/look and show the field names', 'v5106-owls-test.js', []],
   ['v5.107 (owner): the control page Hands-free limits have a PropLine requests-a-day box (10 to 1,000) and the source names list PropLine', 'v5107-propline-box-test.js', []],
   ['v5.107 (owner: "its under AUTOPILOT, but it has the bets that Hands-free did"): the Autopilot card lists only its own orders, counts the Hands-free ones on a line, shows its own dollars beside the shared day and says refusals in plain words', 'v5107-ap-separate-test.js', []],
+  ['v5.108 (owner: how do I see Novig exposure): each system TODAY tiles show what is put in at Novig today of the shared day, hand bets included, and nothing when it is unreadable', 'v5108-novig-line-test.js', []],
+  ['v5.108 (owner: the Autopilot says no stake left with $47 left): Almost made it names the Board row own first warning when it has no stake', 'v5108-whynot-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
