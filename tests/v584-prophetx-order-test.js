@@ -44,6 +44,6 @@ async function control(b, withBooks, state){ const calls=[]; const ctx=await b.n
     answer={status:200, body:{ok:false, reason:'unknown', killed:true}}; await click(); check('unclear: says to check ProphetX and that the kill switch is now ON', /check ProphetX/.test(await msg()) && /kill switch is now ON/.test(await msg()), await msg());
     slip={ok:false, why:'ProphetX has no game with exactly these two teams at that time'}; const n0=posts.length; await click(); check('no exact bet at ProphetX: not placed, nothing posted', /Not placed: ProphetX has no game/.test(await msg()) && posts.length===n0, [await msg(), posts.length-n0]);
     const rec=await ev(X.p,()=>JSON.parse(localStorage.getItem('mbev.autobet')||'[]')); check('each tap that reached the Worker is recorded on this device as ProphetX', rec.length===4 && rec[0].ok===true && rec.every(x=>x.book==='ProphetX'), rec.length);
-    check('the Bet log is never touched by the button', (await ev(X.p,()=>logged.length))===logged0, null); });
+    check('v5.104: the Bet log gets only the orders the Worker said filled, each once, as ProphetX with its order id (it used to be untouched)', await ev(X.p,(n)=>{ const add=logged.slice(n); return add.every(b=>b.book==='ProphetX' && b.pxOrder) && new Set(add.map(b=>b.pxOrder)).size===add.length; }, logged0), null); });
   check('no page errors', X.errs.length===0, X.errs.slice(0,3));
   await b.close(); const r=L.res(); console.log('\n'+r.pass+' passed, '+r.fail+' failed'); process.exit(r.fail?1:0); })();

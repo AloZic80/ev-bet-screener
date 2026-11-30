@@ -26,6 +26,6 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L;
     answer={status:502, body:null, raw:true}; await click(); check('no readable answer (a 502): said as NO ANSWER and CHECK PROPHETX, not "Not placed"', /NO ANSWER/.test(await msg()) && /CHECK PROPHETX/.test(await msg()) && !/Not placed/.test(await msg()), await msg());
     answer={status:200, body:{ok:false, reason:'no_fill'}}; await click(); check('nothing filled: "nobody at ProphetX took the price (nothing was spent)"', /nobody at ProphetX took the price \(nothing was spent\)/.test(await msg()), await msg());
     await ev(X.p,()=>{ SY.on=false; }); const n0=posts.length; await click(); check('sync off: it says so and sends nothing', /Turn on sync first/.test(await msg()) && posts.length===n0, await msg());
-    check('the Bet log is never touched by the button', (await ev(X.p,()=>logged.length))===logged0, null); });
+    check('v5.104: the Bet log gets only the orders the Worker said filled, each once, as ProphetX with its order id (it used to be untouched)', await ev(X.p,(n)=>{ const add=logged.slice(n); return add.every(b=>b.book==='ProphetX' && b.pxOrder) && new Set(add.map(b=>b.pxOrder)).size===add.length; }, logged0), null); });
   check('no page errors', X.errs.length===0, X.errs.slice(0,3));
   await b.close(); const r=L.res(); console.log('\n'+r.pass+' passed, '+r.fail+' failed'); process.exit(r.fail?1:0); })();
