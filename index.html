@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.103</title>
+<title>0xBeta Screener v5.104</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2315,7 +2315,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.103</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.104</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3304,7 +3304,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.103';
+const SCREENER_VERSION='v5.104';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -8234,7 +8234,7 @@ function addToLog(r){
     kind:r.kind, closing:'', srcType: r.src==='paste:mev'?'mev':(String(r.src||'').startsWith('api:')?'api':'paste'),
     // v2.50: what's needed to match/grade it later
     side:r.side||null, team:r.team||null, apiKey:r.apiKey||null, pid:r.pid||undefined,   // v3.57: pid = the player's photo in the log
-    start:(r.gameInfo&&r.gameInfo.startISO)||r.gameStart||null, manual:r.src==='manual'||undefined,
+    start:(r.gameInfo&&r.gameInfo.startISO)||r.gameStart||null, manual:r.src==='manual'||undefined, pxOrder:r.pxOrder||undefined,   /* v5.104: the ProphetX order this bet is (its result comes from that order) */
     tier:(r.tier||r.xc)||undefined,   // v4.50: 🍀 'lucky' (just missed) or 🔮 'hail' (Hail Mary): what kind of bet it was, whatever the mode it was saved in   // v3.51: picked game's start   // v3.50: typed/added by hand — keep its day
     // v2.50: exact recommendation-time snapshot, for auditing results later
     snap:{ at:new Date().toISOString(), screener:SCREENER_VERSION, devig:DEVIG_METHOD,
@@ -14908,14 +14908,25 @@ async function pxPlaceOrder(r, key, say0, btn, auto){
     let res=await post(), j=null; try{ j=await res.json(); }catch(_){}
     if(!auto && j && j.reason==='not_armed_today' && confirm('Proceed for today? Your Worker may then place real orders of about $1 each, inside your limits, until midnight (Central). It asks again tomorrow.')){ await apFetch('/autobet/arm','POST',{on:true}); apStatus=null; res=await post(); j=null; try{ j=await res.json(); }catch(_){} }
     const ok=!!(j && j.ok && j.placed);
+    let logNote=''; if(ok){ try{ pxLogOrder(r, j); }catch(err){ logNote=' BUT it could NOT be saved to your Bet log ('+String((err&&err.message)||err).slice(0,60)+'): add it by hand.'; } }   /* v5.104: never swallowed */
     try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); L.push({t:new Date().toISOString(), pick:body.name, game:r.game||null, kind:r.kind||null, ok, auto:!!auto, book:'ProphetX', reason:ok?null:((j&&(j.reason||j.error))||('HTTP '+res.status))}); localStorage.setItem('mbev.autobet', JSON.stringify(L.slice(-200))); if(ok && !auto && !j.warning && !j.killed && Math.abs((+j.filled)-1)<=0.05 && Number.isInteger(+j.price) && Math.abs(+j.price)>=100) localStorage.setItem('mbev.pxProof', JSON.stringify({t:new Date().toISOString(), filled:+j.filled, price:+j.price})); }catch(_){}   /* the proof has its own record: the Novig order list is trimmed to 60 entries and must never push it out */
     out_={ok, j, said:lastSaid};
-    if(ok) say('✓ Order filled at ProphetX: $'+(+j.filled).toFixed(2)+' at '+(j.price>0?'+':'')+j.price+(j.warning?' (the Worker stopped itself: '+j.warning+'. Check ProphetX.)':'. Check it in the ProphetX app; the fill shows in your Bet log by itself.'));
+    if(ok) say('✓ Order filled at ProphetX: $'+(+j.filled).toFixed(2)+' at '+(j.price>0?'+':'')+j.price+(j.warning?' (the Worker stopped itself: '+j.warning+'. Check ProphetX.)':'. Check it in the ProphetX app; it is in your Bet log and its result comes from ProphetX.')+logNote);
     else if(!j || res.status>=500) say('NO ANSWER from the Worker: the order may be live at ProphetX. CHECK PROPHETX before you press anything again.');   /* review: a lost answer is unknown, never "Not placed" */
     else say('Not placed: '+pxOrderWords(j||{error:'HTTP '+res.status})+(j&&j.killed?' (the kill switch is now ON)':'')+'.');
   }catch(err){ say('Not placed: '+String((err&&err.message)||err).slice(0,120)+'.'); }
   finally{ if(btn) btn.disabled=false; }
   return out_||{ok:false, j:{reason:lastSaid||'not sent'}, notSent:true, said:lastSaid}; }
+/* v5.104 (owner 2026-11-29: the ProphetX test order won but was not in the Bet log; the screen said "the fill shows in your Bet log by itself", and for ProphetX it never did): when the app places a ProphetX order and the Worker says it filled, the bet goes into the Bet log right then (book ProphetX, the order id kept in pxOrder, the stake the order filled and the price it got), so the board marks it already bet; and every ten minutes (and when the page opens) the app reads your ProphetX orders (read only) and grades the open ones from ProphetX's own result (settled, profit or loss). Hoisted. */
+function pxLogOrder(r, j){ const id=String((j&&j.orderId)||''); if(!id || !r) return false; if((logged||[]).some(b=>b && b.pxOrder===id)) return false;
+  const f=+(j&&j.filled)>0?+j.filled:(+r.stake||1), px=+(j&&j.price), raw=(Number.isInteger(px) && Math.abs(px)>=100)?((px>0?'+':'')+px):r.offeredRaw;
+  addToLog(Object.assign({}, r, {book:'ProphetX', stake:f, offeredRaw:raw, pxOrder:id})); return true; }
+async function pxSettleSync(){ try{ if(!(typeof SY!=='undefined' && SY.on && SY.key)) return 0; const open=(logged||[]).filter(b=>b && b.pxOrder && (!b.result || b.result==='?')); if(!open.length) return 0;
+    const res=await fetch(API_BASE+'/mine/prophetx?days=7', {headers:apiHeaders(), cache:'no-store'}); if(!res.ok) return 0; const j=await res.json(), O=(j&&Array.isArray(j.orders))?j.orders:[]; let n=0;
+    open.forEach(b=>{ const o=O.find(x=>x && String(x.id)===String(b.pxOrder)); if(!o || o.status!=='settled') return; const w=String(o.win||'').toLowerCase(); const rs=/^(profit|win|won)$/.test(w)?'win':/^(loss|lose|lost)$/.test(w)?'loss':/push|void|refund|cancel|tie|draw/.test(w)?'push':null; if(!rs) return;
+      b.result=rs; b.gradedBy='book'; b.resultSrc='ProphetX'; delete b.why; if(rs==='win' && +o.profit>0) b.bookPaid=+((+b.stake||0)+(+o.profit)).toFixed(2); n++; });
+    if(n){ saveLog(); try{ renderLog(); renderPerf(); renderTodayBar(); refresh(); }catch(e){} } return n; }catch(e){ return 0; } }
+try{ setTimeout(()=>{ pxSettleSync(); setInterval(pxSettleSync, 600000); }, 40000); }catch(e){}   /* v5.104 */
 /* v5.88 (owner 2026-11-29: "build ProphetX in the browser Auto-send"): the Auto-send can also send an approved ProphetX pick. It is OFF until you tick its own box, and it needs ALL of: the box ticked, ProphetX ON for the Autopilot (the Worker's switch), the Autopilot armed today and not stopped, and ONE successful manual ProphetX order on this device first (the units are proved by a real fill you watched). */
 function autoPxOn(){ try{ return localStorage.getItem('mbev.autoSendPx')==='1'; }catch(e){ return false; } }
 function pxProved(){ try{ const x=JSON.parse(localStorage.getItem('mbev.pxProof')||'null'); return !!(x && Math.abs((+x.filled)-1)<=0.05 && Number.isInteger(+x.price) && Math.abs(+x.price)>=100); }catch(e){ return false; } }   /* the proof: one MANUAL ProphetX order the Worker read back as filled for about $1 at an American-odds price */
