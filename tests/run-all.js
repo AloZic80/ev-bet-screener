@@ -239,6 +239,9 @@ const runs = [
   ['v5.97 (owner notes 2026-11-28 and chat 2026-11-29): an Auto tab next to Board (the control page inside the screener), the Autopilot allowed tabs as a setting, per-system TODAY tiles with one-word labels and placed / not placed, three plain buttons per card (STOP, PROCEED, NEXT DAY), each book own logo with ON or OFF, green for ON and LIVE, a short Armed tile, the Her numbers card in a closed dropdown', 'v597-auto-tab-test.js', []],
   ['v5.101 (queue): the Scorecard shows the closing-price boxes first, and the Automatic sending label says the Worker keeps going after the tab has been open', 'v5101-scorecard-test.js', []],
   ['v5.102 (queue N20-2): the Hands-free Would have won card grades the picks it logged but did not place against ESPN final scores, read only', 'v5102-whw-test.js', []],
+  ['v5.103 (owner): Add a bet can log Tennis, Soccer, UFC / MMA, Golf, Boxing and a typed sport, graded by you', 'v5103-sports-test.js', []],
+  ['v5.103 (owner): the control page Check ProphetX fields button reads field names only, no key and no balance', 'v5103-pxfields-test.js', []],
+  ['v5.103 (owner): rows skipped only because you do not bet their book collapse into one line on the Board (swapped rows and the swap search untouched)', 'v5103-foreign-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();

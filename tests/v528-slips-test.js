@@ -204,4 +204,11 @@ const SAVED=p=>ev(p,()=>logged.filter(b=>String(b.id).startsWith('imp-')).map(b=
   SLIP=Object.assign({}, SLIP1, {placedAt:'Nov 23, 2026 at 9:05 AM', finalScore:''}); await readSlip(S.p); F=await form(S.p);
   check('R2 F2. placed Mon 9:05 AM, MIN @ SF was Sun 3:25 PM: the game is left empty with ⚠ (not the finished game)', F.game==='' && F.unc.some(x=>/^Game/.test(x)), F);
   check('R2 F2. no page errors', !S.errs.length, S.errs); await S.ctx.close();
+  // ===== v5.103: a ProphetX moneyline whose reader also gave a player name (tennis) is a moneyline: no line is asked, the row can be ticked =====
+  { const PX={book:'ProphetX', kind:'single', status:'won', placedAt:'Nov 29, 2026 at 1:09:00 AM', stake:1, payout:2.18, pricePct:45.87, game:'Felitsata Dorofeeva-Rybas at Martha Matoula', sport:'', legs:[{player:'Martha Matoula', market:'Moneyline'}]};
+    S=await open(b); await toLog(S.p); Q=[{bets:[PX], partial:0, unclear:[]}];
+    await S.p.setInputFiles('#lcFile', pic(7)); await S.p.waitForTimeout(900); R=await rows(S.p); const row=R.slice(-1)[0]||{};
+    m=await ev(S.p,()=>{ const b=[...document.querySelectorAll('#lcImpList .lc-shot')].slice(-1)[0]; return b?{need:b.querySelector('.lc-need').textContent, hasLine:!!b.querySelector('.lc-line'), name:b.querySelector('.lc-tk span').textContent}:null; });
+    check('v5.103: a ProphetX moneyline with a player name read is a Moneyline: it has no Line box and the tick box is not greyed', m && !m.hasLine && !/line/i.test(m.need) && /Moneyline/.test(m.name) && row.dis===false, {m, row});
+    await S.ctx.close(); }
   await b.close(); console.log('\n'+pass+' passed, '+fail+' failed ('+Math.round((Date.now()-t0)/1000)+' s)'); process.exit(fail?1:0); })();
