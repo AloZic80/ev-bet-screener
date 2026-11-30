@@ -244,16 +244,25 @@ const runs = [
   ['v5.103 (owner): rows skipped only because you do not bet their book collapse into one line on the Board (swapped rows and the swap search untouched)', 'v5103-foreign-test.js', []],
   ['v5.104 (owner): a ProphetX order the app places is saved to the Bet log when it fills, and graded from ProphetX\'s own settled result', 'v5104-px-test.js', []],
   ['v5.105 (owner): the Hands-free panel left is its own $10 minus its own orders; the Autopilot keeps the shared $50; the Price sources footer names PinnWire', 'v5105-left-test.js', []],
+  ['v5.106 (owner): the control page Owls Insight look is read only: League keys and Read one league call GET /owls/look and show the field names', 'v5106-owls-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
-let bad = 0;
+// v5.107 (owner: "Build"): node tests/run-all.js --resume keeps a ledger of the entries that passed, so a run killed by a restart picks up where it stopped. An entry is skipped only when the app pages, every test file and the test data are byte-for-byte what they were when it passed; any change runs it again. Without --resume nothing changes.
+const fs = require('fs'), crypto = require('crypto'), resume = process.argv.includes('--resume'), ledgerFile = path.join(require('os').tmpdir(), 'run-all-ledger.json');
+const root = path.join(__dirname, '..'), stamp = (() => { if (!resume) return ''; const h = crypto.createHash('sha1'); const files = [...fs.readdirSync(root).filter(f => f.endsWith('.html')).map(f => path.join(root, f)), ...fs.readdirSync(__dirname).map(f => path.join(__dirname, f)).filter(f => fs.statSync(f).isFile()), ...(fs.existsSync(path.join(root, 'agent-notes')) ? fs.readdirSync(path.join(root, 'agent-notes')).filter(f => /\.json$/.test(f)).map(f => path.join(root, 'agent-notes', f)) : [])].sort(); files.forEach(f => { h.update(f + '\0'); h.update(fs.readFileSync(f)); }); return h.digest('hex'); })();
+let ledger = {}; if (resume) { try { const l = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')); if (l.stamp === stamp) ledger = l.passed || {}; } catch (e) { /* no ledger yet */ } }
+const saveLedger = () => { if (resume) try { fs.writeFileSync(ledgerFile, JSON.stringify({ stamp, passed: ledger })); } catch (e) { /* the run still counts */ } };
+let bad = 0, skipped = 0;
 for (const [name, file, args] of runs) {
-  const r = run(file, args), ok = r.status === 0; if (!ok) bad++;
+  const id = file + ' ' + args.join(' ');
+  if (resume && ledger[id]) { skipped++; console.log('PASS ' + name + ': (passed earlier in this resumed run, same files)'); continue; }
+  const r = run(file, args), ok = r.status === 0; if (!ok) bad++; else { ledger[id] = 1; saveLedger(); }
   console.log((ok ? 'PASS ' : 'FAIL ') + name + ': ' + last(r));
   if (!ok) ((r.stdout || '') + (r.stderr || '')).split('\n').filter(l => /^FAIL |Error/.test(l)).slice(0, 12).forEach(l => console.log('    ' + l));
 }
-console.log(bad ? `\n${bad} test file(s) failed` : '\nAll tests passed');
+console.log(bad ? `\n${bad} test file(s) failed` : '\nAll tests passed' + (skipped ? ` (${skipped} of ${runs.length} carried over from the earlier part of this run)` : ''));
+if (resume && !bad) try { fs.unlinkSync(ledgerFile); } catch (e) { /* none */ }
 process.exit(bad ? 1 : 0);
 
 
