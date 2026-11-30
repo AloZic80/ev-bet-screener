@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.100</title>
+<title>0xBeta Screener v5.102</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2304,6 +2304,9 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 @media (max-width:1100px){ .auto-chip .ac-t{display:none} .auto-chip{padding:2px 5px;margin-left:3px} }   /* v5.96: an icon only on narrower screens, so the header never scrolls sideways */
 /* v5.100: the version has three digits now; the label gives back the room (a closed list at the right edge of the Board stayed inside the page at 1000 px with v5.99 and went 4 px over with v5.100) */
 .head h1 .ver{padding:3px 7px; margin-left:8px}
+/* v5.102 (queue N22): the Cover range breakdown groups its rows under each chance tab */
+#lcBands .lc-grp{display:flex; gap:8px; align-items:baseline; margin:10px 0 2px; padding-top:6px; border-top:1px solid var(--rule)}
+#lcBands .lc-grp:first-child{border-top:0; margin-top:2px}
 </style>
 </head>
 <body>
@@ -2312,7 +2315,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.100</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.102</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2786,7 +2789,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
     <button type="button" class="ghost" id="apStop">Stop (kill switch)</button>
     <button type="button" class="ghost" id="apResume">Resume</button>
   </div>
-  <label class="bar-check" style="margin-top:8px"><input type="checkbox" id="apAuto"> Send approved Novig picks to the Worker automatically while it is armed today (this tab must stay open)</label>
+  <label class="bar-check" style="margin-top:8px"><input type="checkbox" id="apAuto"> Send approved Novig picks to the Worker automatically while it is armed today (the Worker keeps going after this tab has been open; it also needs your Proceed each day)</label>
   <label class="bar-check" style="margin-top:4px"><input type="checkbox" id="apAutoPx"> Also send approved ProphetX picks ($1 each). Needs ProphetX ON for the Autopilot (control page) and one manual ProphetX order filled first.</label>
   <div class="meta" style="margin-top:8px"><a href="control.html" target="_blank" rel="noopener" id="apCtl">Open the control page</a> (the dashboard: status, today's orders, Proceed, Stop, simple questions)</div>
   <div id="apReport" class="meta" style="margin-top:8px"></div>
@@ -3300,7 +3303,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.100';
+const SCREENER_VERSION='v5.102';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -5398,6 +5401,7 @@ function lcStats(list){ const g={n:0,pend:0,w:0,l:0,p:0,staked:0,stSet:0,profit:
     if(b.sold){ g.settled++; } else if(b.result==='win') g.w++; else if(b.result==='loss') g.l++; else if(b.result==='push') g.p++;
     if(pr==null){ g.pend++; return; } g.settled+=b.sold?0:1; g.profit+=pr; g.stSet+=st; });
   return g; }
+function lcTabGroups(){ return [['clair','under 45%',[1]],['lucky','45–50%',[2,3]],['dado','50–55%',[4,5]],['volado','55–60%',[6,7]],['parejo','60–65%',[8,9]],['safe','65–70%',[10,11]],['tranqui','70–75%',[12,13]],['boring','75%+',[14,15,16]]]; }   /* v5.102: the chance tabs and the 2.5-point rows each one holds (the same unions as tabRowIds), hoisted */
 function lcBands(day){ const C=Array(10).fill(0), S=Array(17).fill(0); let n=0;   /* v4.68: a single with no cover is "no cover" (cvBand(null) gave Unlikely), and a typed cover counts */   /* v5.16: S = the same picks in the 2.5-point rows (cvRow); S[0] = C[0], no cover */
   logged.forEach(b=>{ if(gameDayOf(b)!==day) return;
     if(b.kind==='parlay'){ const L=b.parlay&&b.parlay.pk&&b.parlay.pk.legs; if(Array.isArray(L)&&L.length) L.forEach(l=>{ C[cvBand(+l.p)]++; S[cvRow(+l.p)]++; /* v5.16 */ n++; });
@@ -5435,9 +5439,9 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
   document.getElementById('lcMaxL').innerHTML=mx>0?'<b>$'+used.toFixed(2)+'</b> of your $'+mx.toFixed(2)+' daily max'+(used>=mx-1e-9?' · <b>reached</b>':' · $'+(mx-used).toFixed(2)+' left'):'Daily max is off (Settings › Stakes)';
   bar.hidden=!(mx>0); bar.max=mx>0?mx:1; bar.value=Math.min(used,mx>0?mx:1);
   const B=lcBands(lcDay); document.getElementById('lcBandSub').textContent=B.n?'· '+B.n+' pick'+(B.n===1?'':'s')+(logged.some(b=>b.kind==='parlay' && gameDayOf(b)===lcDay)?' (each parlay leg counted as a pick; Reports counts tickets)':''):'';   /* v5.00 (Karens: calendar and Reports band counts differ) */
-  document.getElementById('lcBands').innerHTML=B.n?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,0].map(k=>{ const c=B.S[k], pc=c/B.n*100, bd=cvRowBand(k); if(!c&&!k) return '';   /* v5.16 (owner: "between <45%, 45-<47.5% ... to get more in detail"): the 16 fixed 2.5-point rows, every one listed as the 9 bands were, the band name in grey; then no cover */
+  document.getElementById('lcBands').innerHTML=B.n?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,0].map(k=>{ const c=B.S[k], pc=c/B.n*100, bd=cvRowBand(k); if(!c&&!k) return ''; const G=lcTabGroups().find(g=>g[2][0]===k), gh=G?(()=>{ const t=G[2].reduce((q,r)=>q+B.S[r],0); return '<div class="lc-grp"><b>'+G[1]+'</b> <span class="meta">'+esc(tabProName(G[0]))+' · '+t+' bet'+(t===1?'':'s')+' · '+(t/B.n*100).toFixed(1)+'%</span></div>'; })():'';   /* v5.102 (queue N22): each chance tab heads its own rows, with its percent, its professional name and a subtotal */   /* v5.16 (owner: "between <45%, 45-<47.5% ... to get more in detail"): the 16 fixed 2.5-point rows, every one listed as the 9 bands were, the band name in grey; then no cover */
     const tap=c?' title="Tap to see these '+c+' bet'+(c===1?'':'s')+' of '+esc(dayLabel(lcDay))+' in the Bet log" data-day="'+esc(lcDay)+'"':'';   /* v4.99 (Alonzo: "i want to click on the Unlikely and see which ones they are") */
-    return '<div class="lc-band"><span>'+(k?(c?'<button type="button" class="cv-chip cv-'+bd+' lbf lc-step"'+tap+' data-band="'+(100+k)+'">'+cvRowTxt(k)+'</button>':'<span class="cv-chip cv-'+bd+' lc-step">'+cvRowTxt(k)+'</span>')+' <span class="meta">'+cvRowName(k)+'</span>':(c?'<button type="button" class="linkbtn lbf"'+tap+' data-band="0">Unknown</button>':'Unknown')+' <span class="meta">· '+cvRanges()[0]+'</span>')+'</span><div class="lc-track"><div class="lc-fill" style="width:'+pc.toFixed(1)+'%"></div></div><b>'+c+' · '+pc.toFixed(1)+'%</b></div>'; }).join('')
+    return gh+'<div class="lc-band"><span>'+(k?(c?'<button type="button" class="cv-chip cv-'+bd+' lbf lc-step"'+tap+' data-band="'+(100+k)+'">'+cvRowTxt(k)+'</button>':'<span class="cv-chip cv-'+bd+' lc-step">'+cvRowTxt(k)+'</span>')+' <span class="meta">'+cvRowName(k)+'</span>':(c?'<button type="button" class="linkbtn lbf"'+tap+' data-band="0">Unknown</button>':'Unknown')+' <span class="meta">· '+cvRanges()[0]+'</span>')+'</span><div class="lc-track"><div class="lc-fill" style="width:'+pc.toFixed(1)+'%"></div></div><b>'+c+' · '+pc.toFixed(1)+'%</b></div>'; }).join('')
     : '<div class="meta">No bets on this game day.</div>';
   const sel=document.getElementById('lcPeriod'); if(sel.value!==lcPeriod) sel.value=lcPeriod;
   const G=new Map(); logged.forEach(b=>{ const k=lcPeriodOf(gameDayOf(b),lcPeriod); if(!k) return; if(!G.has(k)) G.set(k,[]); G.get(k).push(b); });
@@ -10262,12 +10266,13 @@ function renderScorecard(){
   let h='<div class="meta"><b>'+n.toLocaleString()+'</b> of <b>'+PROOF_N.toLocaleString()+'</b> settled bets <span title="Bets on the same game move together, so the ranges count each game once">(from '+nGames.toLocaleString()+' separate games)</span> · stage: <b>'+stage+'</b>'+(n<PROOF_N?' · '+(PROOF_N-n).toLocaleString()+' to go':'')+'</div>'+
     '<div class="sc-prog"><i style="width:'+Math.min(100,100*n/PROOF_N).toFixed(1)+'%"></i></div>'+
     '<details class="help" data-help="sc-stages"><summary>What the stages mean</summary><div class="meta">Under 100 = stories · 100–299 = directional · 300–999 = comparison · 1,000 = evidence. No raising stakes or claims to buyers before 1,000. Ranges re-draw whole games 10,000 times (same-game bets move together).</div></details>';   // v4.25: a drop-down
+  /* v5.101 (queue: CLV as the Scorecard headline): the closing-price boxes come first, then profit and ROI, as the title says ("beat the close, then profit") */
   h+='<div class="sc-grid">'+
-    '<div class="sc-box"><div class="k">Profit</div><div class="v '+(profit>=0?'pl-up':'pl-down')+dClsR(profit,0.01)+'">'+money(profit,true)+'</div><div class="r">on '+money(staked)+' staked</div></div>'+ /* v5.04: ▲/▼ on Profit and ROI */
-    '<div class="sc-box"><div class="k">ROI</div><div class="v'+dClsR(roi,0.001)+'">'+(roi==null?'—':sp(roi))+'</div>'+rng(roiB,sp)+'</div>'+ /* v5.04: ▲/▼ on Profit and ROI */
     '<div class="sc-box"><div class="k">Beat the close</div><div class="v">'+(C.length?Math.round(100*beat/C.length)+'%':'—')+'</div><div class="r">'+beat+' of '+C.length+' with a closing price</div></div>'+
     '<div class="sc-box"><div class="k">Median CLV</div><div class="v">'+(med==null?'—':sp(med))+'</div>'+(medB?'<div class="r">range '+sp(medB.lo25)+' to '+sp(medB.hi975)+' (95%)</div>':'<div class="r">range after 20 closes</div>')+'</div>'+
     '<div class="sc-box"><div class="k">Mean CLV</div><div class="v">'+(mean==null?'—':sp(mean))+'</div>'+rng(meanB,sp)+'</div>'+
+    '<div class="sc-box"><div class="k">Profit</div><div class="v '+(profit>=0?'pl-up':'pl-down')+dClsR(profit,0.01)+'">'+money(profit,true)+'</div><div class="r">on '+money(staked)+' staked</div></div>'+ /* v5.04: ▲/▼ on Profit and ROI */
+    '<div class="sc-box"><div class="k">ROI</div><div class="v'+dClsR(roi,0.001)+'">'+(roi==null?'—':sp(roi))+'</div>'+rng(roiB,sp)+'</div>'+ /* v5.04: ▲/▼ on Profit and ROI */
     '<div class="sc-box"><div class="k">Worst drawdown</div><div class="v pl-down'+(dd<0?dClsR(dd,0.01):'')+'">'+(dd<0?money(dd,true):'$0.00')+'</div><div class="r">deepest drop from a high</div></div></div>'; /* v5.04: ▲/▼ on the worst drawdown */
   // the verdict — and the honest read of a bad stretch (luck vs broken)
   const {vc, vt}=scVerdict(n, roiB, medB, S, C);   // v5.10: the same verdict (thresholds and words unchanged), now in scVerdict: each 1,000-bet block is judged by it too   /* v5.10 (fixer): and the read of a bad stretch, moved there as it was */
