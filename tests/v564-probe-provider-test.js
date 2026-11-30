@@ -7,7 +7,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   await p.addInitScript(()=>{ localStorage.setItem('mbev.pass','pass1234'); localStorage.setItem('mbev.syncKey','abcdef'); localStorage.setItem('mbev.ctl.tab','all'); });
   await p.goto(FILE); await p.waitForTimeout(900);
   const opts=await p.evaluate(()=>[...document.querySelectorAll('#hfProv option')].map(o=>o.value).join());
-  check('the picker offers pinnapi, Pinnodds and PinnRadar', opts==='pinnapi,pinnodds,pinnradar', opts);
+  check('the picker offers pinnapi, Pinnodds, PinnWire and PinnRadar', opts==='pinnapi,pinnodds,pinnwire,pinnradar', opts);
   await p.evaluate(()=>{ var e=document.getElementById('hfSports'); e.value='1'; for(var d=e.closest('details'); d; d=d.parentElement&&d.parentElement.closest('details')) d.open=true; }); await p.click('#hfProbe'); await p.waitForTimeout(500);
   check('pinnapi (the default) asks without a provider', urls.some(u=>/handsfree\/probe\?sport=1$/.test(u)), urls);
   await p.selectOption('#hfProv','pinnradar'); await p.click('#hfProbe'); await p.waitForTimeout(500);
