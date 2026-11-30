@@ -249,6 +249,7 @@ const runs = [
   ['v5.107 (owner: "its under AUTOPILOT, but it has the bets that Hands-free did"): the Autopilot card lists only its own orders, counts the Hands-free ones on a line, shows its own dollars beside the shared day and says refusals in plain words', 'v5107-ap-separate-test.js', []],
   ['v5.108 (owner: how do I see Novig exposure): each system TODAY tiles show what is put in at Novig today of the shared day, hand bets included, and nothing when it is unreadable', 'v5108-novig-line-test.js', []],
   ['v5.108 (owner: the Autopilot says no stake left with $47 left): Almost made it names the Board row own first warning when it has no stake', 'v5108-whynot-test.js', []],
+  ['v5.109 (owner): the control page BettingPros page-size look makes one call only when pressed, and the PropLine look takes typed props markets and books', 'v5109-bpg-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
