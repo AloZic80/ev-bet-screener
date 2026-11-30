@@ -25,5 +25,8 @@ const route=r=>{ const u=r.request().url(), H={'access-control-allow-origin':'*'
   check('a loss is Lost (−$1), a push is Push, and a result word I do not know leaves the bet open for you', n===2 && R.partner_b.r==='loss' && R.partner_b.pl===-1 && R.partner_c.r==='push' && !R.partner_d.r, R);
   check('it only reads ProphetX orders (GET /mine/prophetx), never posts', calls.length>=3 && calls.every(c=>c.startsWith('GET')), calls);
   await p.evaluate(()=>{ SY={on:false,key:''}; }); const n2=await p.evaluate(()=>pxSettleSync()); check('with sync off it asks nothing', n2===0, n2);
+  const cs=await p.evaluate(()=>({a:capSnap({swap:{orig:{book:'draftkings',offeredRaw:'-110'}}, stake:4.5, book:'Novig', _altQ:{Novig:{size:120.5}}, offeredProb:0.52, gameInfo:{startISO:new Date(Date.now()+3600e3).toISOString()}}), b:capSnap({stake:0, book:'Novig', offeredProb:0.5})}));
+  check('v5.104: a new bet keeps, in snap.cap, the book a Sentinel swap moved it from, the stake the board suggested and the size available at the price', cs.a && cs.a.swap && cs.a.swap.price==='-110' && /draftkings/i.test(cs.a.swap.from) && cs.a.sugStake===4.5 && cs.a.size===120.5, cs.a);
+  check('v5.104: a bet with no swap, no stake and no size read keeps nulls, never a guess', cs.b && cs.b.swap===null && cs.b.sugStake===null && cs.b.size===null, cs.b);
   check('no page errors', errs.length===0, errs);
   await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0); })();
