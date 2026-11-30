@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.102</title>
+<title>0xBeta Screener v5.103</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2315,7 +2315,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.102</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.103</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2523,7 +2523,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
     <div id="aiSlipOut" role="status" aria-live="polite"></div>
   </div>
   <div class="ab-grid">
-    <div class="field"><label for="abSport">Sport</label><select id="abSport"><option>NFL</option><option>NCAAF</option><option>NBA</option><option>WNBA</option><option>NCAAB</option><option>MLB</option><option>NHL</option></select></div>
+    <div class="field"><label for="abSport">Sport</label><select id="abSport"><option>NFL</option><option>NCAAF</option><option>NBA</option><option>WNBA</option><option>NCAAB</option><option>MLB</option><option>NHL</option><option value="TENNIS">Tennis</option><option value="SOCCER">Soccer</option><option value="MMA">UFC / MMA</option><option value="GOLF">Golf</option><option value="BOXING">Boxing</option><option value="OTHER">Other</option></select><input id="abSportFree" type="text" maxlength="24" placeholder="Type the sport (e.g. Cricket)" hidden style="margin-top:6px"></div>
     <div class="field"><label for="abType">Type</label><select id="abType"><option value="prop">Player prop</option><option value="spread">Spread</option><option value="total">Game total</option><option value="moneyline">Moneyline</option><option value="parlay">Parlay / pick'em (2+ picks)</option></select></div><!-- v5.11 (owner 11/15: "Add a Bet needs to allow me to do Parlay"): a parlay or pick'em entry, with its own fields (abPar*) -->
     <div class="field ab-wide"><label for="abGame">Game</label><select id="abGame"><option value="">loading…</option></select><input id="abGameFree" type="text" aria-label="Game, typed in" placeholder="Not listed? Type it: TOR @ UTA" style="margin-top:4px" autocomplete="off"></div>
     <div class="field"><label for="abDate">Game date</label><input id="abDate" type="date"></div>
@@ -3303,7 +3303,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.102';
+const SCREENER_VERSION='v5.103';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -13744,6 +13744,7 @@ function abTeams(ev){ const c=compsOf(ev), a=c.find(x=>x.homeAway==='away'), h=c
 function abGameOptHtml(ev){ const t=abTeams(ev), g=gameStatusOf(ev);   /* v5.28: one option of the game list (abLoadGames, aiGamesAround) */
   const when=g.state==='in' ? 'LIVE '+g.detail : g.state==='post' ? 'final · '+g.timeCT.replace(/\s\d\d\/\d\d\/\d\d/,'') : g.timeCT.replace(/\s\d\d\/\d\d\/\d\d/,'');
   return '<option value="'+esc(String(ev.id))+'">'+esc(t?t.away+' @ '+t.home:ev.shortName||ev.name)+' · '+esc(when)+'</option>'; }
+function abSportVal(){ const v=$ab('abSport').value; if(v!=='OTHER') return v; const f=$ab('abSportFree'); return String((f&&f.value)||'').trim().toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,24)||'OTHER'; }   /* v5.103 (owner: more sports than Tennis in Add a bet): Hoisted. */
 async function abLoadGames(){
   const sp=$ab('abSport').value, sel=$ab('abGame'), gen=window._abGen=(window._abGen||0)+1;   // v5.28: a newer load (Read slip) wins over one still running
   sel.innerHTML='<option value="">loading…</option>';
@@ -13778,7 +13779,7 @@ function abFields(){
   abUpdate();
 }
 function abRowFields(){
-  const sp=$ab('abSport').value, ty=$ab('abType').value, ev=abGameSel(), t=ev?abTeams(ev):null, gi=ev?gameStatusOf(ev):null;
+  const sp=abSportVal(), ty=$ab('abType').value, ev=abGameSel(), t=ev?abTeams(ev):null, gi=ev?gameStatusOf(ev):null;   /* v5.103: Other takes the sport you typed */
   const freeGame=($ab('abGameFree')?$ab('abGameFree').value.trim():''); const game=t?t.away+' @ '+t.home:freeGame; const lnRaw=$ab('abLine').value.trim(), ln=lnRaw===''?null:parseFloat(lnRaw);
   const stat=$ab('abStat').value.trim(), side=$ab('abPick').value, team=$ab('abTeam').value||$ab('abTeamFree').value.trim().toUpperCase()||null;
   let name='', market='', sd='', missing='';
@@ -13882,6 +13883,7 @@ function fillManualFromRow(L, r){   // next Load: an unchecked manual bet picks 
 (function(){
   if(!$ab('addBetPanel')) return;
   $ab('abSport').addEventListener('change',abLoadGames);
+  $ab('abSport').addEventListener('change',()=>{ const f=$ab('abSportFree'); if(f){ f.hidden=$ab('abSport').value!=='OTHER'; } });   /* v5.103 */
   $ab('abType').addEventListener('change',abFields);
   $ab('abGame').addEventListener('change',()=>{ if($ab('abGameFree')) $ab('abGameFree').value=''; abFields(); });   // v3.54: a game picked from the list replaces a typed one
   $ab('abGameFree').addEventListener('input',abFields);   // v3.54
@@ -17570,7 +17572,7 @@ function lcShotTicket(b, pic, k){ if(!b || typeof b!=='object') return null;
   if(R && R!=='?' && profit!=null){ e.result=R; e.profit=+profit.toFixed(2); }
   let need=[], noLine=false, kind='parlay';
   if(par){ e.legsText=L.map(l=>[l.player||l.team, aiOU(l.side)?(aiOU(l.side)==='O'?'Over':'Under'):l.side, l.line, l.market].filter(x=>x!=null&&x!=='').join(' ')).join('; ').slice(0,600)||'legs not read'; e.picks=Math.max(2,Math.min(12,L.length||2)); }
-  else { const m=String(L0.market||''); kind=L0.player?'prop':/money\s*line|\bml\b|to win|winner/i.test(m)?'moneyline':/spread|handicap|run line|puck line/i.test(m)?'spread':/total/i.test(m)?'total':(L0.team||L0.side?'moneyline':'prop');
+  else { const m=String(L0.market||''); kind=/money\s*line|\bml\b/i.test(m)?'moneyline':L0.player?'prop':/to win|winner/i.test(m)?'moneyline':/spread|handicap|run line|puck line/i.test(m)?'spread':/total/i.test(m)?'total':(L0.team||L0.side?'moneyline':'prop');
     const ou=aiOU(L0.side)||(/anytime/i.test(m)?'O':''), ln=num(L0.line)!=null?+L0.line:(/anytime/i.test(m)?0.5:null);
     e.kind=kind; e.outcome=ou==='U'?'Under':'Over'; if((kind==='prop'||kind==='total') && !ou) need.push('side');
     if(kind!=='moneyline'){ e.point=ln!=null?ln:0.5; if(ln==null) noLine=true; }
