@@ -2475,6 +2475,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
     <label class="bar-check" title="Bets to place show as cards above the table (uncheck for table rows)"><input type="checkbox" id="cardsOn" checked> Cards</label>
   </div>
   <div class="filter-chips" id="filterChips" style="display:none"></div>
+  <div class="meta" id="foreignNote" hidden></div>
   <div id="makesBar" class="makes-bar" style="display:none" title="Your Make orders still waiting for someone to take them — tap to see the first one"></div>
   <div id="placeCards" class="pcards" style="display:none"></div>
   <div class="swipe-hint" id="swipeHint">Swipe this table sideways for stars, Bet Now and hit rate → (each card above shows its own)</div>
@@ -4701,6 +4702,9 @@ function render(rows,cfg){
 ['wheel','touchstart','keydown','mousedown'].forEach(ev=>window.addEventListener(ev,()=>{ window._bUserT=Date.now(); },{passive:true, capture:true}));
 (function(){ if(typeof ResizeObserver!=='function') return; const ro=new ResizeObserver(()=>{ const x=window._bAnchor; if(x && Date.now()-x.t<4000 && !((window._bUserT||0)>x.t)) boardAnchorBack(x.A); });
   ['placeCards','tbody'].forEach(id=>{ const el=document.getElementById(id); if(el) ro.observe(el); }); })();
+function foreignOnly(r){ try{ if(!r || r.pass || r.swap || r.prior) return false; const o=(r.flags||[]).filter(f=>f&&f[0]==='out'); return o.length>0 && o.every(f=>f[1]==='not a book you bet'); }catch(e){ return false; } }   /* v5.103: a row whose only reason to skip is that you do not bet its book, and no Sentinel swap has found it at a book you have. Hoisted. */
+function foreignPaint(list, showing){ const el=document.getElementById('foreignNote'); if(!el) return; if(!list.length){ el.hidden=true; el.innerHTML=''; return; } const T={}; list.forEach(r=>{ const b=bookLabel(r.book)||'a book'; T[b]=(T[b]||0)+1; }); const names=Object.keys(T).sort((a,b)=>T[b]-T[a]).map(b=>esc(b)+' '+T[b]).join(' \u00b7 ');
+  el.hidden=false; el.innerHTML=showing?('Showing '+list.length+' row'+(list.length===1?'':'s')+' at books you do not bet ('+names+'). <button type="button" id="foreignHide" class="ghost sm">Hide them</button>'):('<details><summary>At books you do not bet ('+list.length+') \u25b8</summary><div class="meta" style="margin-top:6px">'+names+'. The Sentinels keep looking for the same bet at a book you have; when they find it, it shows here as a normal card. <button type="button" id="foreignShow" class="ghost sm">Show them in the list</button></div></details>'); }   /* v5.103. Hoisted. */
 function renderCore(rows,cfg){
   try{ window._shopStaleSig=shopStaleSig(); }catch(e){}   // v4.61: what this draw is about to show as out of date, taken before the cards are built (a claim that runs out during the draw costs one more redraw, never a missed one)
   window._pkRows=rows; try{ pkSetRows(rows); }catch(e){}   // v3.54: the Parlays tab picks from every row, passing or not
@@ -4722,6 +4726,7 @@ function renderCore(rows,cfg){
   if(!pv && cfg.hideStarted) shown=shown.filter(r=>!isStarted(r));   // pasted board shows everything that passed
   if(!pv && filterSport) shown=shown.filter(r=>r.sport===filterSport);
   shown=shown.filter(r=>!r.hiddenDup);   // v2.64: same bet from the API and the Market EV page — show one
+  { const fAll=pv?[]:shown.filter(foreignOnly); if(fAll.length && !window._showForeign) shown=shown.filter(r=>!foreignOnly(r)); foreignPaint(fAll, !!window._showForeign); }   /* v5.103 (owner: books he does not have should not show on the Board; swapHunt still searches them): collapsed into one line, display only */
   shown=shown.filter(passesSearch);
   // v2.62: Settings-tab filters hide rows — say so above the table
   {
@@ -10891,6 +10896,7 @@ document.getElementById('filterSport').addEventListener('change', (e)=>{ filterS
 document.getElementById('bookChips').addEventListener('click', (e)=>{ const c=e.target.closest('.bchip'); if(!c) return; const b=c.dataset.book||'';   // v4.24: toggle a book; All clears
   if(!b) boardBooks=[]; else { const i=boardBooks.indexOf(b); if(i>=0) boardBooks.splice(i,1); else boardBooks.push(b); }
   try{ localStorage.setItem('mbev.boardBooks',JSON.stringify(boardBooks)); }catch(err){} rerenderWithFilters(); });
+document.addEventListener('click', e=>{ const t=e.target&&e.target.closest&&e.target.closest('#foreignShow,#foreignHide'); if(!t) return; window._showForeign=(t.id==='foreignShow'); try{ rerenderWithFilters(); }catch(err){} });   /* v5.103 */
 document.getElementById('showRejects').addEventListener('change', (e)=>{ showRejects=e.target.checked; rerenderWithFilters(); });
 { const bv=document.getElementById('boardView'); if(bv){ bv.value=boardView; bv.addEventListener('change',()=>{ boardView=bv.value; try{ localStorage.setItem('mbev.boardView',boardView); }catch(e){} rerenderWithFilters(); }); } }   // v4.34
 document.getElementById('onlyMyGames').addEventListener('change', e=>{ filterCorrOnly=e.target.checked; refresh(); });
