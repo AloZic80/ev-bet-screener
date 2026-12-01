@@ -255,6 +255,7 @@ const runs = [
   ['v5.113 (owner: control the Autopilot most per bet): the box on the control page, ceiling $10, can only be lowered', 'v5113-aplimit-box-test.js', []],
   ['v5.113 (owner: "do I do it, or NOT?"): a plain verdict in the stake box, a label only; projection gap and season hit tiles', 'v5113-verdict-test.js', []],
   ['v5.114 (owner: PropLine rows for the books that do not Autobet, all sports): the PropLine books chip, one request per sport, Bovada rows with Pinnacle no-vig as the fair price, nothing placed', 'v5114-plboard-test.js', []],
+  ['v5.115 (owner 2026-12-02): the Control page Chance window card and the Hands-free bet mix: boxes 35 to 80 in steps of 5, 5-point bands, 1/2 counts, Today | All', 'v5115-chancewindow-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
