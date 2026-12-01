@@ -170,13 +170,13 @@ const safe=async(name,f)=>{ try{ await f(); }catch(e){ check(name+' (threw)', fa
     const LOAD=async()=>{ await X.p.evaluate(()=>loadApi(false,'NHL')); await X.p.waitForTimeout(1200); };   // a BettingPros load (the fake answers no props; the seeded cards stay)
     await LOAD();
     const n1=await X.p.evaluate(()=>window._notes.slice());
-    check('after a load: one notification, for Eklund only (not the already-bet, the AWOL one or Jefferson outside My plan)', n1.length===1 && /Victor Eklund Over 0\.5 Shots, Novig -\d+, \$\d+\.\d\d · \S+/.test(n1[0].body) && n1[0].t==='✅ New approved bet', n1);
+    check('after a load: one notification, for Eklund only (not the already-bet, the AWOL one or Jefferson outside My plan)', n1.length===1 && /^Victor Eklund O 0\.5 Shots \(\d+%\) · Novig\n\$\d+\.\d\d → \$\d+\.\d\d · max \d+%$/.test(n1[0].body) && /BET: Board$/.test(n1[0].t), n1);   /* v5.117: the short notification */
     await LOAD();
     check('loading again does not alert the same card twice', (await X.p.evaluate(()=>window._notes.length))===1, null);
     await X.p.evaluate(()=>{ const c=document.getElementById('schedAlertPlan'); c.checked=false; c.dispatchEvent(new Event('change',{bubbles:true})); });
     await LOAD();
     const n3=await X.p.evaluate(()=>window._notes.slice(1));
-    check('with "only inside My plan" off, Jefferson is alerted next (once)', n3.length===1 && /^Justin Jefferson Over 75\.5 Receiving Yards, Novig -\d+, \$\d+\.\d\d · \S+$/.test(n3[0].body), n3);
+    check('with "only inside My plan" off, Jefferson is alerted next (once)', n3.length===1 && /^Justin Jefferson O 75\.5 REC YDS \(\d+%\) · Novig\n\$\d+\.\d\d → \$\d+\.\d\d · max \d+%$/.test(n3[0].body), n3);   /* v5.117 */
     const st=await X.p.evaluate(()=>{ const snap=()=>lastRows.map(r=>r.apiKey+':'+(!!r.pass)+':'+(+r.stake||0).toFixed(2)+':'+r.idx).join(','); const a=snap();
       const G=JSON.parse(localStorage.getItem('mbev.sched')); G.alert.on=false; localStorage.setItem('mbev.sched',JSON.stringify(G)); refresh(); const b=snap(); return {a, b, same:a===b}; });
     check('stakes, decisions and order are the same with alerts on and off', st.same, st);

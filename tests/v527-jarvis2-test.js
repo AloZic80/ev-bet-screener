@@ -46,7 +46,7 @@ const { chromium, html, check, open, ev, safe, pop, tick, click, fresh, cardSave
     // a notification while the tab is hidden
     await ev(X.p,()=>{ Object.defineProperty(document,'hidden',{configurable:true, get:()=>true}); jvClose(true); const R=jvRun(); R.seen={}; R.toned={}; jvRunSet(R); window._notes=[]; jvTick(); });
     const nt=await ev(X.p,()=>window._notes.slice());
-    check('with notifications allowed and the tab hidden: a notification for the pick', nt.length===1 && /^🤖 Jarvis · Bet this$/.test(nt[0].t) && / · \$\d+\.\d\d$/.test(nt[0].body), nt);
+    check('with notifications allowed and the tab hidden: a notification for the pick', nt.length===1 && /BET: Jarvis$/.test(nt[0].t) && /\n\$\d+\.\d\d → \$\d+\.\d\d · max \d+%$/.test(nt[0].body), nt);   /* v5.117: the short notification */
     await ev(X.p,()=>{ Object.defineProperty(document,'hidden',{configurable:true, get:()=>false}); });
     check('no page errors (near)', !X.errs.length, X.errs);
     await X.ctx.close();
