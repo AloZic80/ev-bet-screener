@@ -253,6 +253,7 @@ const runs = [
   ['v5.110 (owner): the BettingPros page-size look has a Key only box (adds plain=1: the API key with no website headers)', 'v5110-bpg-plain-test.js', []],
   ['v5.112 (owner: ProphetX same as Novig, as the Board suggests): the ProphetX order is the Board stake rounded to cents, at most $10; no stake means nothing is sent', 'v5112-pxstk-test.js', []],
   ['v5.113 (owner: control the Autopilot most per bet): the box on the control page, ceiling $10, can only be lowered', 'v5113-aplimit-box-test.js', []],
+  ['v5.113 (owner: "do I do it, or NOT?"): a plain verdict in the stake box, a label only; projection gap and season hit tiles', 'v5113-verdict-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();

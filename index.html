@@ -2307,6 +2307,11 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 /* v5.102 (queue N22): the Cover range breakdown groups its rows under each chance tab */
 #lcBands .lc-grp{display:flex; gap:8px; align-items:baseline; margin:10px 0 2px; padding-top:6px; border-top:1px solid var(--rule)}
 #lcBands .lc-grp:first-child{border-top:0; margin-top:2px}
+/* v5.113 (owner 2026-12-01): a plain verdict under the stake, a label only. Green = place it, amber = check or wait, red = skip. */
+.sc-money .sc-vd{display:block; margin-top:4px; padding:3px 8px; border-radius:8px; font-size:12px; font-weight:700; white-space:normal; line-height:1.25; border:1px solid currentColor}
+.sc-money .sc-vd.good{color:var(--live)} .sc-money .sc-vd.warn{color:var(--warn)} .sc-money .sc-vd.bad{color:#B3261E}
+:root[data-theme="dark"] .sc-money .sc-vd.bad{color:#FF8A80}
+.sc-money{min-width:150px}
 </style>
 </head>
 <body>
@@ -6580,6 +6585,9 @@ function placeCardHtml(r,cfg,o){
   const tags=orderTagHtml(r)+injTagHtml(r)+wxTagHtml(r)+(o.sweet?'<span class="sweet">🎯 SWEET SPOT</span>':'')+legTagHtml(r)+shopTagHtml(r)+warns+'<span class="mk-slot" data-idx="'+r.idx+'">'+makeTagHtml(r)+'</span>'+aiCardTagsHtml(r);   // v5.15: "read from a screenshot" and the news label (labels only)
   const open=notesAll || scOpenSet().has(pxKey(r));
   const nS=r.stars==null?null:Math.max(0,Math.min(5,Math.round(r.stars)));
+  /* v5.113 (owner 2026-12-01: "A HOLD. Like, do I do it, or NOT or what???"): one plain verdict in the stake box; a label only, it changes no decision and no stake */
+  const vdOld=sc.age!=null && sc.age>10*60e3, vdA=X?null:(r.hold&&!(st>0))?['warn','Wait: refresh the price first','The price needs a fresh read before you place it']:over?['bad','Skip: price is above the most to pay','The book price is over La Contadora’s most']:!(st>0)?['bad','Skip: not worth it','La Contadora sets no stake here']:vdOld?['warn','Check the price: read '+ageTxt(sc.age)+' ago','Look at the book first; if the price is the same, the bet stands']:['good','Place $'+st.toFixed(2),'The price is fresh and inside La Contadora’s limit'];
+  const vdH=vdA?'<span class="sc-vd '+vdA[0]+'" title="'+esc(vdA[2])+'">'+esc(vdA[1])+'</span>':'';
   let cons=''; const ou=r.side==='O'||r.side==='U';
   if(ou && r.consOdds!=null && r.consOtherOdds!=null){ const ov=r.side==='O'?r.consOdds:r.consOtherOdds, un=r.side==='O'?r.consOtherOdds:r.consOdds; cons='O '+fmtOdds(ov)+' | U '+fmtOdds(un); }
   else if(r.consOdds!=null) cons=(r.side?r.side+' ':'')+fmtOdds(r.consOdds);
@@ -6595,9 +6603,9 @@ function placeCardHtml(r,cfg,o){
         tile('Model EV', r.net==null?'—':(r.net>0?'+':'')+pct(r.net), (r.evModel?(r.evModel==='market'?'market model':'projection model'):'the model alone')+(r.mktProb!=null && r.net!=null && Math.abs(r.net-evA)>=0.0005?' · not used for the stake':''), '')+
         tile('OK up to', mx!=null?esc(okTo(mx)):'—', mx!=null?'La Contadora’s most at '+esc(bk):'nothing passes here')+
         tile('Consensus', esc(line||'—'), esc(cons||''))+
-        tile('Projection', r.projValue!=null?String(Math.round(r.projValue*10)/10):'—', esc(shortStat(mname)))+
+        tile('Projection', r.projValue!=null?String(Math.round(r.projValue*10)/10):'—', esc(shortStat(mname))+(()=>{ const ln=parseFloat(line); if(r.projValue==null||!isFinite(ln)||!ou) return ''; const g=(r.side==='U'?ln-r.projValue:r.projValue-ln); return ' · '+(Math.round(Math.abs(g)*10)/10)+(g>=0?' with you':' against you'); })() /* v5.113: how far the projection sits from the line */)+
         tile('Rating', nS==null?'—':'<span class="pc-stars">'+'★'.repeat(nS)+'<span>'+'★'.repeat(5-nS)+'</span></span>', nS==null?'no rating':nS+'-star')+
-        tile('Hit rate', r.l15N?pct(r.l15Hit,0):(r.seasonN?pct(r.seasonHit,0):'—'), r.l15N?'last 15':(r.seasonN?'season':''))+
+        tile('Hit rate', r.l15N?pct(r.l15Hit,0):(r.seasonN?pct(r.seasonHit,0):'—'), r.l15N?'last 15'+(r.seasonN&&r.seasonHit!=null?' · season '+pct(r.seasonHit,0):''):(r.seasonN?'season':''))+
       '</div>'+
       '<div class="sc-score-why"><div class="sc-h">Score '+sc.total+' of 100</div>'+
         bar('Edge',sc.e,50,sc.net==null?'no EV':'La Contadora’s EV '+(sc.net>=0?'+':'')+(sc.net*100).toFixed(1)+'% after fees (full at +6%)'+(sc.noM?' · counted half: model only, no market confirmation · minimum stake':''))+
@@ -6629,7 +6637,7 @@ function placeCardHtml(r,cfg,o){
       '<div class="sc-game"><b>'+esc(giWhen(gi)||'game time not found')+'</b><span>'+esc(gameTxt)+'</span></div></div>'+
     '<div class="sc-tags">'+cvChipActHtml(r)+tabRowChipHtml(r) /* v5.17: its 2.5-point row */+planOutHtml(r.actProb) /* v5.10: My plan’s reminder, under her chance */+tags+'</div>'+   // v4.31: Augi's cover band; v4.88: La Contadora's chance
     '<div class="sc-bet"><div class="sc-pick">'+esc(pickTxt)+(X?'':impTagHtml(r,true))+'</div>'+   /* v5.11 (bug L4): true = on the card (a Kalshi card names the limit) */   // v4.10's line: the price as a %, OK to / look elsewhere, the math on hover
-      '<div class="sc-money"><b>'+(st>0?'$'+st.toFixed(2):(r.hold&&!X)?'$0':'—')+'</b><span>'+((r.hold&&!X&&!(st>0))?(r.hold.why==='awol'?'if found':'if refreshed')+': up to $'+r.hold.stake.toFixed(2) /* v4.83 */:pay!=null?('wins $'+Math.max(0,pay-st).toFixed(2)+(isX?' · back $'+pay.toFixed(2):'')):'stake' /* v4.97: "wins" is always the profit, as at the book; an exchange also says what comes back */)+'</span>'+(lim?'<span class="sc-lim"'+(r.capBy&&!X?' title="'+esc(capDetail(r))+'"':'')+'>'+esc(lim)+'</span>':'')+'</div>'+   /* v5.01: the detail on hover */
+      '<div class="sc-money"><b>'+(st>0?'$'+st.toFixed(2):(r.hold&&!X)?'$0':'—')+'</b><span>'+((r.hold&&!X&&!(st>0))?(r.hold.why==='awol'?'if found':'if refreshed')+': up to $'+r.hold.stake.toFixed(2) /* v4.83 */:pay!=null?('wins $'+Math.max(0,pay-st).toFixed(2)+(isX?' · back $'+pay.toFixed(2):'')):'stake' /* v4.97: "wins" is always the profit, as at the book; an exchange also says what comes back */)+'</span>'+(lim?'<span class="sc-lim"'+(r.capBy&&!X?' title="'+esc(capDetail(r))+'"':'')+'>'+esc(lim)+'</span>':'')+vdH+'</div>'+   /* v5.01: the detail on hover */
       (()=>{ const hl=slip?slipLinkFor(r,st):null;   // v4.42: one tap on a phone: the chip is a real link when the book's slip is already known
         return (hl?'<a class="sc-price book go sc-link'+(over?' over':'')+'" href="'+esc(hl)+'"'+(LIVE_BOOK(r.book)==='kalshi'?kalshiAnchorAttrs(kalshiCopyInfo(r, kalshiQOf(r), r.offeredProb, null, r)):'')+(/^https:/.test(hl)?' target="_blank" rel="noopener"':''):'<span class="sc-price book'+(over?' over':'')+(slip?' go':'')+'" role="button" tabindex="0"')+' title="'+(slip?(kalshiOpenTitle(r)?esc(kalshiOpenTitle(r)):'Open this bet on '+esc(bk)+(st>0?' with $'+st.toFixed(2)+' filled':'')):esc(bk))+(over?'. The price is over La Contadora’s most now: skip it or look elsewhere':'')+'">'+
         '<span class="scp-o">'+logo+'<b>'+esc(odds)+'</b></span><span class="scp-p">'+(okP?pp(p):'')+(over?' · over':'')+'</span>'+(hl?'</a>':'</span>'); })()+(X?'':altBooksHtml(r))+'</div>'+   /* v4.95 (Alonzo: "IMAGINE ANOTHER book under that saying, 53.7 etc. so, i can choose one or the other"): inside the price box, right under the price */
