@@ -1,0 +1,30 @@
+// node tests/v5115-chancewindow-test.js — v5.115 (owner 2026-12-02): the Control page Chance window card: lowest and highest chance boxes (35 to 80 in steps of 5), the optional bet mix with 5-point bands, placed/allowed counts, saves send only what changed, a blank box means no cap.
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got).slice(0,400))); };
+(async()=>{ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:390,height:900}})).newPage(); const errs=[], posts=[], dialogs=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('dialog',d=>{ dialogs.push(d.message()); d.accept(); });
+  let lim={win:{min:40,max:75},mix:{}};
+  await p.route(/api\.0xbeta\.dev\//,r=>{ const u=new URL(r.request().url()), m=r.request().method(); let out={ok:true};
+    if(/handsfree\/limits/.test(u.pathname)){ if(m==='POST'){ const b=JSON.parse(r.request().postData()||'{}'); posts.push(b); if(b.win) lim.win=b.win; if(b.mix) lim.mix=b.mix; } out={ok:true,limits:Object.assign({perSport:{on:true,max:3},perGame:{on:true,max:1},perHour:{on:true,max:3},refusals:{on:true,n:4},bank:{on:false,bank:0,pct:5},pin:{budget:100},pnd:{budget:100},pnw:{budget:100},pnl:{budget:1000},pnp:{budget:600},oad:{budget:8}},lim),bandsToday:{35:1,40:0,55:2},hardBudget:10,ranges:{},defaults:{}}; }
+    r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(out)}); });
+  await p.addInitScript(()=>{ localStorage.setItem('mbev.pass','pass1234'); localStorage.setItem('mbev.ctl.tab','all'); localStorage.setItem('mbev.syncKey','abcdef'); });
+  await p.goto(FILE); await p.waitForTimeout(1500);
+  await p.evaluate(()=>{ var e=document.getElementById('cwCard'); while(e){ if(e.tagName==='DETAILS') e.open=true; if(e.hidden) e.hidden=false; e=e.parentElement; } document.getElementById('cwMixD').open=true; });
+  check('the card shows the saved window (40 and 75)', (await p.inputValue('#cwMin'))==='40' && (await p.inputValue('#cwMax'))==='75', [await p.inputValue('#cwMin'), await p.inputValue('#cwMax')]);
+  check('the boxes step by 5 and take 35 to 80', await p.$eval('#cwMin',e=>e.step==='5'&&e.min==='35'&&e.max==='80') && await p.$eval('#cwMax',e=>e.step==='5'&&e.min==='35'&&e.max==='80'));
+  const bands=await p.$$eval('#cwBody tr',trs=>trs.map(t=>t.children[0].textContent)); check('the bands are 5 points wide from the lowest to the highest (40-45 ... 70-75)', JSON.stringify(bands)===JSON.stringify(['40-45%','45-50%','50-55%','55-60%','60-65%','65-70%','70-75%']), bands);
+  check('a blank band box has no placeholder text, and the count is a bare number when there is no cap', await p.$eval('#cwBody tr:nth-child(4) input',e=>e.value===''&&!e.placeholder) && (await p.$eval('#cwBody tr:nth-child(4)',t=>t.children[2].textContent))==='2');
+  check('the header says Bets Today (no Up to) and has the Today / All toggle', /Bets\s*Today/.test(await p.$eval('#cwTbl thead tr',t=>t.children[1].textContent)) && !/Up to/.test(await p.textContent('#cwTbl')) && (await p.$$eval('.cwb',b=>b.map(x=>x.textContent))).join()==='Today,All');
+  check('no column is wider than the 390 px screen (no sideways scroll)', await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1), await p.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]));
+  await p.fill('#cwMin','35'); await p.fill('#cwMax','80'); await p.click('#cwSave'); await p.waitForTimeout(500);
+  check('saving the window sends ONLY win (35 and 80) and the confirm says it', posts.length===1 && JSON.stringify(posts[0])==='{"win":{"min":35,"max":80}}' && dialogs.some(d=>/between 35% and 80%/.test(d)), [posts,dialogs]);
+  check('the bands follow the new window (35-40 first, 75-80 last, 9 rows)', (await p.$$eval('#cwBody tr',t=>t.length))===9 && (await p.$eval('#cwBody tr:first-child',t=>t.children[0].textContent))==='35-40%', 0);
+  await p.fill('#cwMin','45'); await p.fill('#cwMax','40'); await p.click('#cwSave'); await p.waitForTimeout(300);
+  check('a lowest at or above the highest is refused on the page, nothing is sent', posts.length===1 && /lowest must be under the highest/.test(await p.textContent('#cwMsg')), posts);
+  await p.fill('#cwMin','37'); await p.fill('#cwMax','75'); await p.click('#cwSave'); await p.waitForTimeout(300);
+  check('a number that is not a multiple of 5 is refused on the page', posts.length===1, posts);
+  await p.fill('#cwMin','35'); await p.fill('#cwMax','80'); 
+  await p.fill('#cwBody tr:first-child input','2'); await p.fill('#cwBody tr:nth-child(2) input','3'); await p.click('#cwMixSave'); await p.waitForTimeout(500);
+  check('saving the mix sends only mix, with the filled boxes (35 and 40) and none for the blank ones', posts.length===2 && JSON.stringify(posts[1])==='{"mix":{"35":2,"40":3}}', posts);
+  check('after the save the count reads placed/allowed (1/2 and 0/3) and the summary says 2 of 9 bands set', (await p.$eval('#cwBody tr:first-child',t=>t.children[2].textContent))==='1/2' && (await p.$eval('#cwBody tr:nth-child(2)',t=>t.children[2].textContent))==='0/3' && /2 of 9 bands set/.test(await p.textContent('#cwMixSum')), await p.textContent('#cwMixSum'));
+  await p.click('.cwb[data-m="a"]'); check('the toggle switches to All and keeps working', await p.$eval('.cwb[data-m="a"]',e=>e.classList.contains('on')));
+  check('no page errors', errs.length===0, errs); await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0); })();

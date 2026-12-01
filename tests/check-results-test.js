@@ -5,10 +5,12 @@ const { chromium } = require('playwright'); const fs=require('fs');
 const html=fs.readFileSync(process.argv[2]||INDEX,'utf8');
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+'  → '+JSON.stringify(got)); };
 const at=(d,h)=>new Date(d+'T'+String(h).padStart(2,'0')+':00:00-05:00').toISOString();
-const bet=(id,o)=>Object.assign({id,key:id,sport:'NBA',kind:'prop',book:'Novig',odds:'-110',stake:5,date:'2026-10-31',game:'LAL @ BOS',name:'Jaylen Brown',side:'O',market:'24.5 Points',betnow:'Over 24.5',start:at('2026-10-31',18),snap:{at:at('2026-10-31',12)}},o);
+/* v5.115: the game day was a fixed 2026-10-31, which fell out of the 30-day grading window on 12/1; it is now 3 days before today (Chicago), so the test does not age */
+const D31=(()=>{ const d=new Date(Date.now()-3*86400e3); return d.toLocaleDateString('en-CA',{timeZone:'America/Chicago'}); })();
+const bet=(id,o)=>Object.assign({id,key:id,sport:'NBA',kind:'prop',book:'Novig',odds:'-110',stake:5,date:D31,game:'LAL @ BOS',name:'Jaylen Brown',side:'O',market:'24.5 Points',betnow:'Over 24.5',start:at(D31,18),snap:{at:at(D31,12)}},o);
 const LOG=[bet('m1'), bet('m2',{name:'Austin Reaves',market:'5.5 Assists'}), bet('m3',{kind:'moneyline',name:'LAL',team:'LAL',market:'Moneyline',betnow:'LAL ML'}),   // to be graded by hand in Look out
   bet('s1',{name:'Derrick White',market:'2.5 Threes',result:'win',resultSrc:'Novig'})];   // settled by the book; ESPN cannot grade it
-const EV={events:[{id:'401',date:at('2026-10-31',18),status:{type:{state:'post',completed:true,shortDetail:'Final'}},competitions:[{competitors:[
+const EV={events:[{id:'401',date:at(D31,18),status:{type:{state:'post',completed:true,shortDetail:'Final'}},competitions:[{competitors:[
   {homeAway:'away',score:'101',winner:false,team:{abbreviation:'LAL'}},{homeAway:'home',score:'112',winner:true,team:{abbreviation:'BOS'}}]}]}]};
 (async()=>{
   const b=await chromium.launch(); const ctx=await b.newContext({timezoneId:'America/Chicago'});
