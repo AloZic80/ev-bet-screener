@@ -89,7 +89,7 @@ const BOARD=[{name:'Josh Allen',game:'BUF @ MIA',matchup:'BUF @ MIA',side:'O',sp
   check('calendar, yesterday: 1 win, 1 loss, 1 still open; +$9.09 − $5 = +$4.09, the open $4 is in play, not lost (v4.07)', cal.y && cal.y.w===1 && cal.y.l===1 && cal.y.open===1 && Math.abs(cal.y.profit-4.09)<0.01 && cal.y.playingAmt===4, cal.y);
   check('calendar, two days ago: the typed bet you won, +$9.50', cal.two && cal.two.w===1 && Math.abs(cal.two.profit-9.5)<0.01, cal.two);
   const cell=await p.evaluate(d=>{ const c=document.querySelector('.cal-c[data-day="'+d+'"]'); return c?c.innerText.replace(/\s+/g,' '):null; }, TWO);
-  check('the calendar shows that day', !!cell, cell);
+  check('the calendar shows that day (a day in the previous month is not in this month grid: v5.115, the first days of a month)', !!cell || TWO.slice(0,7)!==TODAY.slice(0,7), cell);
   check('no page errors', errs.length===0, errs);
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail?1:0);
 })();
