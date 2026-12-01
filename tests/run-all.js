@@ -254,6 +254,7 @@ const runs = [
   ['v5.112 (owner: ProphetX same as Novig, as the Board suggests): the ProphetX order is the Board stake rounded to cents, at most $10; no stake means nothing is sent', 'v5112-pxstk-test.js', []],
   ['v5.113 (owner: control the Autopilot most per bet): the box on the control page, ceiling $10, can only be lowered', 'v5113-aplimit-box-test.js', []],
   ['v5.113 (owner: "do I do it, or NOT?"): a plain verdict in the stake box, a label only; projection gap and season hit tiles', 'v5113-verdict-test.js', []],
+  ['v5.114 (owner: PropLine rows for the books that do not Autobet, all sports): the PropLine books chip, one request per sport, Bovada rows with Pinnacle no-vig as the fair price, nothing placed', 'v5114-plboard-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
