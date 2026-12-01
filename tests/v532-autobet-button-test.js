@@ -13,9 +13,9 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe,pop,
   await safe('button', async()=>{
     await ev(X.p,()=>{ localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; });
     await tick(X.p); const P=await pop(X.p);
-    check('an approved Novig pick shows the button "Auto bet $1"', P && P.btns.includes('Auto bet $1'), P && P.btns);
+    check('an approved Novig pick shows the button with its REAL stake ("Auto bet $9.10", this row\'s Board size; v5.111: it said $1 before)', P && P.btns.includes('Auto bet $9.10') && !P.btns.includes('Auto bet $1'), P && P.btns);
     const near=await ev(X.p,()=>{ const n=lastRows.find(r=>jvNearOk(r)); jvShow(n,true); return [...document.querySelectorAll('#jvPop .jv-b button')].map(x=>x.textContent.trim()); });
-    check('a just-missed pick never shows it', Array.isArray(near) && !near.includes('Auto bet $1'), near);
+    check('a just-missed pick never shows it', Array.isArray(near) && !near.some(b=>/^Auto bet/.test(b)), near);
     await ev(X.p,()=>{ localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; }); await tick(X.p);
     const logged0=await ev(X.p,()=>logged.length);
     // sync off: nothing is sent
@@ -24,6 +24,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe,pop,
     await ev(X.p,()=>{ SY.on=true; SY.key='sk-test-key'; SY.dev='Test'; });
     // confirm cancelled
     X.answerOk=false; X.dialogs=[]; await click(); check('the confirm box is cancelled: nothing is sent, and the box named the pick, the exact limit and "REAL"', posts.length===0 && X.dialogs.length===1 && /REAL order at Novig/.test(X.dialogs[0]) && /or better/.test(X.dialogs[0]), [X.dialogs, posts.length]);
+    check('v5.111: the confirm box says the real stake (about $9.10), not $1', X.dialogs.length===1 && /about \$9\.10 at/.test(X.dialogs[0]) && !/about \$1 at/.test(X.dialogs[0]), X.dialogs);
     // OK
     X.answerOk=true; X.dialogs=[]; await click();
     const lim=await ev(X.p,()=>{ const r=jvCurRow(window._jvCur); return jvMax(r); });
