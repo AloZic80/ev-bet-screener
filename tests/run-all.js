@@ -263,6 +263,7 @@ const runs = [
   ['v5.119 (owner: put the missing days in a different colour): the calendar shows the neighbouring month days before the 1st and after the last day, dimmer and dashed', 'v5120-cal-adj-test.js', []],
   ['v5.121 (owner: a still one-line money strip on the Bet log): Lost = every dollar bet, Won back, Net, a quiet possible; click it for today, the month and all time', 'v5121-money-strip-test.js', []],
   ['v5.121 (owner: who has time to scroll sideways, and click a day to see every bet): the Bet log fits at 1000, 1280 and 1960 px with long chips; the day list shows all bets with their result or what they would win', 'v5121-log-fit-test.js', []],
+  ['v5.122 (the Worker game-line screen needs them): the screener shares its fees, outlier and gap settings, the money its log counts per game day, each recent bet with team codes, and each pick source and teams; a log save pushes within seconds', 'v5122-share-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
