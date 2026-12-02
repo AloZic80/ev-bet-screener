@@ -266,6 +266,7 @@ const runs = [
   ['v5.122 (the Worker game-line screen needs them): the screener shares its fees, outlier and gap settings, the money its log counts per game day, each recent bet with team codes, and each pick source and teams; a log save pushes within seconds', 'v5122-share-test.js', []],
   ['v5.123: a ProphetX link opens a normal tab, not the narrow side window its site refuses', 'v5123-prophetx-tab-test.js', []],
   ['v5.125: the Control page is grouped by system (Autopilot, Hands-free, Data and tools)', 'v5125-control-groups-test.js', []],
+  ['v5.126: the Polymarket Bench, the sport drop-downs, the short Cancel buttons', 'v5126-control-bench-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
