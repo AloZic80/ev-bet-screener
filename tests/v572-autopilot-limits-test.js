@@ -15,11 +15,11 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('the closed line shows what is in force', /Limits · \$10 a day · \$1 an order/.test(sum), sum);
   check('the card says what is in force, and the rails (ceiling $25 a day, $5 an order, floor $1)', /In force now: \$10 a day and \$1 for each order/.test(body) && /never allow more than \$25 a day or \$5 an order/.test(await p.evaluate(()=>document.getElementById('apLRails').textContent)), body);
   check('the change log shows what changed, when and from which device', /Control page · order size \$1 → \$1/.test(await p.evaluate(()=>document.getElementById('apLLog').textContent)), 0);
-  await p.fill('#apLDaily','6'); await p.click('#apLSave'); await p.waitForTimeout(500);
-  check('LOWERING asks first, showing the change and "(at once)", then sends only what changed', dialogs.length===1 && /Per day \$10 → \$6 \(at once\)/.test(dialogs[0]) && !/One order/.test(dialogs[0]) && posts.length===1 && posts[0].daily===6 && posts[0].order===undefined, [dialogs,posts]);
+  await p.fill('#apLBets','6'); await p.click('#apLSave'); await p.waitForTimeout(500);
+  check('LOWERING asks first, showing the change and "(at once)", then sends only what changed', dialogs.length===1 && /Per day \$10 → \$6 \(6 bets at \$1, at once\)/.test(dialogs[0]) && !/One order/.test(dialogs[0]) && posts.length===1 && posts[0].daily===6 && posts[0].order===undefined, [dialogs,posts]);
   check('and the line now shows $6 a day', /\$6 a day/.test(await p.evaluate(()=>document.getElementById('apLSum').textContent)), await p.evaluate(()=>document.getElementById('apLSum').textContent));
-  await p.fill('#apLDaily','20'); await p.click('#apLSave'); await p.waitForTimeout(500);
-  check('v5.124 (owner: edit when I want): RAISING says "(at once)" in the confirm', /Per day \$6 → \$20 \(at once\)/.test(dialogs[1]||''), dialogs);
+  await p.fill('#apLBets','20'); await p.click('#apLSave'); await p.waitForTimeout(500);
+  check('v5.124 (owner: edit when I want): RAISING says "(at once)" in the confirm', /Per day \$6 → \$20 \(20 bets at \$1, at once\)/.test(dialogs[1]||''), dialogs);
   const t2=await p.evaluate(()=>({sum:document.getElementById('apLSum').textContent,cls:document.getElementById('apLSum').className,now:document.getElementById('apLNow').textContent}));
   check('then the card says a raise is waiting for midnight (orange), what is in force is unchanged, and when it starts', /a change is waiting/.test(t2.sum) && t2.cls==='full' && /\$6 a day/.test(t2.now) && /Waiting: daily budget → \$20 from/.test(t2.now), t2);
   dialogs.length=0; posts.length=0; await p.click('#apLSave'); await p.waitForTimeout(300); check('saving with nothing changed says so and asks nothing', dialogs.length===0 && posts.length===0 && /Nothing changed/.test(await p.evaluate(()=>document.getElementById('apLMsg').textContent)), 0);
