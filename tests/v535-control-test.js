@@ -15,7 +15,7 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
     return {ctx, p, errs, dialogs}; };
   status={ok:true, mode:'LIVE', day:'2026-11-26', budget:10, reserved:3, left:7, killed:false, requireArm:true, armed:true, orders:[{t:Date.now()-120000, name:'CLE to win', result:'placed', price:'0.595', qty:168},{t:Date.now()-60000, name:'Panarin over 0.5', result:'refused', reason:'live_price_above_limit'}]};
   let A=await mk(true); await A.p.goto(FILE); await A.p.waitForTimeout(700);
-  const txt=async()=>A.p.evaluate(()=>{ const d=document.getElementById('ordersNoBox'); if(d) d.open=true; return document.body.innerText; });   /* v5.97: the Not placed today list is a closed dropdown; open it to read it */
+  const txt=async()=>A.p.evaluate(()=>{ const d=document.getElementById('ordersNoBox'); if(d) d.open=true; document.querySelectorAll('.sysbets, #samsonBox, #askBox').forEach(x=>x.open=true); return document.body.innerText; });   /* v5.120: the bets made today are in each system's dropdown: open them to read them */   /* v5.97: the Not placed today list is a closed dropdown; open it to read it */
   let t=await txt();
   check('shows LIVE, $3.00 used, $7.00 left, 2 orders and Armed', /LIVE/.test(t) && /\$3\.00/.test(t) && /\$7\.00/.test(t) && /Armed/.test(t) && /CLE to win/.test(t) && /live_price_above_limit/.test(t), t.slice(0,400));
   check('the status request carries the saved sign-in (sync key and passphrase) to the Worker', posts.some(x=>x.path==='/autobet/status' && x.headers['x-sync-key']==='SECRETSYNCKEY123' && x.headers['x-screener-pass']==='SECRETPASS456'), posts[0]&&Object.keys(posts[0].headers));
@@ -31,7 +31,7 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
   check('Stop: asks, then POST /autobet/kill {on:true}, and the page says STOPPED', posts.some(x=>x.path==='/autobet/kill' && x.body.on===true) && /STOPPED/.test(t), posts.map(x=>x.path));
   posts.length=0; await A.p.evaluate(()=>document.getElementById('bResume').click()); await A.p.waitForTimeout(500);
   check('Resume: asks, then POST /autobet/kill {on:false}', posts.some(x=>x.path==='/autobet/kill' && x.body.on===false) && !/STOPPED/.test(await A.p.evaluate(()=>document.getElementById('pill').textContent)), posts.map(x=>x.path));
-  const ask=async(q)=>{ await A.p.fill('#q',q); await A.p.click('#bAsk'); return A.p.evaluate(()=>document.getElementById('ans').textContent); };
+  const ask=async(q)=>{ await A.p.evaluate(()=>{ const d=document.getElementById('askBox'); if(d) d.open=true; }); await A.p.fill('#q',q); await A.p.click('#bAsk'); return A.p.evaluate(()=>document.getElementById('ans').textContent); };
   posts.length=0;
   check('asking "what did you bet today" lists the orders (v5.49: says 1 placed and 1 not placed, not "2 orders")', /placed 1 order and 1 was not placed/.test(await ask('What did you bet today?')) && /CLE to win/.test(await A.p.evaluate(()=>document.getElementById('ans').textContent)), null);
   check('asking "how much is left" says $3.00 of $10.00, $7.00 left', /\$3\.00 of \$10\.00/.test(await ask('how much is left')) && /\$7\.00 left/.test(await A.p.evaluate(()=>document.getElementById('ans').textContent)), null);
