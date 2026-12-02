@@ -24,6 +24,7 @@ const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chro
   check('v5.98: sports chips sit with their feature, Price sources moved to Other, Limits and Phone alerts stay in Settings; all three dropdowns closed', !D.lim && !D.src && !D.al && D.sportsInSettings && D.alInSettings, D);
   check('the closed Limits line shows the numbers in force', /per sport 3/.test(D.limSum) && /per game 1/.test(D.limSum) && /per hour 3/.test(D.limSum) && /stop after 4 failed/.test(D.limSum) && /bankroll budget off/.test(D.limSum), D.limSum);
   check('the closed Price sources line shows the day counts and is not orange while every source has room', /pinnapi 20\/50/.test(D.srcSum) && /Pinnodds 10\/50/.test(D.srcSum) && /Odds API 2\/8/.test(D.srcSum) && D.srcCls==='', D);
+  await p.click('#tab-hf');   /* v5.120: the Hands-free limits card moved to the Hands-free tab */
   await p.click('#limSum'); check('opening Limits shows its boxes', await vis(p,'#lim-perHour-max'));
   /* explanations */
   await p.click('#tab-hf'); const H=await p.evaluate(()=>({m:document.getElementById('modeHelp').open, txt:/Off looks at nothing/.test(document.getElementById('modeHelp').textContent)&&!/Off looks at nothing/.test([...document.querySelectorAll('#hfCard > *')].filter(e=>e.id!=='modeHelp'&&!e.contains(document.getElementById('modeHelp'))).map(e=>e.textContent).join(' ')), badge:!!document.getElementById('hfBadge')}));
