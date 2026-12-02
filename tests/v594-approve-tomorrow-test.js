@@ -5,7 +5,7 @@ const ctl=fs.readFileSync(path.join(__dirname,'..','control.html'),'utf8'), idx=
 const ver=(idx.match(/const SCREENER_VERSION='(v[\d.]+)'/)||[])[1];
 check('control.html shows the same version as the screener', !!ver && new RegExp('id="ctlVer"[^>]*>'+ver.replace(/\./g,'\\.')+'<').test(ctl), ver);
 ['autopilot','handsfree'].forEach(sy=>{
-  check(sy+': an Approve tomorrow button and a Take back button, each tied to its own system', new RegExp('data-sys="'+sy+'" data-act="armnext">NEXT DAY<').test(ctl) && new RegExp('data-sys="'+sy+'" data-act="disarmnext">CANCEL<').test(ctl)); });
+  check(sy+': an Approve tomorrow button and a Take back button, each tied to its own system', new RegExp('data-sys="'+sy+'" data-act="armnext">NEXT DAY<').test(ctl) && new RegExp('data-sys="'+sy+'" data-act="disarmnext" title="Take back tomorrow\'s approval">CANCEL NEXT<').test(ctl)); });
 check('Approve tomorrow asks first, says from 6 AM until midnight, and sends only {system, armTomorrow:true}', /if\(act==='armnext'\) return act2\('Approve tomorrow for '\+name,'\/autobet\/system',\{system:sys,armTomorrow:true\},'Approve tomorrow for the '/.test(ctl) && /from 6 AM Central tomorrow until midnight/.test(ctl));
 check('Take back sends only {system, armTomorrow:false} and needs no question', /if\(act==='disarmnext'\) return act2\('Take back the approval for tomorrow for '\+name,'\/autobet\/system',\{system:sys,armTomorrow:false\}\);/.test(ctl));
 check('on an older Worker (no armedTomorrow in its answer) the two buttons are hidden', /has=\('armedTomorrow' in x\)/.test(ctl) && /vis\('armnext',has&&!x\.armedTomorrow\)/.test(ctl));

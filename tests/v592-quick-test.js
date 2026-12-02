@@ -5,7 +5,7 @@ const idx=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'), ctl=fs
 const ver=(idx.match(/const SCREENER_VERSION='(v[\d.]+)'/)||[])[1];
 check('control.html shows the same version as the screener', !!ver && new RegExp('id="ctlVer"[^>]*>'+ver.replace(/\./g,'\\.')+'<').test(ctl), ver);
 check('the ProphetX test card is gone from the control page (its card and its code)', !/pxTest|pxtLoad|pxtPlace|pxtState/.test(ctl));
-const chipBox=(ctl.match(/<div class="chips">(?:(?!<\/div>)[\s\S])*id="hfFb"[\s\S]*?<\/div>/)||[''])[0];
+const chipBox=(ctl.match(/<div class="chips"[^>]*>(?:(?!<\/div>)[\s\S])*id="hfFb"[\s\S]*?<\/div>/)||[''])[0];
 check('the Hands-free sport chips are the name with a circle: NFL, NBA, NHL, MLB, Tennis; Basketball, Hockey and Baseball (international) are greyed out; NCAAF, NCAAB, NCAAH for college', ['hfFb">NFL<','hfNba">NBA<','hfNhl">NHL<','hfTn">Tennis<','hfCfb" hidden>NCAAF<','hfCbb" hidden>NCAAB<','hfChk" hidden>NCAAH<'].every(t=>chipBox.includes(t)) && ['hfBk:Basketball','hfHk:Hockey','hfMlb:MLB','hfBb:Baseball'].every(x=>{ const [id,w]=x.split(':'); return new RegExp('id="'+id+'" disabled[^>]*>'+w+'<').test(chipBox); }), chipBox.slice(0,200));
 check('the Games table Match cell no longer prints every side (the numbers are in the Fair, Novig and Edge columns)', !/li\.className='m3 '\+\(s2\.go/.test(ctl) && /mc\.title=det\.join/.test(ctl));
 check('the "also at" link is built with the stake at that price', idx.includes('bookUrl(src, a.q, altStakeAt(r, a.p, a.book)'));
