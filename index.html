@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.118</title>
+<title>0xBeta Screener v5.119</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -378,6 +378,7 @@ table.days tfoot td{border-top:2px solid var(--rule); font-weight:600}
 .cal-c.w{background:var(--live-bg); border-color:transparent} .cal-c.w .t,.cal-c.w .v{color:var(--live)}
 .cal-c.l{background:var(--out-bg); border-color:transparent} .cal-c.l .t,.cal-c.l .v{color:var(--out)}
 .cal-c.today{outline:2px solid var(--accent)} .cal-c.fut{opacity:.55}
+.cal-c.adj{background:transparent; border:1px dashed var(--rule); color:var(--dim)} .cal-c.adj .d{color:var(--dim); font-weight:600} .cal-c.adj.has{opacity:.8}   /* v5.119: the neighbouring month's days */
 .cal-foot{display:flex; gap:18px; flex-wrap:wrap; margin-top:12px; font-size:13px; color:var(--soft)} .cal-foot b{color:var(--ink)}
 .cal-svg{display:block; width:100%; height:auto}
 @media (max-width:640px){ .cal-c{min-height:56px; padding:4px 5px} .cal-c .v{font-size:12px} .cal-c .n{display:none} .cal-seg{margin-left:0} }
@@ -2321,7 +2322,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.118</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.119</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3310,7 +3311,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.118';
+const SCREENER_VERSION='v5.119';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -10964,10 +10965,12 @@ function wkIdle(){ return !(window._bUserT>Date.now()-3*60e3); }   // no scroll,
 function wkCookieHostOk(){ return /(^|\.)0xbeta\.dev$/.test(location.hostname); }
 function wkCookieOn(){ try{ return wkCookieHostOk() && localStorage.getItem('mbev.wkCookie')==='1'; }catch(e){ return false; } }
 function wkCookieSet(on){ try{ if(on) localStorage.setItem('mbev.wkCookie','1'); else localStorage.removeItem('mbev.wkCookie'); }catch(e){} }
+/* v5.119 (owner 2026-12-02: "Change to 15.4K etc."): big counts short */
+function wkShort(n){ n=+n||0; return n>=1e6?(Math.round(n/1e5)/10)+'M':n>=1000?(Math.round(n/100)/10)+'K':String(n); }
 function wkChipHtml(){ const w=wkState(), top=Object.entries(w.p).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+' '+v).join(' · ');
   const lvl=w.n>=50000?' out':w.n>=30000?' low':'', paused=w.pause>Date.now();
-  const tip='Calls this page made to your Worker today, by path: '+(top||'none yet')+'. Cloudflare counts about twice this (each call with the passphrase header has a preflight)'+(wkCookieOn()?' — cookie mode is on, so no preflight':'')+'. The free plan allows 100,000 a day.'+(paused?' Background checks are paused until '+new Date(w.pause).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+': '+w.why:'');
-  return '<span class="src-chip wk'+lvl+(paused?' paused':'')+'" data-src="worker" title="'+esc(tip)+'">⚡ Worker <small>'+w.n.toLocaleString()+' call'+(w.n===1?'':'s')+' today'+(paused?' · paused '+new Date(w.pause).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'')+'</small></span>'; }
+  const tip='Calls this page made to your Worker today, by path: '+(top||'none yet')+'. Cloudflare counts about twice this (each call with the passphrase header has a preflight)'+(wkCookieOn()?' — cookie mode is on, so no preflight':'')+'. The free plan allows 100,000 a day.'+(window._wkErr?' Last server error: '+window._wkErr.s+' on '+window._wkErr.path+' at '+new Date(window._wkErr.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+': '+window._wkErr.t+'.':'')+(paused?' Background checks are paused until '+new Date(w.pause).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+': '+w.why:'');
+  return '<span class="src-chip wk'+lvl+(paused?' paused':'')+'" data-src="worker" title="'+esc(tip)+'">⚡ Worker <small>'+wkShort(w.n)+' call'+(w.n===1?'':'s')+' today'+(paused?' · paused '+new Date(w.pause).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'')+'</small></span>'; }
 function wkChipPaint(){ const el=document.querySelector('#srcBar .src-chip.wk'); if(!el) return; const d=document.createElement('div'); d.innerHTML=wkChipHtml(); el.replaceWith(d.firstChild); }
 setInterval(()=>{ try{ wkChipPaint(); }catch(e){} }, 60000);
 (function(){ const F=window.fetch.bind(window);
@@ -10986,7 +10989,10 @@ setInterval(()=>{ try{ wkChipPaint(); }catch(e){} }, 60000);
     else if(res.status===429){ let t429=''; try{ t429=await res.clone().text(); }catch(e){}   /* v5.79: a 429 that is BettingPros' own daily calls used up is that one source's budget, not the Worker's limit: it must not pause the checks of your books */
       if(/BettingPros|limit is used up/i.test(t429)){ try{ window._wkBpOut=Date.now(); }catch(e){} }
       else wkPause(10*60e3, 'the Worker answered 429 (too many requests)'); }
-    else if(res.status>=500){ let t=''; try{ t=await res.clone().text(); }catch(e){} if(/1027|exceeded|daily request|limit/i.test(t)) wkPause(10*60e3, 'the Worker said its daily limit is reached ('+res.status+')'); }
+    else if(res.status>=500){ let t=''; try{ t=await res.clone().text(); }catch(e){}
+      try{ window._wkErr={path:path, s:res.status, t:String(t).replace(/\s+/g,' ').slice(0,160), at:Date.now()}; }catch(e){}   /* v5.119 (owner 2026-12-02: "why Paused?"): the last server error is kept with its path and words, so the banner and the chip say WHICH request failed instead of guessing */
+      /* v5.119: only Cloudflare's own limit words pause the books' checks: any 5xx that merely mentioned "limit" (a vendor's, BettingPros', PropLine's) paused them for 10 minutes by mistake */
+      if(/\b1027\b|exceeded (its|the) daily|daily requests? limit|worker exceeded resource|too many subrequests/i.test(t)) wkPause(10*60e3, 'Cloudflare said the Worker is over its limit ('+res.status+' on '+path+')'); }
     return res; };
   window.fetch=async function(u, init){
     try{ const s=String(u&&u.url||u);
@@ -12332,9 +12338,9 @@ function easyBuildDevUi(){ if(!DEV_APP) return;
     document.getElementById('easyBack').addEventListener('click',()=>easySetLevel('god')); }
   const st=document.getElementById('v-settings'); if(st && !document.getElementById('easySwitchBox')){ const d=document.createElement('div'); d.className='panel god-only easy-sw'; d.id='easySwitchBox'; d.setAttribute('data-lv','god');
     d.innerHTML='<h2>View as</h2><p class="es-line">Changes only what you see. Prices, stakes and results do not change.</p>'+
-      '<div class="es-seg" role="radiogroup" aria-label="View as"><button type="button" role="radio" class="g" data-level="god" aria-checked="true">⚡ God</button><button type="button" role="radio" class="e" data-level="easy" aria-checked="false">🟢 Easy</button><button type="button" role="radio" class="p" id="easyLvPlus" aria-checked="false" disabled>⭐ Plus (later)</button></div>'+
+      '<div class="es-seg" role="radiogroup" aria-label="View as"><button type="button" role="radio" class="g" data-level="god" aria-checked="true">⚡ God-Mode</button><button type="button" role="radio" class="e" data-level="easy" aria-checked="false">🟢 Easy</button><button type="button" role="radio" class="p" id="easyLvPlus" aria-checked="false" disabled>⭐ Plus (later)</button></div>'+
       '<div class="es-row"><span class="es-tx"><b>Show who sees what</b><small>Labels on tabs, tools and sections. Information only.</small></span><button type="button" role="switch" class="es-sw" id="easyLabelsBtn" aria-checked="false" aria-label="Show who sees what"><span class="es-knob"></span></button></div>'+
-      '<p class="es-legend">⚡ God only · ⭐ Plus (later) · 🟢 Customers see this</p>'+
+      '<p class="es-legend">⚡ God-Mode only · ⭐ Plus (later) · 🟢 Customers see this</p>'+
       '<details class="easy-who" id="easyWho"><summary>Who sees what</summary><div id="easyWhoBody"></div></details>';
     st.insertBefore(d,st.firstChild);
     d.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>easySetLevel(b.dataset.level)));
@@ -14138,10 +14144,10 @@ function renderCal(){
   }
   const dows=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   let h='<div class="cal-g">'+dows.map(d=>'<div class="cal-dow">'+d+'</div>').join('');
-  for(let i=0;i<first.getUTCDay();i++) h+='<div class="cal-c blank"></div>';
-  for(let d=1; d<=nd; d++){
-    const k=calMonth+'-'+String(d).padStart(2,'0'), x=days[k];
-    let cls='cal-c', t='', v='--', n='';
+  /* v5.119 (owner 2026-12-02: "put the missing days ... different color to separate"): the empty cells before the 1st and after the last day show the neighbouring month's days in a different, dimmer colour (with their bets if they have any), so a week is never half blank */
+  const cellOf=(k,d,adj)=>{
+    const x=days[k];
+    let cls='cal-c'+(adj?' adj':''), t='', v='--', n='';
     if(x){ cls+=' has';
       const ip=x.playingAmt||0;   // v4.07 (Alonzo: "say IN PLAY, in grey, unless I already lost it"): only settled bets are won or lost
       const cu=a=>(a>0.005?'+':a<-0.005?'−':'')+'<span class="cal-cur">$</span>'+Math.abs(a).toFixed(2);   // v4.08: the $ is dropped on a phone so +20.88 fits the day
@@ -14151,8 +14157,10 @@ function renderCal(){
       if(x.toPlayAmt && x.settled) v+='<div class="cal-tp cal-tp-s" title="games not started: not counted yet"><span class="cal-tp-w">⏳ </span>$'+x.toPlayAmt.toFixed(2)+'<span class="cal-tp-w"> to play</span></div>';
       n=x.n+' bet'+(x.n===1?'':'s')+(x.open&&x.settled?' · '+x.open+' open':x.open&&!x.settled?(x.playing?' in play':' to play'):''); }
     if(k===today) cls+=' today'; if(k>today) cls+=' fut';
-    h+='<div class="'+cls+'" data-day="'+k+'" title="'+(x?esc(x.n+' bets · $'+x.staked.toFixed(2)+' staked'+(x.settled?' · '+x.w+'–'+x.l:'')):'')+'"><span class="d">'+d+'</span><span class="t">'+t+'</span><div class="v">'+v+'</div><div class="n">'+n+'</div></div>';
-  }
+    return '<div class="'+cls+'" data-day="'+k+'" title="'+(x?esc(x.n+' bets · $'+x.staked.toFixed(2)+' staked'+(x.settled?' · '+x.w+'–'+x.l:'')):'')+'"><span class="d">'+d+'</span><span class="t">'+t+'</span><div class="v">'+v+'</div><div class="n">'+n+'</div></div>'; };  const y0=first.getUTCFullYear(), m0=first.getUTCMonth(), ymd=dt=>dt.toISOString().slice(0,10), lead=first.getUTCDay();
+  for(let i=lead;i>=1;i--){ const dt=new Date(Date.UTC(y0,m0,1-i)); h+=cellOf(ymd(dt), dt.getUTCDate(), true); }
+  for(let d=1; d<=nd; d++) h+=cellOf(calMonth+'-'+String(d).padStart(2,'0'), d, false);
+  const tail=(7-((lead+nd)%7))%7; for(let i=1;i<=tail;i++){ const dt=new Date(Date.UTC(y0,m0+1,i)); h+=cellOf(ymd(dt), dt.getUTCDate(), true); }
   body.innerHTML=h+'</div>';
 }
 var logDayFilter=null, logBandFilter=null;   // v4.66: a cover band (0 = no cover saved, 1 Unlikely … 9 High Cover)

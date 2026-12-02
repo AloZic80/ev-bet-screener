@@ -96,7 +96,7 @@ const SNAP=()=>{ const vis=e=>{ const r=e.getBoundingClientRect(); return r.widt
         radios:[...bx.querySelectorAll('[role=radio]')].map(x=>x.textContent.trim()+(x.disabled?' (disabled)':'')+'='+x.getAttribute('aria-checked')), sw:bx&&bx.querySelector('[role=switch]').getAttribute('aria-label'), legend:bx&&bx.querySelector('.es-legend').textContent.trim(), who:!!bx&&!!bx.querySelector('details#easyWho'),
         whoClosed:!bx.querySelector('details#easyWho').open, panelsClosed:[...document.querySelectorAll('#v-settings details.panel.fold')].every(d=>!d.open)}; });
     check('Switch '+W+' px: View as is the first Settings section (god-only), with the heading, the 3-way control (Plus disabled), the line, the toggle, the legend and the Who sees what panel',
-      box.exists && box.first && box.god && box.shown && box.h==='View as' && box.line==='Changes only what you see. Prices, stakes and results do not change.' && box.radios.join('|')==='⚡ God=true|🟢 Easy=false|⭐ Plus (later) (disabled)=false' && box.sw==='Show who sees what' && box.legend==='⚡ God only · ⭐ Plus (later) · 🟢 Customers see this' && box.who && box.whoClosed && box.panelsClosed, box);
+      box.exists && box.first && box.god && box.shown && box.h==='View as' && box.line==='Changes only what you see. Prices, stakes and results do not change.' && box.radios.join('|')==='⚡ God-Mode=true|🟢 Easy=false|⭐ Plus (later) (disabled)=false' && box.sw==='Show who sees what' && box.legend==='⚡ God-Mode only · ⭐ Plus (later) · 🟢 Customers see this' && box.who && box.whoClosed && box.panelsClosed, box);
     await p.click('#easySwitchBox [data-level="easy"]'); await p.waitForTimeout(250); let s=await p.evaluate(SNAP);
     check('Switch '+W+' px: tapping 🟢 Easy switches to Easy: four tabs, Today open, banner, key saved', s.level==='easy' && s.tabs.join('|')==='Today|My bets|Learn|Settings' && s.on.join()==='v-etoday' && s.key==='easy' && s.banner && s.banner.shown, s);
     await p.reload(); await p.waitForTimeout(1500); s=await p.evaluate(SNAP);
@@ -105,7 +105,7 @@ const SNAP=()=>{ const vis=e=>{ const r=e.getBoundingClientRect(); return r.widt
     check('Switch '+W+' px: Back to God mode restores God with the Board', s.level==='god' && s.on.join()==='v-board' && s.tabs.join('|')==='Board|Auto|Live Games|Parlay|Bet log|Settings' && s.key==='god', s);
     await p.click('.tabs .tab[data-view="v-settings"]'); await p.waitForTimeout(150);
     await p.click('#easySwitchBox [data-level="god"]'); await p.waitForTimeout(150); s=await p.evaluate(SNAP);
-    check('Switch '+W+' px: tapping ⚡ God while already in God stays on Settings', s.level==='god' && s.on.join()==='v-settings', s);
+    check('Switch '+W+' px: tapping ⚡ God-Mode while already in God stays on Settings', s.level==='god' && s.on.join()==='v-settings', s);
     const plus=await p.evaluate(()=>{ const b2=document.getElementById('easyLvPlus'); b2.click(); return {lvl:document.documentElement.getAttribute('data-viewas'), dis:b2.disabled}; });
     check('Switch '+W+' px: Plus is disabled and does nothing', plus.dis && plus.lvl==='god', plus);
     check('Switch '+W+' px: no page errors', !X.errs.length, X.errs);
