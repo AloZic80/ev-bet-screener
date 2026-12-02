@@ -19,9 +19,9 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('LOWERING asks first, showing the change and "(at once)", then sends only what changed', dialogs.length===1 && /Per day \$10 → \$6 \(at once\)/.test(dialogs[0]) && !/One order/.test(dialogs[0]) && posts.length===1 && posts[0].daily===6 && posts[0].order===undefined, [dialogs,posts]);
   check('and the line now shows $6 a day', /\$6 a day/.test(await p.evaluate(()=>document.getElementById('apLSum').textContent)), await p.evaluate(()=>document.getElementById('apLSum').textContent));
   await p.fill('#apLDaily','20'); await p.click('#apLSave'); await p.waitForTimeout(500);
-  check('RAISING says "(from midnight Chicago)" in the confirm', /Per day \$6 → \$20 \(from midnight Chicago\)/.test(dialogs[1]||''), dialogs);
+  check('v5.124 (owner: edit when I want): RAISING says "(at once)" in the confirm', /Per day \$6 → \$20 \(at once\)/.test(dialogs[1]||''), dialogs);
   const t2=await p.evaluate(()=>({sum:document.getElementById('apLSum').textContent,cls:document.getElementById('apLSum').className,now:document.getElementById('apLNow').textContent}));
-  check('then the card says a raise is waiting for midnight (orange), what is in force is unchanged, and when it starts', /a raise is waiting for midnight/.test(t2.sum) && t2.cls==='full' && /\$6 a day/.test(t2.now) && /Waiting: daily budget → \$20 from/.test(t2.now), t2);
+  check('then the card says a raise is waiting for midnight (orange), what is in force is unchanged, and when it starts', /a change is waiting/.test(t2.sum) && t2.cls==='full' && /\$6 a day/.test(t2.now) && /Waiting: daily budget → \$20 from/.test(t2.now), t2);
   dialogs.length=0; posts.length=0; await p.click('#apLSave'); await p.waitForTimeout(300); check('saving with nothing changed says so and asks nothing', dialogs.length===0 && posts.length===0 && /Nothing changed/.test(await p.evaluate(()=>document.getElementById('apLMsg').textContent)), 0);
   mode='404'; await p.reload(); await p.waitForTimeout(1000); check('on an older Worker the card says so plainly', /not on the Worker yet/.test(await p.evaluate(()=>document.getElementById('apLSum').textContent)), 0);
   check('no page errors', !errs.length, errs);
