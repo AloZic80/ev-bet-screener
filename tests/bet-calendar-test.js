@@ -25,6 +25,7 @@ async function run(width){
   const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html}); if(/api\.0xbeta\.dev/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
   await p.goto('http://app.test/'); await p.waitForTimeout(1000);
+  await p.evaluate(()=>{ document.querySelectorAll('.lc-dd').forEach(d=>d.open=true); });   /* v5.121: Cover range breakdown and Track by are closed dropdowns; this test reads inside them */
   await p.click('.tab[data-view="v-log"]'); await p.waitForTimeout(500);
   return {b,p,errs};
 }

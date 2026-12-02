@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.119</title>
+<title>0xBeta Screener v5.121</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2314,6 +2314,9 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 :root[data-theme="dark"] .sc-money .sc-vd.bad{color:#FF8A80}
 /* the box keeps its natural width: a wider one pushed the card past the screen at 390 px and covered the price line at 1000 px; the verdict wraps inside it */
 .sc-money .sc-vd{max-width:170px; margin-left:auto}
+/* v5.121 (owner 2026-12-02: today's numbers first, the Cover range breakdown and Track by in dropdowns) */ .lc-dd{border:1px solid var(--rule); border-radius:10px; padding:8px 12px; margin:10px 0; background:var(--panel-2,transparent)} .lc-dd>summary{cursor:pointer; list-style:none} .lc-dd>summary::-webkit-details-marker{display:none} .lc-dd>summary::before{content:'▸ '; color:var(--dim)} .lc-dd[open]>summary::before{content:'▾ '}
+/* v5.121: the money strip */ .lc-ms{margin:6px 0 10px} .lc-ms>summary{display:flex; align-items:center; overflow-x:auto; white-space:nowrap; padding:2px 0} .lc-ms .car::before{content:'▸'; color:var(--dim); margin-right:10px} .lc-ms[open] .car::before{content:'▾'} .lc-ms>summary::before,.lc-ms[open]>summary::before{content:none} .lc-ms .i{padding:0 14px; border-left:1px solid var(--rule)} .lc-ms .car+.i{border-left:0; padding-left:0} .lc-ms .i small{color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-right:6px} .lc-ms .i b{font-size:16px} .lc-ms .ms-poss{color:var(--dim); font-size:12.5px} .lc-ms-b{border-top:1px solid var(--rule); margin-top:8px; padding-top:6px} .ms-r{display:grid; grid-template-columns:110px repeat(4,1fr) 1.8fr; gap:10px; padding:6px 0; align-items:baseline} .ms-r+.ms-r{border-top:1px solid var(--rule-2,var(--rule))} .ms-h{font-size:12px; text-transform:uppercase; color:var(--dim)} @media (max-width:800px){ .ms-r{grid-template-columns:90px 1fr 1fr 1fr} .ms-r .ms-poss{grid-column:1/-1} .ms-h .ms-poss{display:none} }
+/* v5.121 (owner 2026-12-02: "WHO HAS TIME TO SCROLL SIDEWAYS?"): the Bet log table fits the screen: its chips (entry price, live offer, matches Novig) wrap instead of staying on one line, and long words break, so no row makes the log wider than the page */ #v-log .scroll>table{width:100%} #logBody .cv-chip,#logBody .tag,#logBody .chip,#logBody .sc-tags>*{white-space:normal} #logBody td{overflow-wrap:anywhere} #logBody td button,#logBody td .btn{overflow-wrap:normal}
 </style>
 </head>
 <body>
@@ -2322,7 +2325,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.119</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.121</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3052,26 +3055,31 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 <!-- ======================= LOG ======================= -->
 <div class="view" id="v-log">
-<div class="storage-warn" id="storageWarn" role="status" hidden></div><div class="meta cloud-line" id="cloudLine" role="status"></div><!-- v5.25 (ENG-2): a calm note over 80% -->
+<div class="storage-warn" id="storageWarn" role="status" hidden></div><div class="meta cloud-line" id="cloudLine" role="status"></div>
+<details class="lc-dd lc-ms" id="moneyStrip" hidden><summary id="msSum"></summary><div id="msBody" class="lc-ms-b"></div></details>   <!-- v5.121 (owner 2026-12-02: one still line: bets, Lost (every dollar bet), Won back, Net, a quiet possible; click for today, the month and all time) --><!-- v5.25 (ENG-2): a calm note over 80% -->
 <div class="panel look-out" id="lookOut" hidden></div>   <!-- v3.57: bets not graded yet, automatically or by you -->
 <div class="panel" id="logFix" hidden></div>   <!-- v5.77: bets that do not match the book bet they are tied to -->
 <div class="panel" id="logLost" hidden></div>   <!-- v5.76: bets that were in your log and are gone -->
 <div class="panel log-orders" id="logOrders" hidden></div>   <!-- v4.17: orders waiting at your books (not bets until they fill) -->
 <div class="panel" id="lcPanel">   <!-- v4.36: Augi's Bet log, step 3: his bet calendar, the day, cover bands, track by, import, on our log and math -->
   <h2>Bet calendar <span class="sub">by game day · tap a day</span></h2>
-  <div class="lc-nav"><button type="button" class="ghost sm" id="lcPrev" aria-label="Previous month">‹</button><b id="lcTitle"></b><button type="button" class="ghost sm" id="lcNext" aria-label="Next month">›</button><button type="button" class="ghost sm" id="lcToday">Today</button></div>
-  <div id="lcCal" aria-label="Your bets and settled profit by game day"></div>
-  <div id="lcTotals" class="lc-totals"></div>   <!-- v4.88 (Alonzo: "no total bets so far, staked, profit"): this month and all time -->
   <h3 id="lcDayTitle" style="margin:12px 0 2px"></h3>
   <div id="lcSum" class="lc-sum"></div>
   <div id="lcMaxBox"><div class="lc-max-l" id="lcMaxL"></div><progress class="lc-max" id="lcMax" value="0" max="1"></progress></div>
+  <div id="lcTotals" class="lc-totals"></div>   <!-- v4.88 (Alonzo: "no total bets so far, staked, profit"): this month and all time -->
+  <div class="lc-nav"><button type="button" class="ghost sm" id="lcPrev" aria-label="Previous month">‹</button><b id="lcTitle"></b><button type="button" class="ghost sm" id="lcNext" aria-label="Next month">›</button><button type="button" class="ghost sm" id="lcToday">Today</button></div>
+  <div id="lcCal" aria-label="Your bets and settled profit by game day"></div>
   <div class="row" style="margin-top:8px"><button type="button" class="ghost sm" id="lcShow">Show this day in Bets you took ›</button></div>
-  <h3 style="margin:14px 0 2px">Cover range breakdown <span class="meta" id="lcBandSub"></span></h3>
+  <details class="lc-dd" id="lcDayBox" open><summary><b>Bets that day</b> <span class="meta" id="lcDayN"></span></summary><div id="lcDayList"></div></details>   <!-- v5.121 (owner: click a day and see ALL the bets for that day, with the bet and the possible win) -->
+  <details class="lc-dd" id="lcCovBox"><summary><b>Cover range breakdown</b> <span class="meta" id="lcBandSub"></span></summary>
   <div id="lcBands"></div>
   <details class="help" data-help="lc-bands"><summary>What counts here</summary><p class="hint" style="margin:8px 0 0">Every single of that game day, plus each leg of a parlay built on the Parlays tab (they keep their chance). Each row is 2.5 points of the chance saved when you logged it (La Contadora’s, else a cover you typed, else the model’s): &lt;45%, 45–&lt;47.5%, 47.5–&lt;50% … 77.5–&lt;80%, 80%+, with the name of Augi's 5-point band it sits in, in grey. Bets typed in with no cover, and parlays typed in by hand, are Unknown.<!-- v5.16 (owner: "2.5% like we said") --> A band is a label, not a rule: the bet was already OK by La Contadora, or your own call.</p></details>
-  <h3 style="margin:14px 0 4px">Track by <select id="lcPeriod" class="bar-sel" aria-label="Track by"><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></h3>
+  </details>   <!-- v5.121 (owner: Cover range breakdown a dropdown) -->
+  <details class="lc-dd" id="lcTrkBox"><summary><b>Track by</b> <span class="meta">daily, weekly or monthly</span></summary>
+  <div class="row" style="margin:8px 0"><label for="lcPeriod" class="meta">Track by</label> <select id="lcPeriod" class="bar-sel" aria-label="Track by"><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></div>
   <div class="scroll"><table class="days"><thead><tr><th>Game days</th><th class="num">Bets</th><th class="num">Pending</th><th class="num">W–L–P</th><th class="num">Staked</th><th class="num">Profit</th><th class="num">ROI</th></tr></thead><tbody id="lcPerf"></tbody></table></div>
   <details class="help" data-help="lc-track"><summary>How these are counted</summary><p class="hint" style="margin:8px 0 0">By the day the game is played (Central time), weeks from Monday. Profit and ROI count settled bets only (wins with fees, losses, pushes, sales, money lost cancelling); bets still to play or in play are Pending, not lost. Free bets are not money staked and count their winnings only.</p></details>
+  </details>   <!-- v5.121 (owner: Track by the same) -->
   <details class="help lc-impbox" data-help="lc-import"><summary>Import bets from a file</summary>
     <p class="hint" style="margin:8px 0 0">An Odds Board bet-import file (JSON, the kind Augi's assistant makes from screenshots of your slips). Check each ticket's game day, book, cost and total return before saving. A ticket already in your log is left unticked. New ones start with no result and are graded like any bet you type in (ESPN, or Look out). A version 2 file can also hold moneylines, spreads and totals, tickets already settled (result and profit as the book shows them), free and bonus bets, and fixes to bets already in your log (each fix lists what it changes, and the bet keeps the old values in its edit history).</p>
     <p class="hint ai-only" style="margin:6px 0 0">Or screenshots (v5.28): a book’s bet list, My Activity › Trades or a single slip. The AI helper reads every bet it can see; you check each one (⚠ marks what it could not read) and nothing is saved until you press Save. A bet already in your log is left out. The picture goes only to your Worker’s AI helper and is kept nowhere.</p>
@@ -3311,7 +3319,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.119';
+const SCREENER_VERSION='v5.121';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -5420,6 +5428,15 @@ function lcBands(day){ const C=Array(10).fill(0), S=Array(17).fill(0); let n=0; 
       else { const k=+(b.parlay&&b.parlay.picks)||0; C[0]+=k; S[0]+=k; n+=k; } return; }
     C[logBandOf(b)||0]++; S[logRowOf(b)||0]++; /* v5.16 */ n++; });
   return {C,S,n}; }
+function lcMoney(list,removed){ const g=lcStats(list); let rem=0; (removed||[]).forEach(b=>{ rem+=(+b.lost||0); });   /* v5.121: Lost = every dollar bet, open bets and cancelled losses included; Won back = what settled bets paid out (stake and win, a sale price, a push refund); Net = Won back - Lost. Possible = open bets only, never counted. */
+  const lost=+(g.staked+rem).toFixed(2), back=+(g.stSet+g.profit).toFixed(2); let possBack=0, possN=0;
+  list.forEach(b=>{ if(betProfit(b)!=null) return; const st=b.free?0:(+b.stake||0); let w=null; try{ w=betProfit(Object.assign({},b,{result:'win'})); }catch(e){} if(w!=null){ possBack+=st+w; possN++; } });
+  return {n:g.n, w:g.w, l:g.l, p:g.p, open:g.pend, lost:lost, back:back, net:+(back-lost).toFixed(2), openStake:+(g.staked-g.stSet).toFixed(2), possBack:+possBack.toFixed(2), possN:possN}; }
+function lcDayRows(day){ const L=logged.filter(b=>gameDayOf(b)===day);   /* v5.121 (owner 2026-12-02: "click [the day] and see ALL the BETS for that day, with the bet and probable wins"): one line per bet, newest first, with its result or, while open, what it would win. */
+  const at=b=>Date.parse((b.snap&&b.snap.at)||'')||0; L.sort((a,b)=>at(b)-at(a));
+  const row=b=>{ const st=b.free?0:(+b.stake||0), pr=betProfit(b); let res, cls=''; if(b.sold){ res='sold '+lcUsd(pr==null?0:pr); } else if(b.result==='win'){ res='WON '+lcUsd(pr==null?0:pr); cls='pl-up'+dClsR(pr==null?0:pr,0.01); } else if(b.result==='loss'){ res='LOST '+lcUsd(pr==null?-st:pr); cls='pl-down'+dClsR(pr==null?-st:pr,0.01); } else if(b.result==='push'){ res='push'; } else { let w=null; try{ w=betProfit(Object.assign({},b,{result:'win'})); }catch(e){} res='open'+(w!=null?' · would win +$'+w.toFixed(2):''); cls='lc-grey'; }
+    return '<tr><td>'+esc(String(b.name||'')+(b.market?' '+String(b.market):'')+(b.kind==='parlay'?' (parlay)':''))+(b.game?'<div class="dim">'+esc(String(b.game))+'</div>':'')+'</td><td>'+esc(String(b.book||''))+'</td><td class="num">$'+st.toFixed(2)+'</td><td class="'+cls+'">'+esc(res)+'</td></tr>'; };
+  return {n:L.length, html:L.length?'<div class="scroll"><table class="days"><thead><tr><th>Bet</th><th>Book</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody>'+L.map(row).join('')+'</tbody></table></div>':'<div class="hint">No bets on this day.</div>'}; }
 function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return;
   const days=calDays('All'), today=ctDay(Date.now()), [Y,M]=lcMonth.split('-').map(Number), first=new Date(Date.UTC(Y,M-1,1)), nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
   document.getElementById('lcTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -5440,6 +5457,13 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
       return '<div class="lc-tot"><b class="lc-tot-h">'+lab+'</b><span>'+g.n+' bet'+(g.n===1?'':'s')+'</span><span>'+g.w+'–'+g.l+'–'+g.p+'</span><span>staked $'+g.staked.toFixed(2)+'</span><span>settled <b class="'+(g.profit>0.005?'pl-up':g.profit<-0.005?'pl-down':'')+dClsR(g.profit,0.01)+'">'+lcUsd(g.profit)+'</b></span><span>ROI '+(roi==null?'—':(roi>=0?'+':'−')+Math.abs(roi*100).toFixed(1)+'%')+'</span><span>'+g.pend+' open</span></div>'; }; /* v5.04: ▲/▼ on the month and all-time settled */
     const mName=first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'});
     tot.innerHTML=row(mName+(lcMonth===today.slice(0,7)?' so far':''), logged.filter(b=>String(gameDayOf(b)||'').slice(0,7)===lcMonth), removedBets.filter(b=>b.lost>0 && String(gameDayOf(b)||'').slice(0,7)===lcMonth))+row('All time', logged.filter(b=>gameDayOf(b)), removedBets.filter(b=>b.lost>0 && gameDayOf(b))); } }catch(e){ console.error(e); }
+  try{ const ms=document.getElementById('moneyStrip'); if(ms){ const td=today, mo=td.slice(0,7), inDay=b=>String(gameDayOf(b)||'')===td, inMo=b=>String(gameDayOf(b)||'').slice(0,7)===mo, rm=(f)=>removedBets.filter(b=>b.lost>0 && f(b));
+      const T=lcMoney(logged.filter(inDay), rm(inDay)), M=lcMoney(logged.filter(inMo), rm(inMo)), A=lcMoney(logged.filter(b=>gameDayOf(b)), rm(b=>gameDayOf(b)));
+      const lostT=v=>'<span class="'+(v>0.004?'pl-down':'')+dClsR(-v,0.01)+'">'+(v>0.004?'−':'')+'$'+v.toFixed(2)+'</span>', backT=v=>'<span class="'+(v>0.004?'pl-up':'')+dClsR(v,0.01)+'">'+(v>0.004?'+':'')+'$'+v.toFixed(2)+'</span>', netT=v=>'<span class="'+(v>0.005?'pl-up':v<-0.005?'pl-down':'')+dClsR(v,0.01)+'">'+lcUsd(v)+'</span>', poss=x=>x.open?(x.open+' open'+(x.possN?' · $'+x.openStake.toFixed(2)+' in play · up to about $'+x.possBack.toFixed(2)+' back':'')):'none open';
+      ms.hidden=!(T.n||M.n||A.n);
+      document.getElementById('msSum').innerHTML='<span class="car"></span><span class="i"><small>Today</small><b>'+T.n+' bet'+(T.n===1?'':'s')+'</b></span><span class="i"><small>Lost</small><b>'+lostT(T.lost)+'</b></span><span class="i"><small>Won back</small><b>'+backT(T.back)+'</b></span><span class="i"><small>Net</small><b>'+netT(T.net)+'</b></span><span class="i ms-poss">possible: '+(T.open?T.open+' open':'none open')+'</span>';
+      const row=(lab,x)=>'<div class="ms-r"><b>'+lab+'</b><span>'+x.n+' · '+x.w+'–'+x.l+'–'+x.p+'</span><span>'+lostT(x.lost)+'</span><span>'+backT(x.back)+'</span><b>'+netT(x.net)+'</b><span class="ms-poss">'+poss(x)+'</span></div>';
+      document.getElementById('msBody').innerHTML='<div class="ms-r ms-h"><span></span><span>Bets</span><span>Lost</span><span>Won back</span><span>Net</span><span class="ms-poss">Possible (not counted)</span></div>'+row('Today',T)+row(first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'}).replace(/^/,'')+(lcMonth===mo?'':' (this month)'),M)+row('All time',A)+'<div class="ms-poss" style="margin-top:6px">Lost is every dollar you bet, open bets included. Won back is what has been paid out so far. Net is won back minus lost.</div>'; } }catch(e){ console.error(e); }
   const x=days[lcDay], ds=(dayStats()[lcDay])||null, cfg=cfgRead();
   document.getElementById('lcDayTitle').textContent=new Date(lcDay+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})+(lcDay===today?' · today':'');
   const tile=(l,v,c)=>'<div>'+l+'<strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong></div>';
@@ -5450,6 +5474,7 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
   const used=ds?(+ds.staked||0):0 /* v5.13 (Las Karens 11/15, item 4): exactly what the Hard stop counts (dayStats().staked of the game day): every bet of the day, parlay and pick’em entries and sold bets included, a free bet or free entry at $0. Before, parlays and sold bets were left out and a free bet counted ($45.00 shown with $65.01 staked) */ /* v5.00 (Karens: $12.50 here vs $10.50 in + Add a bet): parlays stay out of the daily max, as everywhere (poolOf, v2.73) */, mx=+cfg.dayMax||0, bar=document.getElementById('lcMax');
   document.getElementById('lcMaxL').innerHTML=mx>0?'<b>$'+used.toFixed(2)+'</b> of your $'+mx.toFixed(2)+' daily max'+(used>=mx-1e-9?' · <b>reached</b>':' · $'+(mx-used).toFixed(2)+' left'):'Daily max is off (Settings › Stakes)';
   bar.hidden=!(mx>0); bar.max=mx>0?mx:1; bar.value=Math.min(used,mx>0?mx:1);
+  try{ const R=lcDayRows(lcDay), lb=document.getElementById('lcDayList'); if(lb){ lb.innerHTML=R.html; const ln=document.getElementById('lcDayN'); if(ln) ln.textContent='('+R.n+')'; } }catch(e){ console.error(e); }   /* v5.121 */
   const B=lcBands(lcDay); document.getElementById('lcBandSub').textContent=B.n?'· '+B.n+' pick'+(B.n===1?'':'s')+(logged.some(b=>b.kind==='parlay' && gameDayOf(b)===lcDay)?' (each parlay leg counted as a pick; Reports counts tickets)':''):'';   /* v5.00 (Karens: calendar and Reports band counts differ) */
   document.getElementById('lcBands').innerHTML=B.n?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,0].map(k=>{ const c=B.S[k], pc=c/B.n*100, bd=cvRowBand(k); if(!c&&!k) return ''; const G=lcTabGroups().find(g=>g[2][0]===k), gh=G?(()=>{ const t=G[2].reduce((q,r)=>q+B.S[r],0); return '<div class="lc-grp"><b>'+G[1]+'</b> <span class="meta">'+esc(tabProName(G[0]))+' · '+t+' bet'+(t===1?'':'s')+' · '+(t/B.n*100).toFixed(1)+'%</span></div>'; })():'';   /* v5.102 (queue N22): each chance tab heads its own rows, with its percent, its professional name and a subtotal */   /* v5.16 (owner: "between <45%, 45-<47.5% ... to get more in detail"): the 16 fixed 2.5-point rows, every one listed as the 9 bands were, the band name in grey; then no cover */
     const tap=c?' title="Tap to see these '+c+' bet'+(c===1?'':'s')+' of '+esc(dayLabel(lcDay))+' in the Bet log" data-day="'+esc(lcDay)+'"':'';   /* v4.99 (Alonzo: "i want to click on the Unlikely and see which ones they are") */
