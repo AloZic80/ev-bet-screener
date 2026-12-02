@@ -259,6 +259,7 @@ const runs = [
   ['v5.116 (owner: how much I won on the bet): the dollars under WIN / LOSS on each settled bet in the Bet log, a label only', 'v5116-betlog-dollars-test.js', []],
   ['v5.117 (owner: the PropLine Links tick, and the props card text): the look asks links=1 only when ticked', 'v5117-links-test.js', []],
   ['v5.118 (owner: a one-press Now button, and why nothing went): the 🤖 Now button next to the Sentinels, and the 0 approved because line', 'v5118-now-test.js', []],
+  ['v5.119 (owner: why Paused, 15.4K, God-Mode): a vendor 502 that only says limit does not pause the checks, the last server error is kept with its path, short counts on the Worker chip, the God-Mode label', 'v5119-bits-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
