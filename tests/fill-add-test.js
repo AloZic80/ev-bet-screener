@@ -20,7 +20,7 @@ const FILL={book:'novig', id:'nv-saquon', ref:'74e79907e5ac', price:0.455, qty:1
   check('Add opens the + Add a bet tab with the fill filled in (player, cost)', s1.addTab && s1.panelShown && s1.player==='Saquon Barkley' && s1.cost==='5.00', s1);
   check('the fill stays in From your books until the bet is saved', s1.stillListed===1, s1.stillListed);
   // the game is not on ESPN's current slate: type it with its day, as the form asks
-  await p.fill('#abGameFree','PHI @ WSH'); await p.dispatchEvent('#abGameFree','input'); await p.fill('#abDate','2026-11-01'); await p.waitForTimeout(300);
+  await p.fill('#abGameFree','PHI @ WSH'); await p.dispatchEvent('#abGameFree','input'); await p.fill('#abDate',new Date(Date.now()-5*86400e3).toLocaleDateString('en-CA',{timeZone:'America/Chicago'})); await p.waitForTimeout(300);
   const n0=await p.evaluate(()=>logged.length);
   for(let i=0;i<3 && await p.evaluate(()=>logged.length)===n0;i++){ await p.click('#abHost .eb-save'); await p.waitForTimeout(500); }
   const s2=await p.evaluate(()=>{ const L=logged[logged.length-1]; return {n:logged.length, name:L&&L.name, book:L&&L.book, ref:L&&L.fillRef, listed:fillPending.length, seen:(fillSeen['novig:nv-saquon']||{}).s}; });
