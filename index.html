@@ -2315,6 +2315,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 /* the box keeps its natural width: a wider one pushed the card past the screen at 390 px and covered the price line at 1000 px; the verdict wraps inside it */
 .sc-money .sc-vd{max-width:170px; margin-left:auto}
 /* v5.121 (owner 2026-12-02: today's numbers first, the Cover range breakdown and Track by in dropdowns) */ .lc-dd{border:1px solid var(--rule); border-radius:10px; padding:8px 12px; margin:10px 0; background:var(--panel-2,transparent)} .lc-dd>summary{cursor:pointer; list-style:none} .lc-dd>summary::-webkit-details-marker{display:none} .lc-dd>summary::before{content:'▸ '; color:var(--dim)} .lc-dd[open]>summary::before{content:'▾ '}
+/* v5.121: the money strip */ .lc-ms{margin:6px 0 10px} .lc-ms>summary{display:flex; align-items:center; overflow-x:auto; white-space:nowrap; padding:2px 0} .lc-ms .car::before{content:'▸'; color:var(--dim); margin-right:10px} .lc-ms[open] .car::before{content:'▾'} .lc-ms>summary::before,.lc-ms[open]>summary::before{content:none} .lc-ms .i{padding:0 14px; border-left:1px solid var(--rule)} .lc-ms .car+.i{border-left:0; padding-left:0} .lc-ms .i small{color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.06em; margin-right:6px} .lc-ms .i b{font-size:16px} .lc-ms .ms-poss{color:var(--dim); font-size:12.5px} .lc-ms-b{border-top:1px solid var(--rule); margin-top:8px; padding-top:6px} .ms-r{display:grid; grid-template-columns:110px repeat(4,1fr) 1.8fr; gap:10px; padding:6px 0; align-items:baseline} .ms-r+.ms-r{border-top:1px solid var(--rule-2,var(--rule))} .ms-h{font-size:11px; text-transform:uppercase; color:var(--dim)} @media (max-width:800px){ .ms-r{grid-template-columns:90px 1fr 1fr 1fr} .ms-r .ms-poss{grid-column:1/-1} .ms-h .ms-poss{display:none} }
 </style>
 </head>
 <body>
@@ -3053,7 +3054,8 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 <!-- ======================= LOG ======================= -->
 <div class="view" id="v-log">
-<div class="storage-warn" id="storageWarn" role="status" hidden></div><div class="meta cloud-line" id="cloudLine" role="status"></div><!-- v5.25 (ENG-2): a calm note over 80% -->
+<div class="storage-warn" id="storageWarn" role="status" hidden></div><div class="meta cloud-line" id="cloudLine" role="status"></div>
+<details class="lc-dd lc-ms" id="moneyStrip" hidden><summary id="msSum"></summary><div id="msBody" class="lc-ms-b"></div></details>   <!-- v5.121 (owner 2026-12-02: one still line: bets, Lost (every dollar bet), Won back, Net, a quiet possible; click for today, the month and all time) --><!-- v5.25 (ENG-2): a calm note over 80% -->
 <div class="panel look-out" id="lookOut" hidden></div>   <!-- v3.57: bets not graded yet, automatically or by you -->
 <div class="panel" id="logFix" hidden></div>   <!-- v5.77: bets that do not match the book bet they are tied to -->
 <div class="panel" id="logLost" hidden></div>   <!-- v5.76: bets that were in your log and are gone -->
@@ -5424,6 +5426,10 @@ function lcBands(day){ const C=Array(10).fill(0), S=Array(17).fill(0); let n=0; 
       else { const k=+(b.parlay&&b.parlay.picks)||0; C[0]+=k; S[0]+=k; n+=k; } return; }
     C[logBandOf(b)||0]++; S[logRowOf(b)||0]++; /* v5.16 */ n++; });
   return {C,S,n}; }
+function lcMoney(list,removed){ const g=lcStats(list); let rem=0; (removed||[]).forEach(b=>{ rem+=(+b.lost||0); });   /* v5.121: Lost = every dollar bet, open bets and cancelled losses included; Won back = what settled bets paid out (stake and win, a sale price, a push refund); Net = Won back - Lost. Possible = open bets only, never counted. */
+  const lost=+(g.staked+rem).toFixed(2), back=+(g.stSet+g.profit).toFixed(2); let possBack=0, possN=0;
+  list.forEach(b=>{ if(betProfit(b)!=null) return; const st=b.free?0:(+b.stake||0); let w=null; try{ w=betProfit(Object.assign({},b,{result:'win'})); }catch(e){} if(w!=null){ possBack+=st+w; possN++; } });
+  return {n:g.n, w:g.w, l:g.l, p:g.p, open:g.pend, lost:lost, back:back, net:+(back-lost).toFixed(2), openStake:+(g.staked-g.stSet).toFixed(2), possBack:+possBack.toFixed(2), possN:possN}; }
 function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return;
   const days=calDays('All'), today=ctDay(Date.now()), [Y,M]=lcMonth.split('-').map(Number), first=new Date(Date.UTC(Y,M-1,1)), nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
   document.getElementById('lcTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -5444,6 +5450,13 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
       return '<div class="lc-tot"><b class="lc-tot-h">'+lab+'</b><span>'+g.n+' bet'+(g.n===1?'':'s')+'</span><span>'+g.w+'–'+g.l+'–'+g.p+'</span><span>staked $'+g.staked.toFixed(2)+'</span><span>settled <b class="'+(g.profit>0.005?'pl-up':g.profit<-0.005?'pl-down':'')+dClsR(g.profit,0.01)+'">'+lcUsd(g.profit)+'</b></span><span>ROI '+(roi==null?'—':(roi>=0?'+':'−')+Math.abs(roi*100).toFixed(1)+'%')+'</span><span>'+g.pend+' open</span></div>'; }; /* v5.04: ▲/▼ on the month and all-time settled */
     const mName=first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'});
     tot.innerHTML=row(mName+(lcMonth===today.slice(0,7)?' so far':''), logged.filter(b=>String(gameDayOf(b)||'').slice(0,7)===lcMonth), removedBets.filter(b=>b.lost>0 && String(gameDayOf(b)||'').slice(0,7)===lcMonth))+row('All time', logged.filter(b=>gameDayOf(b)), removedBets.filter(b=>b.lost>0 && gameDayOf(b))); } }catch(e){ console.error(e); }
+  try{ const ms=document.getElementById('moneyStrip'); if(ms){ const td=today, mo=td.slice(0,7), inDay=b=>String(gameDayOf(b)||'')===td, inMo=b=>String(gameDayOf(b)||'').slice(0,7)===mo, rm=(f)=>removedBets.filter(b=>b.lost>0 && f(b));
+      const T=lcMoney(logged.filter(inDay), rm(inDay)), M=lcMoney(logged.filter(inMo), rm(inMo)), A=lcMoney(logged.filter(b=>gameDayOf(b)), rm(b=>gameDayOf(b)));
+      const lostT=v=>'<span class="pl-down">'+(v>0.004?'−':'')+'$'+v.toFixed(2)+'</span>', backT=v=>'<span class="pl-up">+$'+v.toFixed(2)+'</span>', netT=v=>'<span class="'+(v>0.005?'pl-up':v<-0.005?'pl-down':'')+dClsR(v,0.01)+'">'+lcUsd(v)+'</span>', poss=x=>x.open?(x.open+' open'+(x.possN?' · $'+x.openStake.toFixed(2)+' in play · up to about $'+x.possBack.toFixed(2)+' back':'')):'none open';
+      ms.hidden=!(T.n||M.n||A.n);
+      document.getElementById('msSum').innerHTML='<span class="car"></span><span class="i"><small>Today</small><b>'+T.n+' bet'+(T.n===1?'':'s')+'</b></span><span class="i"><small>Lost</small><b>'+lostT(T.lost)+'</b></span><span class="i"><small>Won back</small><b>'+backT(T.back)+'</b></span><span class="i"><small>Net</small><b>'+netT(T.net)+'</b></span><span class="i ms-poss">possible: '+(T.open?T.open+' open':'none open')+'</span>';
+      const row=(lab,x)=>'<div class="ms-r"><b>'+lab+'</b><span>'+x.n+' · '+x.w+'–'+x.l+'–'+x.p+'</span><span>'+lostT(x.lost)+'</span><span>'+backT(x.back)+'</span><b>'+netT(x.net)+'</b><span class="ms-poss">'+poss(x)+'</span></div>';
+      document.getElementById('msBody').innerHTML='<div class="ms-r ms-h"><span></span><span>Bets</span><span>Lost</span><span>Won back</span><span>Net</span><span class="ms-poss">Possible (not counted)</span></div>'+row('Today',T)+row(first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'}).replace(/^/,'')+(lcMonth===mo?'':' (this month)'),M)+row('All time',A)+'<div class="ms-poss" style="margin-top:6px">Lost is every dollar you bet, open bets included. Won back is what has been paid out so far. Net is won back minus lost.</div>'; } }catch(e){ console.error(e); }
   const x=days[lcDay], ds=(dayStats()[lcDay])||null, cfg=cfgRead();
   document.getElementById('lcDayTitle').textContent=new Date(lcDay+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})+(lcDay===today?' · today':'');
   const tile=(l,v,c)=>'<div>'+l+'<strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong></div>';
