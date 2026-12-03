@@ -8,4 +8,5 @@ check('a saved choice for a book that is not in the list (old Hard Rock) is drop
 check('the Autopilot skips rows that came from the PropLine board, for Novig and for ProphetX', /LIVE_BOOK\(r\.book\)==='novig' && !\/\^plb-\/\.test\(String\(r\.apiKey/.test(s) && /\/prophetx\/i\.test\(String\(x\.book\|\|''\)\) && !\/\^plb-\/\.test\(String\(x\.apiKey/.test(s), 0);
 check('plbToRows gives its rows an apiKey that starts with plb-', /apiKey:'plb-'\+g\.id/.test(s), 0);
 check('a ProphetX card that cannot be prefilled says so in the logo tooltip, safely', /function pxNoPrefill\(r\)\{ try\{/.test(s) && /pxNoPrefill\(r\)\?'\. ProphetX cannot prefill this kind of bet/.test(s), 0);
+check('the Worker\'s own Autopilot is covered too: caPicksBody and caApQuotes skip plb- rows', /ap=autoOn\(\) && LIVE_BOOK\(r\.book\)==='novig' && !\/\^plb-\//.test(s) && /return scApproved\(r\) && LIVE_BOOK\(r\.book\)==='novig' && !\/\^plb-\//.test(s), 0);
 console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0);
