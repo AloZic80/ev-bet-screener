@@ -268,6 +268,7 @@ const runs = [
   ['v5.125: the Control page is grouped by system (Autopilot, Hands-free, Data and tools)', 'v5125-control-groups-test.js', []],
   ['v5.126: the Polymarket Bench, the sport drop-downs, the short Cancel buttons', 'v5126-control-bench-test.js', []],
   ['v5.127: a smallest bet (floor) next to the largest, for the Autopilot and the Hands-free', 'v5127-floor-test.js', []],
+  ['v5.128: PropLine books (no Hard Rock, Novig and ProphetX in), Autopilot skips PropLine rows, ProphetX no-prefill note', 'v5128-plb-books-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
