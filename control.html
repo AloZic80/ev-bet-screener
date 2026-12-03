@@ -143,7 +143,7 @@ table.tape td.c-m .m1{font-weight:700}
 </style>
 </head>
 <body><div class="wrap">
-<h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.128</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1>
+<h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.129</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1>
 <div class="prompt" aria-hidden="true"><b>0xbeta@control</b>:~$ autopilot --status</div>
 <div class="sub"><a id="toBoard" class="goback" href="index.html">← BOARD</a> · <span id="when">not loaded yet</span></div>   <!-- v5.97 (owner: "a way to go back from Board ... to Autopilot, Hands-free, back to Board") -->
 <div class="ticker" id="ticker" role="status" aria-label="Recent bets the Hands-free placed"><span class="tk-l">PLACED</span><span class="tk-b"><span class="tk-t" id="tkText">No bets placed yet</span></span></div>
@@ -312,6 +312,11 @@ table.tape td.c-m .m1{font-weight:700}
 <div class="ask"><button id="auWatch">Check the data now</button><button id="auPause">Pause auto loads</button></div>
 <div id="auReq" class="hint">Requests to the Worker today: checking…</div>
 <div id="auMsg" class="hint"></div>
+<div class="hint" id="bpPlan"><b>BettingPros call plan</b> (v5.129): you pick the hours (Chicago time); the Worker spreads the day's calls evenly inside them and makes none outside them. A held-back number of calls stays for your own Load presses.
+<div id="bpRows"><div class="ask"><label>Window 1 <input type="time" class="bpf" value="08:00"> to <input type="time" class="bpt" value="19:00"></label></div><div class="ask"><label>Window 2 <input type="time" class="bpf" value="23:00"> to <input type="time" class="bpt" value="03:00"></label></div><div class="ask"><label>Window 3 <input type="time" class="bpf"> to <input type="time" class="bpt"></label></div></div>
+<div class="ask"><label>BettingPros calls in a row, then one Sportsbook API call <select id="bpRatio"><option value="1">1 then 1</option><option value="2" selected>2 then 1</option><option value="3">3 then 1</option><option value="0">never use the Sportsbook API</option></select></label></div>
+<div class="ask"><label>Hold back for my own Load presses <input type="number" id="bpHold" min="0" max="40" step="1" value="10" style="width:4em"></label> <button id="bpSave">Save plan</button><button id="bpClear">Clear plan</button></div>
+<div id="bpMsg" class="hint">Checking…</div></div>
 <div class="hint">The Worker loads The Odds API and OddsPapi by itself inside each limit, spread across the day, so you do not have to press Load. Once a day after 8 AM it also reads how every source is doing and tells you in plain words if something is broken (a phone alert only when something needs you). Pausing stops only these loads.</div></details></div><!-- v5.125: pxCard moved -->
 <!-- v5.125: samsonBox moved -->   <!-- v5.121: closed dropdown -->
 
@@ -675,6 +680,15 @@ table.tape td.c-m .m1{font-weight:700}
     sum.textContent='Auto loads \u00b7 '+(AU.on?'on':'paused')+' \u00b7 '+bits.join(' \u00b7 ')+(w?(' \u00b7 data check: '+(issues.length?issues.length+' to look at':'ok')):''); sum.className=bad||!AU.on?'full':'';
     var p=document.getElementById('auPause'); if(p) p.textContent=AU.on?'Pause auto loads':'Resume auto loads'; tabDots(); }
   document.getElementById('auWatch').onclick=async function(){ var m=document.getElementById('auMsg'); m.textContent='Checking every source (one short AI read, a few cents)\u2026'; var r=await call('/autoload/watch','POST',{}); m.textContent=r.ok?'Done.':why(r); await auLoad(); };
+  /* v5.129 (owner 2026-12-02: "I GET TO CHOOSE the time per day and you make the spread within ... hold 10 back for my Impatience"): the BettingPros call plan, saved on the Worker (/autoload/plan, Worker v3.153). Display and settings only: it changes when the Worker loads boards, never a bet, a stake or a decision. */
+  function bpRead(){ var ws=[]; document.querySelectorAll('#bpRows .ask').forEach(function(row){ var f=row.querySelector('.bpf').value, t=row.querySelector('.bpt').value; if(f&&t) ws.push({from:f,to:t}); }); return {windows:ws, hold:Number(document.getElementById('bpHold').value), ratio:Number(document.getElementById('bpRatio').value)}; }
+  function bpShow(j){ var m=document.getElementById('bpMsg'); if(!j||!j.plan){ m.textContent='No plan saved: the Worker uses its older clock pace (nothing overnight, more in the afternoon and evening). BettingPros counts its day from 6 PM Chicago time (midnight UTC).'; return; }
+    var rows=document.querySelectorAll('#bpRows .ask'); rows.forEach(function(r,i){ var w=j.plan.windows[i]; r.querySelector('.bpf').value=w?w.from:''; r.querySelector('.bpt').value=w?w.to:''; }); document.getElementById('bpHold').value=j.plan.hold; if(j.plan.ratio!=null) document.getElementById('bpRatio').value=String(j.plan.ratio);
+    var st=j.state||{}; m.textContent='Saved. '+(st.share||0)+' calls a day spread over '+Math.round((st.total||0)/60*10)/10+' hours: about one every '+(st.everyMin||'?')+' minutes, and '+j.plan.hold+' kept for your own Load presses. Now: '+(st.inside?'inside a window':'between windows')+'. BettingPros counts its day from 6 PM Chicago time (midnight UTC).'; }
+  async function bpLoad(){ var r=await call('/autoload/plan'); if(!r.ok){ document.getElementById('bpMsg').textContent=why(r); return; } bpShow(r.j); }
+  document.getElementById('bpSave').onclick=async function(){ var m=document.getElementById('bpMsg'); var r=await call('/autoload/plan','POST',bpRead()); if(!r.ok){ m.textContent=(r.j&&r.j.error)?('Not saved: '+r.j.error):why(r); return; } bpShow(r.j); };
+  document.getElementById('bpClear').onclick=async function(){ if(!confirm('Clear the plan? The Worker goes back to its older clock pace.')) return; var r=await call('/autoload/plan','POST',{clear:true}); if(!r.ok){ document.getElementById('bpMsg').textContent=why(r); return; } bpShow({plan:null}); };
+  try{ bpLoad(); }catch(e){}
   document.getElementById('auPause').onclick=async function(){ var m=document.getElementById('auMsg'); var on=!(AU&&AU.on); if(!on&&!confirm('Pause auto loads? The Worker stops loading The Odds API and OddsPapi by itself until you resume. Your own presses of Load still work.')) return; var r=await call('/autoload/mode','POST',{on:on}); m.textContent=r.ok?(on?'Auto loads are on.':'Auto loads are paused.'):why(r); await auLoad(); };
   /* v5.71 (owner 2026-11-27: "Build Stage B and need to setup the limits"): the props the Worker found that pass La Contadora (report only), and your limits for them */
   var PS=null, PSL=null;

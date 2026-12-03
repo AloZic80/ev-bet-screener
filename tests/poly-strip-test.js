@@ -67,7 +67,7 @@ const strip=async(p,name)=>{ await p.evaluate(N=>{ const r=lastRows.find(x=>x.pa
       check('v4.79 (Los Chismosos): "OK up to" says 47¢ like the strip (her most, 47.68¢, rounded down), not 48¢', tile==='OK up to 47¢', tile);
       const K=await strip(p,'Quinn Hughes'), N=await strip(p,'Jonathan Lekkerimaki');
       check('a Kalshi card keeps the Kalshi line (On Kalshi … Limit …¢) and gets no Polymarket strip', K && /^On Kalshi YES Shares [\d.]+ \(Kalshi takes 0\.01 shares\) Limit \d+¢ → [\d.]+¢ with fee Max cost \$/i.test(K.kalshi||'') /* v5.05: Max cost (was Cost ≈) · v5.14 (owner: Karens review 2): + the 0.01-share note, the price with the fee */ && K.line===null && K.how===null, K);
-      check('a Novig card has no what-to-type strip', N && N.line===null && N.how===null && N.kalshi===null, N);
+      check('a Novig card has no Polymarket line or how-to strip; since v5.129 it has its own Novig ticket (the market, YES or NO, a limit in cents, the most to pay)', N && N.line===null && N.how===null && /^On Novig/.test(N.kalshi||'') && /Press (YES|NO)/.test(N.kalshi) && /Most to pay/.test(N.kalshi), N);
       const X=await p.evaluate(()=>{ const r=Object.assign({}, lastRows.find(x=>x.apiKey==='aho'), {offeredProb:0.48, offeredRaw:'+108'}); return {line:scPolyLine(r), how:polyHowHtml(r)}; });
       check('a Polymarket price over La Contadora\'s most (48¢): no strip, nothing to type', X.line==='' && X.how==='', X);
       const st=await p.evaluate(()=>lastRows.map(r=>r.apiKey+':'+(+r.stake).toFixed(2)).join(' '));

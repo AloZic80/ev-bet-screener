@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.128</title>
+<title>0xBeta Screener v5.129</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2325,7 +2325,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.128</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.129</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3058,7 +3058,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="storage-warn" id="storageWarn" role="status" hidden></div><div class="meta cloud-line" id="cloudLine" role="status"></div>
 <details class="lc-dd lc-ms" id="moneyStrip" hidden><summary id="msSum"></summary><div id="msBody" class="lc-ms-b"></div></details>   <!-- v5.121 (owner 2026-12-02: one still line: bets, Lost (every dollar bet), Won back, Net, a quiet possible; click for today, the month and all time) --><!-- v5.25 (ENG-2): a calm note over 80% -->
 <div class="panel look-out" id="lookOut" hidden></div>   <!-- v3.57: bets not graded yet, automatically or by you -->
-<div class="panel" id="logFix" hidden></div>   <!-- v5.77: bets that do not match the book bet they are tied to -->
+<div class="panel" id="logFix" hidden></div><div class="panel" id="logDup" hidden></div><div class="panel" id="logAsk" hidden></div>   <!-- v5.129: a likely duplicate, and a bet the app cannot grade -->   <!-- v5.77: bets that do not match the book bet they are tied to -->
 <div class="panel" id="logLost" hidden></div>   <!-- v5.76: bets that were in your log and are gone -->
 <div class="panel log-orders" id="logOrders" hidden></div>   <!-- v4.17: orders waiting at your books (not bets until they fill) -->
 <div class="panel" id="lcPanel">   <!-- v4.36: Augi's Bet log, step 3: his bet calendar, the day, cover bands, track by, import, on our log and math -->
@@ -3319,7 +3319,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.128';
+const SCREENER_VERSION='v5.129';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -5459,13 +5459,16 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
       return '<div class="lc-tot"><b class="lc-tot-h">'+lab+'</b><span>'+g.n+' bet'+(g.n===1?'':'s')+'</span><span>'+g.w+'–'+g.l+'–'+g.p+'</span><span>staked $'+g.staked.toFixed(2)+'</span><span>settled <b class="'+(g.profit>0.005?'pl-up':g.profit<-0.005?'pl-down':'')+dClsR(g.profit,0.01)+'">'+lcUsd(g.profit)+'</b></span><span>ROI '+(roi==null?'—':(roi>=0?'+':'−')+Math.abs(roi*100).toFixed(1)+'%')+'</span><span>'+g.pend+' open</span></div>'; }; /* v5.04: ▲/▼ on the month and all-time settled */
     const mName=first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'});
     tot.innerHTML=row(mName+(lcMonth===today.slice(0,7)?' so far':''), logged.filter(b=>String(gameDayOf(b)||'').slice(0,7)===lcMonth), removedBets.filter(b=>b.lost>0 && String(gameDayOf(b)||'').slice(0,7)===lcMonth))+row('All time', logged.filter(b=>gameDayOf(b)), removedBets.filter(b=>b.lost>0 && gameDayOf(b))); } }catch(e){ console.error(e); }
-  try{ const ms=document.getElementById('moneyStrip'); if(ms){ const td=today, mo=td.slice(0,7), inDay=b=>String(gameDayOf(b)||'')===td, inMo=b=>String(gameDayOf(b)||'').slice(0,7)===mo, rm=(f)=>removedBets.filter(b=>b.lost>0 && f(b));
+  try{ /* v5.129 (owner 2026-12-03: "dont say LOST, say BETTED or WAGERED. or something that says i already put on the line"): the first column says Wagered, in a calm colour with no minus sign; the numbers are the same */ const ms=document.getElementById('moneyStrip'); if(ms){ const td=today, mo=td.slice(0,7), inDay=b=>String(gameDayOf(b)||'')===td, inMo=b=>String(gameDayOf(b)||'').slice(0,7)===mo, rm=(f)=>removedBets.filter(b=>b.lost>0 && f(b));
       const T=lcMoney(logged.filter(inDay), rm(inDay)), M=lcMoney(logged.filter(inMo), rm(inMo)), A=lcMoney(logged.filter(b=>gameDayOf(b)), rm(b=>gameDayOf(b)));
-      const lostT=v=>'<span class="'+(v>0.004?'pl-down':'')+dClsR(-v,0.01)+'">'+(v>0.004?'−':'')+'$'+v.toFixed(2)+'</span>', backT=v=>'<span class="'+(v>0.004?'pl-up':'')+dClsR(v,0.01)+'">'+(v>0.004?'+':'')+'$'+v.toFixed(2)+'</span>', netT=v=>'<span class="'+(v>0.005?'pl-up':v<-0.005?'pl-down':'')+dClsR(v,0.01)+'">'+lcUsd(v)+'</span>', poss=x=>x.open?(x.open+' open'+(x.possN?' · $'+x.openStake.toFixed(2)+' in play · up to about $'+x.possBack.toFixed(2)+' back':'')):'none open';
+      const lostT=v=>'<span class="ms-wag">$'+v.toFixed(2)+'</span>', backT=v=>'<span class="'+(v>0.004?'pl-up':'')+dClsR(v,0.01)+'">'+(v>0.004?'+':'')+'$'+v.toFixed(2)+'</span>', netT=v=>'<span class="'+(v>0.005?'pl-up':v<-0.005?'pl-down':'')+dClsR(v,0.01)+'">'+lcUsd(v)+'</span>', poss=x=>x.open?(x.open+' open'+(x.possN?' · $'+x.openStake.toFixed(2)+' in play · up to about $'+x.possBack.toFixed(2)+' back':'')):'none open';
       ms.hidden=!(T.n||M.n||A.n);
-      document.getElementById('msSum').innerHTML='<span class="car"></span><span class="i"><small>Today</small><b>'+T.n+' bet'+(T.n===1?'':'s')+'</b></span><span class="i"><small>Lost</small><b>'+lostT(T.lost)+'</b></span><span class="i"><small>Won back</small><b>'+backT(T.back)+'</b></span><span class="i"><small>Net</small><b>'+netT(T.net)+'</b></span><span class="i ms-poss">possible: '+(T.open?T.open+' open':'none open')+'</span>';
+      document.getElementById('msSum').innerHTML='<span class="car"></span><span class="i"><small>Today</small><b>'+T.n+' bet'+(T.n===1?'':'s')+'</b></span><span class="i"><small>Wagered</small><b>'+lostT(T.lost)+'</b></span><span class="i"><small>Won back</small><b>'+backT(T.back)+'</b></span><span class="i"><small>Net</small><b>'+netT(T.net)+'</b></span><span class="i ms-poss">possible: '+(T.open?T.open+' open':'none open')+'</span>';
+      /* v5.129: Today by who placed it (the tag on each NEW bet since 11/30; older bets are untagged). The same money math as the rows above. */
+      const sysOfB=b=>{ const c=b.snap&&b.snap.cap; return c&&c.system?c.system:'untagged'; }, dayList=logged.filter(inDay), SYS=[['hand','By hand (from a card)'],['autopilot','Autopilot'],['handsfree','Hands-free'],['fill','Book fill (no card)'],['untagged','Untagged (before 11/30)']];
+      const bySys='<div class="ms-poss" style="margin:10px 0 2px"><b>Today, by who placed it</b> (tagged since 11/30)</div>'+SYS.map(([k,lab])=>{ const g=dayList.filter(b=>sysOfB(b)===k); if(!g.length) return ''; const x=lcMoney(g,[]); return '<div class="ms-r"><b>'+lab+'</b><span>'+x.n+' · '+x.w+'–'+x.l+'–'+x.p+'</span><span>'+lostT(x.lost)+'</span><span>'+backT(x.back)+'</span><b>'+netT(x.net)+'</b><span class="ms-poss">'+poss(x)+'</span></div>'; }).join('')||'<div class="ms-poss">No bets today.</div>';
       const row=(lab,x)=>'<div class="ms-r"><b>'+lab+'</b><span>'+x.n+' · '+x.w+'–'+x.l+'–'+x.p+'</span><span>'+lostT(x.lost)+'</span><span>'+backT(x.back)+'</span><b>'+netT(x.net)+'</b><span class="ms-poss">'+poss(x)+'</span></div>';
-      document.getElementById('msBody').innerHTML='<div class="ms-r ms-h"><span></span><span>Bets</span><span>Lost</span><span>Won back</span><span>Net</span><span class="ms-poss">Possible (not counted)</span></div>'+row('Today',T)+row(first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'}).replace(/^/,'')+(lcMonth===mo?'':' (this month)'),M)+row('All time',A)+'<div class="ms-poss" style="margin-top:6px">Lost is every dollar you bet, open bets included. Won back is what has been paid out so far. Net is won back minus lost.</div>'; } }catch(e){ console.error(e); }
+      document.getElementById('msBody').innerHTML='<div class="ms-r ms-h"><span></span><span>Bets</span><span>Wagered</span><span>Won back</span><span>Net</span><span class="ms-poss">Possible (not counted)</span></div>'+row('Today',T)+row(first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'}).replace(/^/,'')+(lcMonth===mo?'':' (this month)'),M)+row('All time',A)+bySys+'<div class="ms-poss" style="margin-top:6px">Wagered is every dollar you have put on the line, open bets included. It is not a loss until a bet settles. Won back is what has been paid out so far. Net is won back minus wagered.</div>'; } }catch(e){ console.error(e); }
   const x=days[lcDay], ds=(dayStats()[lcDay])||null, cfg=cfgRead();
   document.getElementById('lcDayTitle').textContent=new Date(lcDay+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})+(lcDay===today?' · today':'');
   const tile=(l,v,c)=>'<div>'+l+'<strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong></div>';
@@ -5865,7 +5868,17 @@ function scKalshiLine(r){ if(LIVE_BOOK(r.book)!=='kalshi' || r.fairProb==null ||
 function scExpiresHtml(r){ const s=Date.parse((r.gameInfo&&r.gameInfo.startISO)||r.start||''); if(isNaN(s) || s<Date.now()) return '';
   const t=new Date(s).toLocaleTimeString('en-US',{hour:'numeric', minute:'2-digit', timeZone:'America/Chicago'});
   return '<div class="sc-tkt-exp"><span>Expires</span><b>before '+esc(t)+' CT</b><small class="sc-kx-s">the start · if it only offers Good ’til canceled, cancel what has not filled by then</small></div>'; }
-function scTicket(r){ const s=scKalshiLine(r)||scPolyLine(r); if(!s) return ''; return '<div class="sc-tkt"><div class="sc-tkt-h">Type this</div>'+s+scExpiresHtml(r)+'</div>'; }
+/* v5.129 (owner 2026-12-03, the Dawson Mercer card: "this bet DOESNT say what to bet on. It just says YES"): the Novig "Type this" ticket for a player prop with a .5 line: the market as Novig lists it (the 2+ rung, Over 1.5 = 2+), which button, the highest price to accept and the most to pay. It shows no share count: Novig's fee is not confirmed, so the slip decides the shares. Display only; no stake or decision changes. Hoisted: a render reads it. */
+function scNovigParts(r){ if(LIVE_BOOK(r.book)!=='novig' || GL_KINDS.test(r.kind||'') || r.kind==='parlay' || (r.side!=='O' && r.side!=='U')) return null;
+  const m=/^(\d+(?:\.\d+)?)\s*(.+)$/.exec(String(r.market||'').trim()); if(!m) return null; const ln=parseFloat(m[1]); if(!(ln>=0) || Math.abs(ln%1-0.5)>1e-9) return null;   /* a whole-number line can push: no ticket rather than a wrong one */
+  let lab=m[2].trim(); if(/^shots$/i.test(lab) && /nhl|hockey/i.test(String(r.sport||r.league||''))) lab='Shots on Goal';
+  return {market:String(r.name||'').trim()+' '+(ln+0.5)+'+ '+lab, btn:r.side==='U'?'NO':'YES'}; }
+function scNovigLine(r){ const q=scNovigParts(r); if(!q || r.fairProb==null || !(r.offeredProb>0 && r.offeredProb<1)) return '';
+  const st=+r.stake||0, mx=maxPriceFor(okProbR(r), r.book, cfgRead().eMin); if(!(st>0) || mx==null || r.offeredProb>mx+1e-9) return '';
+  const lim=Math.floor(mx*100+1e-9);
+  return '<div class="sc-kx" title="What to type on Novig. The slip decides the shares and shows the fee."><span class="sc-kx-h">On Novig</span><span class="sc-kx-i">Market <b>'+esc(q.market)+'</b></span><span class="sc-kx-i">Press <b>'+q.btn+'</b></span><span class="sc-kx-i">Limit <b>'+lim+'¢</b> <small class="sc-kx-s">or lower</small></span><span class="sc-kx-i">Most to pay <b>$'+st.toFixed(2)+'</b></span></div>'; }
+function scContractTxt(r){ try{ const q=scNovigParts(r); if(q) return 'press '+q.btn+' on "'+q.market+'"'; if(LIVE_BOOK(r.book)==='kalshi'){ const mx=maxPriceFor(okProbR(r), r.book, cfgRead().eMin), k=(mx!=null&&r.offeredProb>0)?kalshiHow(r,+r.stake||0,r.offeredProb,mx):null; if(k) return 'press '+k.btn+(k.on?' on "'+k.on+'"':' (the '+k.what+' market)'); } }catch(e){} return ''; }
+function scTicket(r){ const s=scKalshiLine(r)||scPolyLine(r)||scNovigLine(r); if(!s) return ''; return '<div class="sc-tkt"><div class="sc-tkt-h">Type this</div>'+s+scExpiresHtml(r)+'</div>'; }
 /* v5.24 (Easy, step 2 of 2: the engine, no screens): every function below is a hoisted declaration, prefixed easy, in this one block. They only READ the board
    (lastRows after audit), the log and the app’s own functions (scApproved, maxPriceFor, okProbR, polyHow, kalshiHow, betProfit ...); nothing here changes a stake,
    a floor, a fee or a grade. A pick is a row the God board already lists as a best bet at 60% or more, in plain words, or it is not shown. */
@@ -7817,8 +7830,8 @@ function gradeRow(r, box){
 /* Backtested "quality" — did rows in this EV range actually hit, historically?
    Persisted across sessions so the sort keeps learning instead of trusting the
    raw stated EV forever. */
-function loadGradeHistory(){ try{ return JSON.parse(localStorage.getItem('mbev.gradehistory')||'{}'); }catch(e){ return {}; } }
-function saveGradeHistory(){ try{ localStorage.setItem('mbev.gradehistory', JSON.stringify(gradeHistory)); }catch(e){} if(SY && SY.on && !SY.applying) syncSoon(8000); }
+function loadGradeHistory(){ try{ return JSON.parse(lsPlain('mbev.gradehistory')||'{}'); }catch(e){ return {}; } }   /* v5.129 (owner 2026-12-03, storage 99%: gradehistory 40%, board 34%): stored compressed once big, like the bet log; nothing is dropped */
+function saveGradeHistory(){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} if(SY && SY.on && !SY.applying) syncSoon(8000); }
 let gradeHistory = loadGradeHistory();
 function bucketOf(gross){ return Math.floor(((gross||0)*100)/5)*5; }   // 5-point EV buckets
 const MIN_BUCKET_SAMPLE = 8;
@@ -8181,7 +8194,7 @@ function logMakeRoom(){ const v=JSON.stringify(logged), put=()=>{ try{ localStor
     const P=A.filter(o=>o && o.pruned).sort((x,y)=>String(x.first||x.at||'')<String(y.first||y.at||'')?-1:1), step=Math.max(20,Math.ceil(P.length/10));
     for(let i=0;i<P.length;i+=step){ const drop=new Set(P.slice(i,i+step)); for(let j=A.length-1;j>=0;j--) if(drop.has(A[j])) A.splice(j,1); syncForgetLocal('watch',[...drop].map(o=>o.k)); wput(A); if(put()) return true; } }catch(e){}   // v5.25 round 2 (HS-5): dropped on this device only
   try{ const cut=ctDay(Date.now()-30*86400e3); let n=0; Object.keys(gradeHistory).forEach(k=>{ const d=String(k).slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d) && d<cut){ delete gradeHistory[k]; n++; } });
-    if(n){ try{ localStorage.setItem('mbev.gradehistory', JSON.stringify(gradeHistory)); }catch(e){} if(put()) return true; } }catch(e){}
+    if(n){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} if(put()) return true; } }catch(e){}
   return false; }
 /* v5.76 (owner 2026-11-28: a bet he added vanished from the Bet log; "we need to save all bets and everything that shows up"): a backup journal. Every bet that was ever in the log is also
    kept here, apart from the log, and only ever added to. A bet that is in the journal, not in the log, and that you did not remove is shown at the top of the Bet log with Restore. */
@@ -8256,8 +8269,11 @@ function saidOf(r){
   return {decision:d, stake:r.stake>0?+(+r.stake).toFixed(2):0, onList};
 }
 /* v5.96 (owner 2026-11-30: "more data points" ... "add items 1, 2"): data that cannot be recovered later, kept with each NEW bet in snap.cap. system: autopilot (the screener sent it), fill (a book fill with no card to tell), hand (placed from the card by you). minToKick: minutes between placing it and the game start. sugPrice: the price the board showed (what was suggested). Old bets have none and are shown as untagged. Fails to nothing, never blocks a save. Hoisted. */
+/* v5.129 (owner 2026-12-03: "how much we've made when we do Manual Bets ... with Autopilot and the same with Hands-free"): which Worker system placed this fill, read from the Worker's own order record (Worker v3.153 stamps each placed Novig order with its system). Null when there is no match, so the old tag (fill) stays. Display only; fails to null. Hoisted. */
+function workerSysOf(r){ try{ const st=(typeof apStatus!=='undefined')?apStatus:null, os=(st&&st.orders)||[], nm=String((r&&(r.name||r.player||r.team))||''); if(!nm) return null; const t=Date.now();
+  const o=os.find(x=>x && /placed|filled|open/i.test(String(x.result||'')) && (x.system==='handsfree'||x.system==='autopilot') && samsonMatchText(nm, x.name||x.key||'') && x.t>0 && t-x.t<6*3600e3 && x.t<=t+10*60e3); return o?o.system:null; }catch(e){ return null; } }
 function capSnap(r){ try{ const st=Date.parse((r.gameInfo&&r.gameInfo.startISO)||r.gameStart||''), as=autoSentGet(), k=pxKey(r);
-  const sys=(as&&as.keys&&as.keys[k])?'autopilot':(r._fill?'fill':'hand');
+  const sys=(as&&as.keys&&as.keys[k])?'autopilot':(r._fill?(workerSysOf(r)||'fill'):'hand');   /* v5.129: a fill that matches a placed Worker order takes that order's system (handsfree or autopilot) */
   return {system:sys, minToKick:isNaN(st)?null:Math.round((st-Date.now())/60000), sugPrice:(r.offeredProb>0&&r.offeredProb<1)?+(+r.offeredProb).toFixed(4):null, tab:(()=>{ try{ return passFam(r); }catch(e){ return null; } })(),
     /* v5.104 (queue N21, the rest of the cheap fields): the book the bet was first listed at when a Sentinel swap moved it, the stake the board suggested, and the size that was available at the price (when a live price was read) */
     swap:(()=>{ try{ return r.swap&&r.swap.orig?{from:bookLabel(r.swap.orig.book)||String(r.swap.orig.book||''), price:r.swap.orig.offeredRaw||null}:null; }catch(e){ return null; } })(), sugStake:(r.stake>0)?+(+r.stake).toFixed(2):null, size:(()=>{ try{ const q=r._altQ&&r.book?r._altQ[r.book]:null; return q&&q.size>0?+(+q.size).toFixed(2):null; }catch(e){ return null; } })()}; }catch(e){ return undefined; } }
@@ -8332,7 +8348,7 @@ function resultBadge(b){
 let logRenderLater=false;
 function logEditorOpen(){ return !!document.querySelector('#logBody tr.pl-ed, #logBody tr.editor'); }
 setInterval(()=>{ if(logRenderLater && !logEditorOpen()){ logRenderLater=false; try{ renderLog(); }catch(e){} } }, 1000);
-function renderLog(){ setTimeout(()=>{ try{ jrRender(); }catch(e){} try{ fixRender(); }catch(e){} try{ csvDays(); }catch(e){} try{ lcRender(); }catch(e){ console.error(e); } try{ storageUseRender(); }catch(e){} },0);   /* v5.25: + storage used */   // v4.16: the CSV day list follows the log   // v4.36: and the bet calendar
+function renderLog(){ setTimeout(()=>{ try{ jrRender(); }catch(e){} try{ fixRender(); }catch(e){} try{ dupRender(); }catch(e){} try{ askRender(); }catch(e){} try{ csvDays(); }catch(e){} try{ lcRender(); }catch(e){ console.error(e); } try{ storageUseRender(); }catch(e){} },0);   /* v5.25: + storage used */   // v4.16: the CSV day list follows the log   // v4.36: and the bet calendar
   if(logEditorOpen()){ logRenderLater=true; return; }   // v3.86
   const tb=document.getElementById('logBody'), empty=document.getElementById('logEmpty');
   tb.innerHTML='';
@@ -11869,7 +11885,7 @@ const KEEP_FIELDS=['mktSharp','mktConsensus','name','game','side','matchup','mat
   'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt'];   // v4.61: priceAt
 function slimRow(r){ const o={}; KEEP_FIELDS.forEach(k=>{ if(r[k]!==undefined) o[k]=r[k]; }); return o; }
 function boardPayload(){ return {v:1, savedAt:new Date().toISOString(), slate:document.getElementById('slate').value, rows:lastRows.map(slimRow)}; }
-function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, JSON.stringify(boardPayload())); }catch(e){} if(SY && SY.on && !SY.applying) syncSoon(8000); }
+function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, lsPack(JSON.stringify(boardPayload()))); }catch(e){}   /* v5.129: compressed once big */ if(SY && SY.on && !SY.applying) syncSoon(8000); }
 function fmtSaved(iso){ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}); }
 function useBoard(payload, label){
   if(!payload || !Array.isArray(payload.rows)) return false;
@@ -11880,7 +11896,7 @@ function useBoard(payload, label){
   return true;
 }
 function restoreBoard(){
-  try{ const p=JSON.parse(localStorage.getItem(BOARD_KEY)||'null'); if(p && p.rows && p.rows.length) useBoard(p,'Saved board'); }catch(e){}
+  try{ const p=JSON.parse(lsPlain(BOARD_KEY)||'null'); if(p && p.rows && p.rows.length) useBoard(p,'Saved board'); }catch(e){}
 }
 function mergeRows(srcKey, rows, priceAt){
   const now=new Date().toISOString(); rows.forEach(r=>{ r.src=srcKey; r.loadedAt=now; if(priceAt) r.priceAt=priceAt; });   /* v4.61: priceAt = when the Worker fetched the prices, set only for a saved answer ('unknown' when it does not say); the best-book choice reads it */
@@ -12676,7 +12692,7 @@ function rpGroupKey(b, by, sp){   /* v5.07 (fixer): sp = the sport a no-sport pr
   if(by==='tab'){ const t=rpTabOf(b); return t?tabWord(t):'No tab'; }
   if(by==='band'){ if(b.kind==='parlay') return 'No band (parlays)'; const k=rpBandOf(b); return k===''||k==='0'?'Unknown':cvRowTxt(+k)+' · '+cvRowName(+k); }   // v5.17
   if(by==='price') return RP.px==='american' ? (rpOddsBucket(b) ? RP_ODDS[rpOddsBucket(b)] : RP_PX.u) : RP_PX[rpPxBand(b)];
-  if(by==='sys'){ const c=b.snap&&b.snap.cap; return c&&c.system?({autopilot:'Autopilot (the screener sent it)', fill:'Book fill (no card)', hand:'By hand (from a card)'})[c.system]||c.system:'Untagged (saved before v5.96)'; }   /* v5.96 */
+  if(by==='sys'){ const c=b.snap&&b.snap.cap; return c&&c.system?({autopilot:'Autopilot (the screener sent it)', handsfree:'Hands-free (the Worker, tab closed)', fill:'Book fill (no card)', hand:'By hand (from a card)'})[c.system]||c.system:'Untagged (saved before v5.96)'; }   /* v5.96 */
   if(by==='market') return marketFamilyOf(b, sp).label;   // v5.07
   if(by==='stm') return rpStmOf(b, sp);   // v5.07
   if(by==='band25'){ const k=rpBand25Of(b); return k==null?'No La Contadora chance':rpBand25Txt(k); }   // v5.10 (scope P4): exploratory 2.5-point steps of La Contadora’s chance saved before the game
@@ -14974,7 +14990,7 @@ document.addEventListener('click', e=>{ const sm=e.target && e.target.closest &&
 /* v5.31 (owner 2026-11-25: "build it ... prefill ... having you do it"): a note for Claude Code on the Mac (skill .claude/skills/prefill-bet). It sets the slip up and stops BEFORE Place; the owner clicks Place. Copies text only: nothing is sent, nothing is placed, no stake or decision changes. */
 function jvPrefillBrief(r){ const mx=jvMax(r), st=+r.stake||0, bk=bookLabel(r.book)||String(r.book||'the book'), at=rowSeenAt(r);
   return ['GUARDED AUTOMATION, EXPERIMENTAL, UNVERIFIED UNDER BOOK TERMS. PREFILL ONLY. Use the prefill-bet skill. Set up this bet in my browser and STOP before Place / Confirm / Submit. I click Place myself.','',
-    'Book: '+bk,'Pick: '+jvPickTxt(r),'Game: '+jvGameTxt(r),'Stake: $'+st.toFixed(2),(mx!=null?'Price must be: '+jvOkTxt(r, mx)+' or better (exact limit '+mx+', a probability; at or below passes)':'Price limit: none given, so stop and ask me'),'Price read: '+(at?ageLong(Date.now()-at)+' ago':'time unknown'),'',
+    'Book: '+bk,'Pick: '+jvPickTxt(r),(scContractTxt(r)?'Contract: '+scContractTxt(r):'Contract: not worked out by the app, so stop and ask me which side and market'),'Game: '+jvGameTxt(r),'Stake: $'+st.toFixed(2),(mx!=null?'Price must be: '+jvOkTxt(r, mx)+' or better (exact limit '+mx+', a probability; at or below passes)':'Price limit: none given, so stop and ask me'),'Price read: '+(at?ageLong(Date.now()-at)+' ago':'time unknown'),'',
     'Stop and tell me instead of continuing if: the price is worse than the limit, the game or market is not exactly this one, the stake box will not take the amount, or the site asks for a login, a payment or a code.'].join('\n'); }
 document.addEventListener('click', async e=>{ const b=e.target && e.target.closest && e.target.closest('#jvPop .jv-claude'); if(!b || !window._jvCur) return; const cur=window._jvCur, r=jvCurRow(cur);
   if(!r || jvSig(r, cur.near)!==cur.sig){ jvRecheck(); jvSaid(cur, 'The board changed: check the pick and press Copy for Claude again.'); return; }
@@ -15938,6 +15954,35 @@ function fixFromFill(L, f){ const w=fillFixWhat(f), idsOf=g=>[g.id].concat(g.ids
   { const S=(window._settlements||[]).find(x=>x && x.book===f.book && x.ref===f.ref && x.oid && x.oid===f.outcome && x.outcome), mineRes=L.gradedBy==='manual';
     if(L.resultSrc!==(BOOK_NAME[f.book]||'') && !(mineRes && !S)) ['result','why','resultSrc','gradedBy'].forEach(k=>{ delete L[k]; }); }   /* a result ESPN gave was another game's (kept in edits): the book's own result is applied on the next read. A result you typed yourself stays, unless the book's own result for this bet is already in hand (Fix takes the book's) */
   noteFillRef(L, f); L.fixedFrom=f.book; saveLog(); return 'fixed'; }
+/* v5.129 (owner 2026-12-03: two Dawson Mercer O 1.5 Shots, one a duplicate): ask about a likely duplicate, and ask for the result of a bet the app cannot grade. A question only: nothing is removed or graded until you press a button. */
+function dupMs(b){ const p=Date.parse(b.placedAt); return isNaN(p)?loggedAtOf(b):p; }
+function dupKeyOf(b){ return nrmT(b.name)+'|'+nrmT(b.market)+'|'+String(b.side||'')+'|'+String(b.sport||'').toLowerCase(); }
+function dupList(){ const out=[], L=(logged||[]).filter(b=>b && !b.sold && b.kind!=='parlay' && !b.removed && +b.stake>0);
+  for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i], c=L[j];
+    if((a.dupOk||[]).includes(c.id) || (c.dupOk||[]).includes(a.id)) continue;
+    if(dupKeyOf(a)!==dupKeyOf(c) || (gameDayOf(a)||a.date)!==(gameDayOf(c)||c.date)) continue;
+    const ta=dupMs(a), tc=dupMs(c); if(isNaN(ta)||isNaN(tc)||Math.abs(ta-tc)>10*60e3) continue;
+    const lo=Math.min(+a.stake,+c.stake), hi=Math.max(+a.stake,+c.stake); if(hi>lo*1.25) continue;
+    out.push({a:a, b:c}); }
+  return out; }
+function dupRender(){ const el=document.getElementById('logDup'); if(!el) return; let M=[]; try{ M=dupList(); }catch(e){ console.warn('dup list', e); M=[]; }
+  if(!M.length){ el.hidden=true; el.textContent=''; return; }
+  el.hidden=false; el.textContent=''; const h=document.createElement('div'); h.className='meta'; h.textContent='⚠ Looks like the same bet saved twice ('+M.length+'). Nothing is removed until you press a button.'; el.appendChild(h);
+  const dsc=b=>(b.name||'?')+' '+(b.market||'')+' · '+(b.book||'')+' '+(b.odds!=null?b.odds:'')+' · $'+(+b.stake||0).toFixed(2)+' · bet '+betTimeTxt(b);
+  M.forEach(x=>{ const row=document.createElement('div'), t=document.createElement('span'); row.className='fx-row'; t.textContent='A: '+dsc(x.a)+'   B: '+dsc(x.b)+'. ';
+    const mk=(txt,cls,fn)=>{ const k=document.createElement('button'); k.type='button'; k.className=cls+' sm'; k.textContent=txt; k.onclick=function(){ fn(); saveLog(); renderLog(); renderPerf(); renderTodayBar(); refresh(); }; return k; };
+    row.appendChild(t);
+    row.appendChild(mk('Keep A, remove B','log',()=>removeBet(x.b,0))); row.appendChild(document.createTextNode(' '));
+    row.appendChild(mk('Keep B, remove A','log',()=>removeBet(x.a,0))); row.appendChild(document.createTextNode(' '));
+    row.appendChild(mk('They are two bets','ghost',()=>{ x.a.dupOk=(x.a.dupOk||[]).concat(x.b.id); x.b.dupOk=(x.b.dupOk||[]).concat(x.a.id); }));
+    el.appendChild(row); }); }
+function askList(){ const now=Date.now(); return (logged||[]).filter(b=>{ if(!b || b.sold || b.kind==='parlay' || b.result || b.askSkip) return false; const st=Date.parse(b.start); return !isNaN(st) && now-st>9*3600e3; }); }
+function askRender(){ const el=document.getElementById('logAsk'); if(!el) return; let M=[]; try{ M=askList(); }catch(e){ console.warn('ask list', e); M=[]; }
+  if(!M.length){ el.hidden=true; el.textContent=''; return; }
+  el.hidden=false; el.textContent=''; const h=document.createElement('div'); h.className='meta'; h.textContent='❓ '+M.length+' bet'+(M.length===1?' is':'s are')+' still open long after the game and the app cannot read the result. Tell it what happened (saved as your answer; void is on the bet’s own card).'; el.appendChild(h);
+  M.forEach(b=>{ const row=document.createElement('div'), t=document.createElement('span'); row.className='fx-row'; t.textContent=(b.name||'?')+' '+(b.market||'')+' · '+(b.book||'')+' · $'+(+b.stake||0).toFixed(2)+' · '+abDayWord(gameDayOf(b)||b.date)+'. '; row.appendChild(t);
+    [['win','Won'],['loss','Lost'],['push','Push']].forEach(r=>{ const k=document.createElement('button'); k.type='button'; k.className='log sm'; k.textContent=r[1]; k.onclick=function(){ b.result=r[0]; b.gradedBy='manual'; b.resultSrc='you'; delete b.why; gradeRemember(b); saveLog(); renderLog(); renderPerf(); renderTodayBar(); refresh(); }; row.appendChild(k); row.appendChild(document.createTextNode(' ')); });
+    const sk=document.createElement('button'); sk.type='button'; sk.className='ghost sm'; sk.textContent='Ask me later'; sk.onclick=function(){ b.askSkip=true; saveLog(); askRender(); }; row.appendChild(sk); el.appendChild(row); }); }
 function fixRender(){ const el=document.getElementById('logFix'); if(!el) return; let M=[]; try{ M=fixList(); }catch(e){ console.warn('fix list', e); M=[]; }
   if(!M.length){ el.hidden=true; el.textContent=''; return; }
   el.hidden=false; el.textContent=''; const h=document.createElement('div'); h.className='meta';
@@ -17258,7 +17303,7 @@ async function syncBoard(){
       SY.applying=true;
       try{
         if(g) saveGradeHistory();
-        let mine=null; try{ mine=JSON.parse(syncLS(BOARD_KEY)||'null'); }catch(e){}
+        let mine=null; try{ mine=JSON.parse(lsPlain(BOARD_KEY)||'null'); }catch(e){}
         const myAt=Date.parse((mine&&mine.savedAt)||'')||0, theirAt=Date.parse(d.j.savedAt||'')||0;
         const local=(lastRows||[]).map(slimRow), theirs=d.j.rows, newer=theirAt>myAt+1000 || !local.length;
         const first=newer?theirs:local, keep=new Set(first.map(r=>r.src));
@@ -17266,7 +17311,7 @@ async function syncBoard(){
         M.bsig=syncBoardSig(theirs, Object.keys(d.j.grade||{}).length);   // what the cloud has — anything else goes up below
         if(syncBoardSig(rows,0)!==syncBoardSig(local,0)){
           const p={v:d.j.v||1, savedAt:new Date(Math.max(myAt,theirAt)||Date.now()).toISOString(), slate:(newer?d.j.slate:(mine&&mine.slate))||d.j.slate, rows};
-          syncLS(BOARD_KEY, JSON.stringify(p)); useBoard(p, newer?'Board from your '+(d.j.by||'other device'):'Board + rows from your '+(d.j.by||'other device'));
+          syncLS(BOARD_KEY, lsPack(JSON.stringify(p))); useBoard(p, newer?'Board from your '+(d.j.by||'other device'):'Board + rows from your '+(d.j.by||'other device'));
         }
       } finally{ SY.applying=false; }
       M.brev=d.stale?-1:(d.rev||brev);

@@ -1,0 +1,23 @@
+// node tests/v5129-dup-ask-test.js — v5.129 (owner 2026-12-03, two Dawson Mercer O 1.5 Shots bets, one a duplicate): the Bet log asks about a likely duplicate (keep A, keep B, or they are two) and asks for the result of a bet that is still open long after its game. A question only.
+const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,500))); };
+(async()=>{ const b=await chromium.launch(); try{ const A=await openPractice(b,{html,width:1280,height:900,settleMs:2000}); const P=A.page;
+  const out=await P.evaluate(()=>{ const T=Date.parse('2026-12-02T01:08:00Z'), mk=(id,o)=>Object.assign({id, name:'Dawson Mercer', sport:'NHL', market:'Over 1.5 Shots', side:'O', book:'Novig', odds:'+113', stake:5.32, kind:'prop', date:'2026-12-02', placedAt:new Date(T).toISOString(), start:'2026-12-03T02:30:00Z'},o||{});
+    const save=logged.slice(); const r={};
+    logged.length=0; logged.push(mk('a'), mk('b',{odds:'+110',stake:5.26,placedAt:new Date(T+30e3).toISOString()}));
+    r.pair=dupList().length;
+    logged.length=0; logged.push(mk('a'), mk('b',{placedAt:new Date(T+3600e3).toISOString()})); r.far=dupList().length;
+    logged.length=0; logged.push(mk('a'), mk('b',{stake:9})); r.stakeFar=dupList().length;
+    logged.length=0; logged.push(mk('a'), mk('b',{side:'U'})); r.otherSide=dupList().length;
+    logged.length=0; logged.push(mk('a',{dupOk:['b']}), mk('b')); r.said=dupList().length;
+    logged.length=0; logged.push(mk('a',{start:new Date(Date.now()-12*3600e3).toISOString()}), mk('c',{name:'Other',start:new Date(Date.now()-1*3600e3).toISOString()}), mk('d',{result:'win',start:new Date(Date.now()-12*3600e3).toISOString()}));
+    r.ask=askList().map(x=>x.id).join(',');
+    logged.length=0; save.forEach(x=>logged.push(x)); return r; });
+  check('two bets, same player, market and side, saved seconds apart, stakes close: asked about', out.pair===1, out);
+  check('saved an hour apart: not asked', out.far===0, out);
+  check('stakes far apart: not asked', out.stakeFar===0, out);
+  check('Over and Under are different bets: not asked', out.otherSide===0, out);
+  check('after "They are two bets" it is not asked again', out.said===0, out);
+  check('only an open bet, long after its game, is asked for a result', out.ask==='a', out);
+ } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();

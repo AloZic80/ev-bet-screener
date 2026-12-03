@@ -14,7 +14,10 @@ self.addEventListener('notificationclick', function(e){
   e.notification.close();
   var url = (e.notification.data && e.notification.data.url) || 'control.html';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(cs){
-    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) return cs[i].focus(); }
+    /* v5.129 (owner 2026-12-03: "when i click on the notification, it goes to the Control instead of the Board"): go to the page the alert names. A window already on that page is focused; otherwise an open window is sent there; only when none is open is a new one opened. Before, the first open window was focused whatever page it showed. */
+    var norm = function(h){ return String(h).split('#')[0].replace(/index\.html$/, ''); }, target = new URL(url, self.registration.scope).href;
+    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i] && norm(cs[i].url) === norm(target)) return cs[i].focus(); }
+    for (var j = 0; j < cs.length; j++) { if ('focus' in cs[j] && 'navigate' in cs[j]) return cs[j].focus().then(function(w){ return (w || cs[j]).navigate(target); }).catch(function(){ return self.clients.openWindow(url); }); }
     return self.clients.openWindow(url);
   }));
 });
