@@ -10,5 +10,5 @@ check('the card is filled from the Worker when the page opens (GET /autoload/pla
 check('a refused plan shows the Worker\'s own plain reason ("Not saved: ...")', /'Not saved: '\+r\.j\.error/.test(s), 0);
 check('the card says the reset is 6 PM Chicago in winter (midnight UTC) and shows "about one every N minutes"', /midnight UTC/.test(s) && /about one every '\+/.test(s), 0);
 check('a turn-taking choice (1, 2 or 3 BettingPros calls, then one Sportsbook API call; or never) is sent as ratio and defaults to 2', /id="bpRatio"/.test(s) && /option value="2" selected/.test(s) && /ratio:Number\(document\.getElementById\('bpRatio'\)\.value\)/.test(s), 0);
-check('the page version says v5.131', /id="ctlVer"[^>]*>[^<]*v5\.131/.test(s) || /v5\.131/.test(s.slice(s.indexOf('id="ctlVer"'), s.indexOf('id="ctlVer"')+400)), 0);
+check('the page version says v5.132', /id="ctlVer"[^>]*>[^<]*v5\.132/.test(s) || /v5\.132/.test(s.slice(s.indexOf('id="ctlVer"'), s.indexOf('id="ctlVer"')+400)), 0);
 console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0);
