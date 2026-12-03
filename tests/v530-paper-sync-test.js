@@ -57,7 +57,7 @@ async function open(W, opts){ opts=opts||{};
   await p.goto('http://app.test/'); await p.waitForTimeout(opts.wait||1800); return {b,ctx,p,errs}; }
 const recs=p=>p.evaluate(()=>ppS().A.map(o=>JSON.parse(JSON.stringify(o))));
 const by=(A,n)=>A.find(o=>o.name===n);
-const reports=async p=>{ await p.evaluate(()=>document.querySelector('.tab[data-view="v-reports"]').click()); await p.waitForTimeout(400); return p.evaluate(()=>document.getElementById('ppBody').innerText.replace(/\s+/g,' ')); };
+const reports=async p=>{ await p.evaluate(()=>document.querySelector('.tab[data-view="v-reports"]').click()); await p.waitForTimeout(400); await p.evaluate(()=>{ const d=document.getElementById('ppPanel'); if(d) d.open=true; });   /* v5.131: Paper money is a closed drop down */ return p.evaluate(()=>document.getElementById('ppBody').innerText.replace(/\s+/g,' ')); };
 (async()=>{ const t0=Date.now(); const browser=await chromium.launch();
   // ---- 1. device A: the first load sends its paper bets in one POST, with both locks in headers (never in the URL); redraws with no change send nothing
   const W=fakeWorker(); let {ctx,p,errs}=await open(W, {browser});

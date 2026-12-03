@@ -30,7 +30,7 @@ async function open(opts){ opts=opts||{};
 const recs=p=>p.evaluate(()=>ppS().A.map(o=>JSON.parse(JSON.stringify(o))));
 const by=(A,name,mk)=>A.find(o=>o.name===name && (!mk || o.market===mk));
 const real=p=>p.evaluate(()=>({log:localStorage.getItem('mbev.log'), today:(document.getElementById('todayBar')||{}).innerText||'', head:(document.getElementById('rpHead')||{}).innerText||'', split:(document.getElementById('rpSplit')||{}).innerText||'', score:(document.getElementById('scoreBody')||{}).innerText||'', rows:(typeof lastRows!=='undefined'?lastRows:[]).map(r=>[r.name,r.market,r.pass,+(+r.stake||0).toFixed(2)])}));
-async function goReports(p){ await p.evaluate(()=>document.querySelector('.tab[data-view="v-reports"]').click()); await p.waitForTimeout(500); }
+async function goReports(p){ await p.evaluate(()=>document.querySelector('.tab[data-view="v-reports"]').click()); await p.waitForTimeout(500); await p.evaluate(()=>{ const d=document.getElementById('ppPanel'); if(d) d.open=true; }); }   /* v5.131: Paper money is a closed drop down; the owner taps it open */
 (async()=>{
   const t0=Date.now();
   // ---- 1. recording at noon CT (7 hours before the games)
