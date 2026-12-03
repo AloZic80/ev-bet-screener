@@ -7830,8 +7830,8 @@ function gradeRow(r, box){
 /* Backtested "quality" — did rows in this EV range actually hit, historically?
    Persisted across sessions so the sort keeps learning instead of trusting the
    raw stated EV forever. */
-function loadGradeHistory(){ try{ return JSON.parse(localStorage.getItem('mbev.gradehistory')||'{}'); }catch(e){ return {}; } }
-function saveGradeHistory(){ try{ localStorage.setItem('mbev.gradehistory', JSON.stringify(gradeHistory)); }catch(e){} if(SY && SY.on && !SY.applying) syncSoon(8000); }
+function loadGradeHistory(){ try{ return JSON.parse(lsPlain('mbev.gradehistory')||'{}'); }catch(e){ return {}; } }   /* v5.129 (owner 2026-12-03, storage 99%: gradehistory 40%, board 34%): stored compressed once big, like the bet log; nothing is dropped */
+function saveGradeHistory(){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} if(SY && SY.on && !SY.applying) syncSoon(8000); }
 let gradeHistory = loadGradeHistory();
 function bucketOf(gross){ return Math.floor(((gross||0)*100)/5)*5; }   // 5-point EV buckets
 const MIN_BUCKET_SAMPLE = 8;
@@ -8194,7 +8194,7 @@ function logMakeRoom(){ const v=JSON.stringify(logged), put=()=>{ try{ localStor
     const P=A.filter(o=>o && o.pruned).sort((x,y)=>String(x.first||x.at||'')<String(y.first||y.at||'')?-1:1), step=Math.max(20,Math.ceil(P.length/10));
     for(let i=0;i<P.length;i+=step){ const drop=new Set(P.slice(i,i+step)); for(let j=A.length-1;j>=0;j--) if(drop.has(A[j])) A.splice(j,1); syncForgetLocal('watch',[...drop].map(o=>o.k)); wput(A); if(put()) return true; } }catch(e){}   // v5.25 round 2 (HS-5): dropped on this device only
   try{ const cut=ctDay(Date.now()-30*86400e3); let n=0; Object.keys(gradeHistory).forEach(k=>{ const d=String(k).slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d) && d<cut){ delete gradeHistory[k]; n++; } });
-    if(n){ try{ localStorage.setItem('mbev.gradehistory', JSON.stringify(gradeHistory)); }catch(e){} if(put()) return true; } }catch(e){}
+    if(n){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} if(put()) return true; } }catch(e){}
   return false; }
 /* v5.76 (owner 2026-11-28: a bet he added vanished from the Bet log; "we need to save all bets and everything that shows up"): a backup journal. Every bet that was ever in the log is also
    kept here, apart from the log, and only ever added to. A bet that is in the journal, not in the log, and that you did not remove is shown at the top of the Bet log with Restore. */
@@ -11885,7 +11885,7 @@ const KEEP_FIELDS=['mktSharp','mktConsensus','name','game','side','matchup','mat
   'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt'];   // v4.61: priceAt
 function slimRow(r){ const o={}; KEEP_FIELDS.forEach(k=>{ if(r[k]!==undefined) o[k]=r[k]; }); return o; }
 function boardPayload(){ return {v:1, savedAt:new Date().toISOString(), slate:document.getElementById('slate').value, rows:lastRows.map(slimRow)}; }
-function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, JSON.stringify(boardPayload())); }catch(e){} if(SY && SY.on && !SY.applying) syncSoon(8000); }
+function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, lsPack(JSON.stringify(boardPayload()))); }catch(e){}   /* v5.129: compressed once big */ if(SY && SY.on && !SY.applying) syncSoon(8000); }
 function fmtSaved(iso){ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}); }
 function useBoard(payload, label){
   if(!payload || !Array.isArray(payload.rows)) return false;
@@ -11896,7 +11896,7 @@ function useBoard(payload, label){
   return true;
 }
 function restoreBoard(){
-  try{ const p=JSON.parse(localStorage.getItem(BOARD_KEY)||'null'); if(p && p.rows && p.rows.length) useBoard(p,'Saved board'); }catch(e){}
+  try{ const p=JSON.parse(lsPlain(BOARD_KEY)||'null'); if(p && p.rows && p.rows.length) useBoard(p,'Saved board'); }catch(e){}
 }
 function mergeRows(srcKey, rows, priceAt){
   const now=new Date().toISOString(); rows.forEach(r=>{ r.src=srcKey; r.loadedAt=now; if(priceAt) r.priceAt=priceAt; });   /* v4.61: priceAt = when the Worker fetched the prices, set only for a saved answer ('unknown' when it does not say); the best-book choice reads it */
@@ -17274,7 +17274,7 @@ async function syncBoard(){
       SY.applying=true;
       try{
         if(g) saveGradeHistory();
-        let mine=null; try{ mine=JSON.parse(syncLS(BOARD_KEY)||'null'); }catch(e){}
+        let mine=null; try{ mine=JSON.parse(lsPlain(BOARD_KEY)||'null'); }catch(e){}
         const myAt=Date.parse((mine&&mine.savedAt)||'')||0, theirAt=Date.parse(d.j.savedAt||'')||0;
         const local=(lastRows||[]).map(slimRow), theirs=d.j.rows, newer=theirAt>myAt+1000 || !local.length;
         const first=newer?theirs:local, keep=new Set(first.map(r=>r.src));
@@ -17282,7 +17282,7 @@ async function syncBoard(){
         M.bsig=syncBoardSig(theirs, Object.keys(d.j.grade||{}).length);   // what the cloud has — anything else goes up below
         if(syncBoardSig(rows,0)!==syncBoardSig(local,0)){
           const p={v:d.j.v||1, savedAt:new Date(Math.max(myAt,theirAt)||Date.now()).toISOString(), slate:(newer?d.j.slate:(mine&&mine.slate))||d.j.slate, rows};
-          syncLS(BOARD_KEY, JSON.stringify(p)); useBoard(p, newer?'Board from your '+(d.j.by||'other device'):'Board + rows from your '+(d.j.by||'other device'));
+          syncLS(BOARD_KEY, lsPack(JSON.stringify(p))); useBoard(p, newer?'Board from your '+(d.j.by||'other device'):'Board + rows from your '+(d.j.by||'other device'));
         }
       } finally{ SY.applying=false; }
       M.brev=d.stale?-1:(d.rev||brev);
