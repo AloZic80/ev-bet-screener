@@ -20,7 +20,7 @@ const prop=(id,name,team,market,side,price,fair,mkt,gi,sport,extra)=>Object.assi
 const ROWS=[
   prop('perf','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL'),                                  // ◎ 6 of 6 (55–60%)
   prop('five','Dalton Kincaid','BUF','40.5 Receiving Yards','O',0.54,0.60,0.585,G1,'NFL',{loadedAt:iso(NOW-14*60e3)}),         // 5 of 6: price 14 min old
-  prop('lucky','Will Cuylle','SJ','1.5 Shots','O',0.535,0.5546,0.526,G2,'NHL'),                                               // just missed (La Contadora +0.2%)
+  prop('lucky','Will Cuylle','SJ','1.5 Shots','O',0.5275,0.5546,0.526,G2,'NHL'),   /* v5.130 (Novig pre-game fee 3%): price 0.535 -> 0.5275 so he is still a near-miss: La Contadora +0.19% (at 0.535 the fee left -1.19%) */                                               // just missed (La Contadora +0.2%)
   prop('leg','Victor Eklund','NYI','0.5 Shots','O',0.705,0.74,0.725,G2,'NHL'),                                                // 65–70%, not a Perfecta
   Object.assign(prop('kxsp','Seattle Kraken','SEA','+1.5 Spread','',0.62,0.70,0.68,G3,'NHL'),{kind:'spread',book:'Kalshi',src:'api:NHL:lines'}),   // Kalshi underdog spread
   Object.assign(prop('draw','Draw','ARS','Moneyline','',0.278,0.31,0.30,G4,'EPL'),{kind:'moneyline',src:'api:EPL:lines',matchup:'ARS vs CHE'})];  // a soccer Draw (team = home)

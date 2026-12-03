@@ -50,11 +50,11 @@ async function open(b, o){ const ctx=await b.newContext({timezoneId:'America/Chi
     const T=(ha,abbr)=>({ha,id:abbr,abbr,name:abbr+' Team',loc:abbr,nick:'Team',logo:'',rec:'',color:'333333',alt:'ffffff'});
     const ml=(id,team,opp,price,fair,mkt,kind)=>({name:team,team,game:team+' @ '+opp,matchup:team+' @ '+opp,side:'',sport:'NFL',market:kind==='spread'?'+3.5':'Moneyline',kind:kind||'moneyline',book:'Novig',offeredRaw:am(price),offeredProb:price,fairProb:fair,fairRaw:'',mktProb:mkt,stars:null,evModel:'market',
       gameInfo:{state:'pre',startISO:iso(TIP),eventId:'7700'+id,timeCT:'',detail:'',teams:[T('away',team),T('home',opp)]},src:'api:NFL:lines',apiKey:id,loadedAt:iso(NOW-60e3)});
-    // La Contadora by hand, model 42%, market 38%: chance = min(0.42, 0.38 + 0.35 × 0.04) = 0.394 (under 45%: a long-shot moneyline). Novig has no fee.
-    // EV = 0.394/p − 1: A at 36% +9.44%; B at 37% +6.49%; C at 37.5% +5.07%; F at 37.7% +4.51%; D at 38% +3.68%.
+    // La Contadora by hand, model 42%, market 38%: chance = min(0.42, 0.38 + 0.35 × 0.04) = 0.394 (under 45%: a long-shot moneyline). Novig pays 3% × (1 − price) before the game (v5.130).
+    // EV = ((0.394/p − 1) − f) ÷ (1 + f), f = 0.03 × (1 − p). v5.130: the prices were lowered so each EV is where it was: A at 35.3% +9.49%; B at 36.3% +6.51%; C at 36.8% +5.07%; F at 37% +4.51%; D at 37.3% +3.68% (at the old prices 36%, 37%, 37.5%, 37.7% and 38% the fee left +7.38%, +4.51%, +3.13%, +2.59% and +1.79%, and F and D fell under the $1 minimum stake).
     // One long-shot moneyline is already logged today, in B's game. So: A is the 2nd of 3, B is skipped (one a game), C is the 3rd, F and D hit the limit.
-    const ROWS=[ml('A','NYJ','MIA',0.36,0.42,0.38), ml('B','BUF','NEP',0.37,0.42,0.38), ml('C','KCC','LVR',0.375,0.42,0.38), ml('F','DEN','LAC',0.377,0.42,0.38), ml('D','SFO','SEA',0.38,0.42,0.38),
-      // Gap: model 58.5%, market 50%: 8.5 points apart (over 8). Chance 0.50 + 0.35 × 0.085 = 0.52975, EV at 49% = +8.11%: before v4.68 it was staked.
+    const ROWS=[ml('A','NYJ','MIA',0.353,0.42,0.38), ml('B','BUF','NEP',0.363,0.42,0.38), ml('C','KCC','LVR',0.368,0.42,0.38), ml('F','DEN','LAC',0.37,0.42,0.38), ml('D','SFO','SEA',0.373,0.42,0.38),
+      // Gap: model 58.5%, market 50%: 8.5 points apart (over 8). Chance 0.50 + 0.35 × 0.085 = 0.52975, EV at 49% = +6.48% after the Novig pre-game fee (v5.130; +8.11% with no fee): before v4.68 it was staked.
       ml('G','DAL','PHI',0.49,0.585,0.50), ml('S','GBP','CHI',0.49,0.585,0.50,'spread'),
       // No market price: model 40% at 33% (+21% on the model alone): a long-shot moneyline with nothing to confirm it.
       ml('N','DET','MIN',0.33,0.40,null)];
@@ -62,13 +62,13 @@ async function open(b, o){ const ctx=await b.newContext({timezoneId:'America/Chi
     S=await open(b,{NOW,day:DAY,rows:ROWS,log:LOG,books:'Novig'});
     const R=await S.p.evaluate(()=>Object.fromEntries(lastRows.map(r=>[r.apiKey,{stake:+(r.stake||0).toFixed(2), pass:!!r.pass, act:r.actProb!=null?+r.actProb.toFixed(5):null, ev:r.actNet!=null?+(r.actNet*100).toFixed(2):null, n:r.lsmlN||null, gap:!!r.gapRes, watch:!!r.watch,
       flags:(r.flags||[]).map(f=>f[1]).filter(t=>/LONG-SHOT|GAP|limit/.test(t)), dec:decisionHtml(r,cfgRead()).replace(/<br>/g,' · ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}])));
-    check('by hand: A is a long shot at La Contadora 39.4% with EV +9.44%', near(R.A.act,0.394) && near(R.A.ev,9.44), R.A);
+    check('by hand: A is a long shot at La Contadora 39.4% with EV +9.49% (v5.130: Novig pre-game fee 3%, price 35.3%)', near(R.A.act,0.394) && near(R.A.ev,9.49), R.A);
     check('A: the 2nd long-shot moneyline today (one is logged), staked at the smallest bet, $1.00: "LONG-SHOT ML $1.00 smallest bet · market-confirmed · 2 of 3 used today · one a game"', R.A.stake===1 && R.A.n===2 && /^LONG-SHOT ML \$1\.00 smallest bet · market-confirmed · 2 of 3 used today · one a game$/.test(R.A.dec), R.A);
     check('B (+6.49%): no stake and not counted: you already hold a moneyline in its game (the game-line rule says so first; the one-a-game long-shot limit is the backstop)', R.B.stake===0 && R.B.n===null && /^SKIP already bet/.test(R.B.dec), R.B);
     check('C (+5.07%): the 3rd, $1.00, "3 of 3 used today"', R.C.stake===1 && R.C.n===3 && /3 of 3 used today/.test(R.C.dec), R.C);
-    check('F (+4.51%) and D (+3.68%): the limit is reached, no stake, "SKIP long-shot ML limit (3 a day)"', R.F.stake===0 && R.D.stake===0 && /^SKIP long-shot ML limit \(3 a day\)$/.test(R.F.dec) && /^SKIP long-shot ML limit \(3 a day\)$/.test(R.D.dec), {F:R.F, D:R.D});
+    check('F (+4.51%) and D (+3.68%; v5.130: prices 37% and 37.3% with the Novig fee): the limit is reached, no stake, "SKIP long-shot ML limit (3 a day)"', R.F.stake===0 && R.D.stake===0 && /^SKIP long-shot ML limit \(3 a day\)$/.test(R.F.dec) && /^SKIP long-shot ML limit \(3 a day\)$/.test(R.D.dec), {F:R.F, D:R.D});
     check('N, no market price: not offered in any mode ("LONG-SHOT ML · no market price"), no stake', R.N.stake===0 && !R.N.pass && R.N.flags.some(t=>/^LONG-SHOT ML · no market price: not offered in any mode$/.test(t)), R.N);
-    check('G, model 8.5 points above the market: research, no stake, Watch, "RESEARCH model 8+ pts above market · no automatic stake" (her EV +8.11% would have staked it before)', R.G.gap && R.G.watch && R.G.stake===0 && !R.G.pass && near(R.G.ev,8.11) && /^RESEARCH model 8\+ pts above market · no automatic stake$/.test(R.G.dec) && R.G.flags.some(t=>/^MONEYLINE GAP RESEARCH · model 8\+ points above market \(58\.5% vs 50\.0%\)/.test(t)), R.G);
+    check('G, model 8.5 points above the market: research, no stake, Watch, "RESEARCH model 8+ pts above market · no automatic stake" (her EV +6.48% after the Novig fee would have staked it before; was +8.11%)', R.G.gap && R.G.watch && R.G.stake===0 && !R.G.pass && near(R.G.ev,6.48) && /^RESEARCH model 8\+ pts above market · no automatic stake$/.test(R.G.dec) && R.G.flags.some(t=>/^MONEYLINE GAP RESEARCH · model 8\+ points above market \(58\.5% vs 50\.0%\)/.test(t)), R.G);
     check('S, the same gap on a spread: not research (moneylines only)', !R.S.gap && !R.S.flags.some(t=>/GAP/.test(t)), R.S);
     const W=await S.p.evaluate(()=>watchAll().map(o=>({name:o.name, tag:o.tag||null, why:o.why||null})));
     const wg=W.find(o=>o.name==='DAL');

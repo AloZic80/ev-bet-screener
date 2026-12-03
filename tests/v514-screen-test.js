@@ -49,7 +49,7 @@ const paroleFx=()=>{ const rungs=[0.58,0.57,0.56].map((p,i)=>({p,sweet:i===1,net
   check('A5. no page errors', !S.errs.length, S.errs); await S.ctx.close();
 
   // ================= B. no #1 math pick =================
-  S=await open(b,{w:390,h:844,rows:VOLADO,cfg:{books:'Novig',cfgVer:3.03}});
+  S=await open(b,{w:390,h:844,rows:VOLADO,cfg:{books:'Novig',cfgVer:3.03,gameCapPct:'20' /* v5.130: with the Novig pre-game fee the three bets in one game filled the $20 game cap and Five Star got $0; raised (as in invariants-test) because B1/B2 are about the order and the label, not the cap */}});
   let m=await S.p.evaluate(()=>({mode:betMode, banner:!!document.querySelector('#topHint:not([hidden]), .top-hint-go'), txt:document.body.innerText.includes('#1 math pick')}));
   check('B1. 65–70% (nothing here, the bets are under 55–60%) shows no "#1 math pick is under ... Show it ›" banner', m.mode==='safe' && !m.banner && !m.txt, m);
   await S.p.evaluate(()=>setMode('dado')); await S.p.waitForTimeout(400);   /* v5.16 (owner: more tabs): the three 53% bets are 50–55% (50–55%) now */
@@ -93,7 +93,7 @@ const paroleFx=()=>{ const rungs=[0.58,0.57,0.56].map((p,i)=>({p,sweet:i===1,net
   // ================= E. words =================
   S=await open(b,{w:1280,h:900,log:LOG,rows:VOLADO,cfg:{books:'Novig,DraftKings',cfgVer:3.03}});
   await tab(S.p,'v-reports'); const fees=await S.p.evaluate(()=>{ const t=document.getElementById('rgGrid').innerText.replace(/\s+/g,' '); const i=t.indexOf('Novig'); return t.slice(i,i+130); });
-  check('E1. Reports\' Novig fee line is one clear sentence: no fee before the game; once it has started 6% × (1 − price) of what you put up (feeRate: cfg.novig + 0.06 × (1 − price) when live)', /Novig\s*No fee before the game\s*once the game has started: 6% × \(1 − price\) of what you put up/.test(fees) && !/only that extra|0% extra/.test(fees), fees);
+  check('E1. Reports\' Novig fee line is one clear sentence: 3% × (1 − price) of what you put up before the game; once it has started 6% × (1 − price) (v5.130; feeRate: cfg.novig + 0.03 × (1 − price), or 0.06 when live)', /Novig\s*3% × \(1 − price\) of what you put up before the game\s*once the game has started: 6% × \(1 − price\) of what you put up/.test(fees) && !/only that extra|0% extra/.test(fees), fees);
   const why=await S.p.evaluate(()=>{ const r=fl=>({flags:fl.map(t=>['warn',t]),pass:true,stake:0}); return {daily:pkNoStakeWhy(r(['daily max reached — $100 for everything on Sun 11/15\'s games'])), game:pkNoStakeWhy(r(['game cap reached ($20.00 on this game)'])), player:pkNoStakeWhy(r(['PLAYER EXPOSURE · already hold X: no additional stake'])), mini:pkNoStakeWhy(r(['stake under the $1.00 minimum — skip'])), other:pkNoStakeWhy(r([]))}; });
   check('E2. Parlay "no stake" names the cap: daily max, per-game cap, one per player, the minimum (the old line listed all three)', /daily max/.test(why.daily) && !/per game/.test(why.daily) && /per-game cap/.test(why.game) && !/daily/.test(why.game) && /one per player/.test(why.player) && /minimum/.test(why.mini) && /cap or limit/.test(why.other), why);
   const cal=await S.p.evaluate(()=>{ renderCalibration(); return document.getElementById('calEmpty').textContent; });

@@ -14,7 +14,7 @@ async function page(b, saved){ const ctx=await b.newContext({viewport:{width:128
     check('ProphetX at 50%: 2% × (1 − 0.5) = 1% of the stake', near(f['0.5'],0.01), f['0.5']);
     check('ProphetX at 25%: 2% × (1 − 0.25) = 1.5%; at 80%: 2% × 0.2 = 0.4% (the fee shrinks as the price rises)', near(f['0.25'],0.015) && near(f['0.8'],0.004), [f['0.25'],f['0.8']]);
     check('the box is a percentage of net gains: 3% at 50% gives 1.5%', near(f.p3,0.015), f.p3);
-    check('the other books are untouched: Kalshi 3.5% and Polymarket 3.475% at 50%, Novig 0 (3% once live), a licensed book 0, Fliff 2%', near(f.kalshi,0.035) && near(f.poly,0.03475) && near(f.novig,0) && near(f.novigLive,0.03) && near(f.book,0) && near(f.fliff,0.02), f);
+    check('the other books are untouched: Kalshi 3.5% and Polymarket 3.475% at 50%, Novig 1.5% pre-game and 3% live (v5.130: Novig pre-game fee 3% x (1 - price), live 6% x (1 - price)), a licensed book 0, Fliff 2%', near(f.kalshi,0.035) && near(f.poly,0.03475) && near(f.novig,0.015) && near(f.novigLive,0.03) && near(f.book,0) && near(f.fliff,0.02), f);
     // the edge by hand: chance 0.55 at price 0.5 => gross EV 0.10; fee 1% => (0.10 - 0.01) / 1.01
     const hand=(0.10-0.01)/1.01; const exactWinOnly=0.55*(1/0.5-1)*(1-0.02)-0.45;   // 0.55 × 0.98 − 0.45 = 0.089: the true EV when the fee is taken from the win only
     check('by hand: net EV at 55% / price 50% is (0.10 − 0.01) ÷ 1.01 = 8.911%, within 0.02 points of the exact win-only fee (8.900%)', near(hand,0.0891089,1e-6) && near(exactWinOnly,0.089,1e-9) && Math.abs(hand-exactWinOnly)<0.0002, [hand, exactWinOnly]);

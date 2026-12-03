@@ -47,7 +47,7 @@ net EV   = (gross EV − fee) ÷ (1 + fee)          fee as a fraction of the sta
 
 **Example on La Contadora's chance:** 53.60 ÷ 51.92 − 1 = **+3.2%**. Since v4.53 this is the green number on the card and in the board's +EV column; the Model EV is the small line under it and a tile in "Why this play?".
 
-Novig charges no fee before the game, so here net EV = gross EV.
+Novig charges the side that takes a price 3% × price × (1 − price) per contract before the game (3% × (1 − price) of the stake) and 6% × (1 − price) once the game is live (owner 2026-12-03: "Charge Novig 3% pre-game and 6% live, using the Dec 1 formula"; Novig docs, Trading fees). A resting order that nobody takes pays nothing. So net EV is below gross EV by about that fee; the worked example below was written when the pre-game fee was counted as 0: with the fee, the same card is +1.76% net, not +3.23%.
 
 ### Fees, as a fraction of the stake (`feeRate`)
 
@@ -55,7 +55,7 @@ Novig charges no fee before the game, so here net EV = gross EV.
 |---|---|---|
 | Kalshi | 7% × (1 − price) | Kalshi's fee is 7% × price × (1 − price) per contract. Divided by the price paid, that is 7% × (1 − price) of the stake. |
 | Polymarket US | 6.95% × (1 − price) | Same curve. |
-| Novig | 0 before the game; 6% × (1 − price) once it is live | A live taker fee. |
+| Novig | 3% × (1 − price) before the game; 6% × (1 − price) once it is live | A taker fee (v5.130; before it, 0 before the game). A resting order pays nothing. |
 | FanDuel Predicts | 2% ÷ price | The app treats FanDuel's "2% of the payout" as paid on every slip, win or lose, as the slip shows it before you confirm. The payout is stake ÷ price, so the fee is 2% ÷ price of the stake. The 2% is an estimate (Settings › Fees); the app marks these EVs "approximate". |
 | ProphetX | 2% × (1 − price) | Since v5.89 (the owner: ProphetX "charges a 2% fee on net gains"). ProphetX takes 2% of the profit, and only from a win. The profit on $1 at price p is (1 − p) ÷ p, so the expected fee at a fair price is 2% × (1 − p) of the stake; the app counts that on every bet, like Kalshi's. At a 10% edge the difference from the exact win-only fee is under 0.1 point. The 2% is the Settings box "ProphetX % of net gains". |
 | Fliff, licensed books | the % of stake set in Settings | |
@@ -167,7 +167,7 @@ All of these are **estimates**. A bet that passes has an *estimated* edge, not a
 
 - **6 of 6:** a gold ring, a tinted card and "BET NOW". **5 of 6:** a thin ring that names the miss. The list is in "Why this play?".
 - The ring is a label. It never changes a stake.
-- **Example (6 of 6):** model 60%, market 58.5%, price 54% at Novig (no fee).
+- **Example (6 of 6):** model 60%, market 58.5%, price 54% at Novig (no fee in this example, as written before v5.130; Novig now charges 3% × (1 − price) before the game).
   - Conservative chance = 58.5 + 0.35 × 1.5 = **59.0%** (in the zone).
   - EV = 59.025 ÷ 54 − 1 = **+9.3%**.
   - Room = 59.0 − 54.0 = **5.0 points**.

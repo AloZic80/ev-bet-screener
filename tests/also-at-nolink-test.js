@@ -17,7 +17,7 @@ const row=(extra)=>Object.assign({name:'Shane Wright',team:'NSH',game:'NSH @ VGK
   const b=await chromium.launch();
   const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:1280,height:1100}}); await ctx.clock.install({time:new Date(NOW)});
   await ctx.addInitScript(([rows,d,bk])=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorage.setItem('s','1'); localStorage.clear(); localStorage.setItem('mbev.cfg',JSON.stringify({books:bk,bank:'500',cfgVer:3.03})); localStorage.setItem('mbev.cards','1');
-    localStorage.setItem('mbev.board',JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:d,rows})); }catch(e){} }, [[row({apiKey:'nv', book:'Novig', offeredRaw:'-233', offeredProb:0.70})], DAY, 'Novig, Kalshi, Polymarket US']);   // a Novig card: her chance 71.375% vs 70.0%, +2.0% EV
+    localStorage.setItem('mbev.board',JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:d,rows})); }catch(e){} }, [[row({apiKey:'nv', book:'Novig', offeredRaw:'-226', offeredProb:0.693})], DAY, 'Novig, Kalshi, Polymarket US']);   // a Novig card: her chance 71.375% vs 69.3%, +2.1% EV after the Novig pre-game fee (v5.130: the price was 70.0% with no fee, +2.0%; at 70.0% the fee leaves +1.06%, under the 1.5% floor)
   const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html});
     if(/\/live\?/.test(u)){ const bets=JSON.parse(decodeURIComponent(u.split('bets=')[1])); const R={};
