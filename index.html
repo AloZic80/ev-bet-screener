@@ -3058,7 +3058,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="storage-warn" id="storageWarn" role="status" hidden></div><div class="meta cloud-line" id="cloudLine" role="status"></div>
 <details class="lc-dd lc-ms" id="moneyStrip" hidden><summary id="msSum"></summary><div id="msBody" class="lc-ms-b"></div></details>   <!-- v5.121 (owner 2026-12-02: one still line: bets, Lost (every dollar bet), Won back, Net, a quiet possible; click for today, the month and all time) --><!-- v5.25 (ENG-2): a calm note over 80% -->
 <div class="panel look-out" id="lookOut" hidden></div>   <!-- v3.57: bets not graded yet, automatically or by you -->
-<div class="panel" id="logFix" hidden></div>   <!-- v5.77: bets that do not match the book bet they are tied to -->
+<div class="panel" id="logFix" hidden></div><div class="panel" id="logDup" hidden></div><div class="panel" id="logAsk" hidden></div>   <!-- v5.129: a likely duplicate, and a bet the app cannot grade -->   <!-- v5.77: bets that do not match the book bet they are tied to -->
 <div class="panel" id="logLost" hidden></div>   <!-- v5.76: bets that were in your log and are gone -->
 <div class="panel log-orders" id="logOrders" hidden></div>   <!-- v4.17: orders waiting at your books (not bets until they fill) -->
 <div class="panel" id="lcPanel">   <!-- v4.36: Augi's Bet log, step 3: his bet calendar, the day, cover bands, track by, import, on our log and math -->
@@ -8348,7 +8348,7 @@ function resultBadge(b){
 let logRenderLater=false;
 function logEditorOpen(){ return !!document.querySelector('#logBody tr.pl-ed, #logBody tr.editor'); }
 setInterval(()=>{ if(logRenderLater && !logEditorOpen()){ logRenderLater=false; try{ renderLog(); }catch(e){} } }, 1000);
-function renderLog(){ setTimeout(()=>{ try{ jrRender(); }catch(e){} try{ fixRender(); }catch(e){} try{ csvDays(); }catch(e){} try{ lcRender(); }catch(e){ console.error(e); } try{ storageUseRender(); }catch(e){} },0);   /* v5.25: + storage used */   // v4.16: the CSV day list follows the log   // v4.36: and the bet calendar
+function renderLog(){ setTimeout(()=>{ try{ jrRender(); }catch(e){} try{ fixRender(); }catch(e){} try{ dupRender(); }catch(e){} try{ askRender(); }catch(e){} try{ csvDays(); }catch(e){} try{ lcRender(); }catch(e){ console.error(e); } try{ storageUseRender(); }catch(e){} },0);   /* v5.25: + storage used */   // v4.16: the CSV day list follows the log   // v4.36: and the bet calendar
   if(logEditorOpen()){ logRenderLater=true; return; }   // v3.86
   const tb=document.getElementById('logBody'), empty=document.getElementById('logEmpty');
   tb.innerHTML='';
@@ -15954,6 +15954,35 @@ function fixFromFill(L, f){ const w=fillFixWhat(f), idsOf=g=>[g.id].concat(g.ids
   { const S=(window._settlements||[]).find(x=>x && x.book===f.book && x.ref===f.ref && x.oid && x.oid===f.outcome && x.outcome), mineRes=L.gradedBy==='manual';
     if(L.resultSrc!==(BOOK_NAME[f.book]||'') && !(mineRes && !S)) ['result','why','resultSrc','gradedBy'].forEach(k=>{ delete L[k]; }); }   /* a result ESPN gave was another game's (kept in edits): the book's own result is applied on the next read. A result you typed yourself stays, unless the book's own result for this bet is already in hand (Fix takes the book's) */
   noteFillRef(L, f); L.fixedFrom=f.book; saveLog(); return 'fixed'; }
+/* v5.129 (owner 2026-12-03: two Dawson Mercer O 1.5 Shots, one a duplicate): ask about a likely duplicate, and ask for the result of a bet the app cannot grade. A question only: nothing is removed or graded until you press a button. */
+function dupMs(b){ const p=Date.parse(b.placedAt); return isNaN(p)?loggedAtOf(b):p; }
+function dupKeyOf(b){ return nrmT(b.name)+'|'+nrmT(b.market)+'|'+String(b.side||'')+'|'+String(b.sport||'').toLowerCase(); }
+function dupList(){ const out=[], L=(logged||[]).filter(b=>b && !b.sold && b.kind!=='parlay' && !b.removed && +b.stake>0);
+  for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i], c=L[j];
+    if((a.dupOk||[]).includes(c.id) || (c.dupOk||[]).includes(a.id)) continue;
+    if(dupKeyOf(a)!==dupKeyOf(c) || (gameDayOf(a)||a.date)!==(gameDayOf(c)||c.date)) continue;
+    const ta=dupMs(a), tc=dupMs(c); if(isNaN(ta)||isNaN(tc)||Math.abs(ta-tc)>10*60e3) continue;
+    const lo=Math.min(+a.stake,+c.stake), hi=Math.max(+a.stake,+c.stake); if(hi>lo*1.25) continue;
+    out.push({a:a, b:c}); }
+  return out; }
+function dupRender(){ const el=document.getElementById('logDup'); if(!el) return; let M=[]; try{ M=dupList(); }catch(e){ console.warn('dup list', e); M=[]; }
+  if(!M.length){ el.hidden=true; el.textContent=''; return; }
+  el.hidden=false; el.textContent=''; const h=document.createElement('div'); h.className='meta'; h.textContent='⚠ Looks like the same bet saved twice ('+M.length+'). Nothing is removed until you press a button.'; el.appendChild(h);
+  const dsc=b=>(b.name||'?')+' '+(b.market||'')+' · '+(b.book||'')+' '+(b.odds!=null?b.odds:'')+' · $'+(+b.stake||0).toFixed(2)+' · bet '+betTimeTxt(b);
+  M.forEach(x=>{ const row=document.createElement('div'), t=document.createElement('span'); row.className='fx-row'; t.textContent='A: '+dsc(x.a)+'   B: '+dsc(x.b)+'. ';
+    const mk=(txt,cls,fn)=>{ const k=document.createElement('button'); k.type='button'; k.className=cls+' sm'; k.textContent=txt; k.onclick=function(){ fn(); saveLog(); renderLog(); renderPerf(); renderTodayBar(); refresh(); }; return k; };
+    row.appendChild(t);
+    row.appendChild(mk('Keep A, remove B','log',()=>removeBet(x.b,0))); row.appendChild(document.createTextNode(' '));
+    row.appendChild(mk('Keep B, remove A','log',()=>removeBet(x.a,0))); row.appendChild(document.createTextNode(' '));
+    row.appendChild(mk('They are two bets','ghost',()=>{ x.a.dupOk=(x.a.dupOk||[]).concat(x.b.id); x.b.dupOk=(x.b.dupOk||[]).concat(x.a.id); }));
+    el.appendChild(row); }); }
+function askList(){ const now=Date.now(); return (logged||[]).filter(b=>{ if(!b || b.sold || b.kind==='parlay' || b.result || b.askSkip) return false; const st=Date.parse(b.start); return !isNaN(st) && now-st>9*3600e3; }); }
+function askRender(){ const el=document.getElementById('logAsk'); if(!el) return; let M=[]; try{ M=askList(); }catch(e){ console.warn('ask list', e); M=[]; }
+  if(!M.length){ el.hidden=true; el.textContent=''; return; }
+  el.hidden=false; el.textContent=''; const h=document.createElement('div'); h.className='meta'; h.textContent='❓ '+M.length+' bet'+(M.length===1?' is':'s are')+' still open long after the game and the app cannot read the result. Tell it what happened (saved as your answer; void is on the bet’s own card).'; el.appendChild(h);
+  M.forEach(b=>{ const row=document.createElement('div'), t=document.createElement('span'); row.className='fx-row'; t.textContent=(b.name||'?')+' '+(b.market||'')+' · '+(b.book||'')+' · $'+(+b.stake||0).toFixed(2)+' · '+abDayWord(gameDayOf(b)||b.date)+'. '; row.appendChild(t);
+    [['win','Won'],['loss','Lost'],['push','Push']].forEach(r=>{ const k=document.createElement('button'); k.type='button'; k.className='log sm'; k.textContent=r[1]; k.onclick=function(){ b.result=r[0]; b.gradedBy='manual'; b.resultSrc='you'; delete b.why; gradeRemember(b); saveLog(); renderLog(); renderPerf(); renderTodayBar(); refresh(); }; row.appendChild(k); row.appendChild(document.createTextNode(' ')); });
+    const sk=document.createElement('button'); sk.type='button'; sk.className='ghost sm'; sk.textContent='Ask me later'; sk.onclick=function(){ b.askSkip=true; saveLog(); askRender(); }; row.appendChild(sk); el.appendChild(row); }); }
 function fixRender(){ const el=document.getElementById('logFix'); if(!el) return; let M=[]; try{ M=fixList(); }catch(e){ console.warn('fix list', e); M=[]; }
   if(!M.length){ el.hidden=true; el.textContent=''; return; }
   el.hidden=false; el.textContent=''; const h=document.createElement('div'); h.className='meta';
