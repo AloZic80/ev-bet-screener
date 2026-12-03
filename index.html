@@ -2894,7 +2894,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
       <div class="field"><label for="fKalshi">Kalshi % of price</label><input id="fKalshi" type="number" value="7" step="0.5"></div>
       <div class="field"><label for="fProphet">ProphetX % of net gains</label><input id="fProphet" type="number" value="2" step="0.25"></div>
       <div class="field"><label for="fPoly" title="Charged as 6.95% × (1 − price) of what you put up, the same way as Kalshi (not a flat 6.95% of the price).">Polymarket US % of price (× (1 − price))</label><input id="fPoly" type="number" value="6.95" step="0.05"></div>
-      <div class="field"><label for="fNovig" title="Novig charges nothing before the game. Once the game has started, takers pay 6% × price × (1 − price) per contract, which is 6% × (1 − price) of what you put up; the screener adds that itself to a bet on a game that has started (the board, + Add a bet and the bet editor). This box is only an extra on top.">Novig % of stake (extra)</label><input id="fNovig" type="number" value="0" step="0.25"></div>
+      <div class="field"><label for="fNovig" title="Novig charges the side that takes a price (a resting order pays nothing). Before the game it is 3% × price × (1 − price) per contract, which is 3% × (1 − price) of what you put up; once the game has started it is 6% × (1 − price). The screener adds that itself (v5.130). This box is only an extra on top, so leave it at 0.">Novig % of stake (extra)</label><input id="fNovig" type="number" value="0" step="0.25"></div>
       <div class="field"><label for="fFliff">Fliff % of stake</label><input id="fFliff" type="number" value="0" step="0.25"></div>
       <div class="field"><label for="fFdp" title="FanDuel Predicts charges a fee on the potential payout (shown on the slip before you confirm). 2 is the higher of what reviews report — change it to what your slips show.">FanDuel Predicts % of payout</label><input id="fFdp" type="number" value="2" step="0.25"></div>
       <div class="field"><label for="fBook">Licensed books % of stake</label><input id="fBook" type="number" value="0" step="0.25"></div>
@@ -3440,12 +3440,12 @@ function oddsIn(t){ const s=String(t==null?'':t).replace(/[\u2212\u2012\u2013\u2
   const m=s.match(/^([+-]?)\s*(\d+)$/); if(m && +m[2]>=100) return (m[1]==='-'?'-':'+')+String(+m[2]);
   return null; }
 function pct(x,d){ return (x*100).toFixed(d===undefined?1:d)+'%'; }
-function feeRate(bookRaw, prob, cfg, live){   // v3.03: Polymarket US on Kalshi's curve (6.95%); Novig's 6% curve only once the game is live
+function feeRate(bookRaw, prob, cfg, live){   // v3.03: Polymarket US on Kalshi's curve (6.95%); Novig: 3% x (1 - price) before the game and 6% live (v5.130)
   const b=(bookRaw||'').toLowerCase();
   if(b.includes('kalshi')) return (cfg.kalshi/100)*(1-prob);
   if(b.includes('prophet')) return (cfg.prophet/100)*(1-prob);   // v5.89 (owner 2026-11-29: ProphetX "charges a 2% fee on net gains"): 2% of the profit, and the profit on $1 staked at price p is (1 - p) / p. Counted as paid on every bet like Kalshi's, that is 2% x (1 - p) of the stake: the exact expected fee when the bet is fairly priced (it is only taken from a win), and within 0.1 point of it at a 10% edge
   if(b.includes('polymarket')) return (cfg.poly/100)*(1-prob);
-  if(b.includes('novig')) return cfg.novig/100 + (live ? 0.06*(1-prob) : 0);
+  if(b.includes('novig')) return cfg.novig/100 + (live ? 0.06 : 0.03)*(1-prob);   /* v5.130 (owner 2026-12-03: "Charge Novig 3% pre-game and 6% live, using the Dec 1 formula"): the taker pays c x P x (1 - P) per contract, so c x (1 - P) of the stake; c is 0.03 before the game and 0.06 live. The Settings box stays an extra on top (default 0) */
   if(b.includes('fliff')) return cfg.fliff/100;
   if(b.includes('fanduel') && b.includes('predict')) return (cfg.fdp>=0?cfg.fdp:2)/100/Math.max(prob,0.01);   // v3.09: % of the payout = % ÷ price of the stake
   return cfg.book/100;
@@ -12147,7 +12147,7 @@ function rgPaint(){ const el=document.getElementById('rgGrid'); if(!el) return; 
       T('Books you bet',c.books.length?c.books.length+' books':'all books',c.books.slice(0,6).join(', ')+(c.books.length>6?'…':''))+'</div>'+
     '<div class="rg-g"><h3>Stake sizing</h3>'+T('Bankroll',usd(c.bank))+T('Kelly',String(c.kelly),'× edge after a '+String(c.shrink)+' haircut: together '+String(+((+c.kelly)*(+c.shrink)).toFixed(4))+' of full Kelly')+T('Bets',usd(c.sMin)+' to '+usd(c.sMax))+T('Model weight',String(c.mWeight),'0 = market only, 1 = model only')+'</div>'+
     '<div class="rg-g"><h3>Limits</h3>'+T('Per game',c.gameCapPct+'%',usd(c.gameCap))+T('Daily max',c.dayMaxPct+'%',c.dayMax>0?usd(c.dayMax)+' · the Hard stop asks past it':'off')+T('Mode',(MODES[c.mode]&&MODES[c.mode].label)||c.mode||'Safe')+'</div>'+
-    '<div class="rg-g"><h3>Fees</h3>'+T('Kalshi',F.kalshi+'% of price','× (1 − price)')+T('Polymarket US',F.poly+'% of price','× (1 − price), the same way as Kalshi')+T('Novig',(F.novig>0?F.novig+'% of stake':'No fee')+' before the game','once the game has started: 6% × (1 − price) of what you put up'+(F.novig>0?', plus your '+F.novig+'%':''))+T('ProphetX',F.prophet+'% of net gains','× (1 − price) of the stake: ProphetX takes its fee from the winnings only; counted as paid on every bet it is this much, exact when the price is fair')+T('Licensed books',F.book+'% of stake')+'</div>'; }
+    '<div class="rg-g"><h3>Fees</h3>'+T('Kalshi',F.kalshi+'% of price','× (1 − price)')+T('Polymarket US',F.poly+'% of price','× (1 − price), the same way as Kalshi')+T('Novig','3% × (1 − price) of what you put up before the game'+(F.novig>0?', plus your '+F.novig+'%':''),'once the game has started: 6% × (1 − price) of what you put up. Only the side that takes a price pays it; a resting order pays nothing')+T('ProphetX',F.prophet+'% of net gains','× (1 − price) of the stake: ProphetX takes its fee from the winnings only; counted as paid on every bet it is this much, exact when the price is fair')+T('Licensed books',F.book+'% of stake')+'</div>'; }
 try{ cnPaint(); crPaint(); rgPaint();
   document.getElementById('cnTest').addEventListener('click',cnTest);
   document.getElementById('crRefresh').addEventListener('click',crRefresh);
@@ -15777,7 +15777,7 @@ function fillDescOk0(f){ const b=f&&f.bet||{}; if(!f || f.action==='sell' || !(f
   if(b.kind==='prop') return !!(b.player && b.statText && b.line!=null && (b.side==='O'||b.side==='U'));
   if(b.kind==='moneyline') return !!(b.team || fillSideName(b)); if(b.kind==='spread') return !!((b.team || fillSideName(b)) && b.line!=null); if(b.kind==='total') return b.line!=null && (b.side==='O'||b.side==='U'); return false; }   /* v5.77: + a side named in words */
 function autoAddFromDesc(f){ const b=f.bet, book=FILL_NAME[f.book], prob=+f.price, stake=Math.round(((+f.cost||0)+(+f.fee||0))*100)/100;
-  const fee=f.fee!=null&&f.cost?(+f.fee)/(+f.cost):feeRate(book,prob,cfgRead().fees), st=Date.parse(b.start);
+  const fee=f.fee!=null&&f.cost?(+f.fee)/(+f.cost):(f.book==='novig'?0 /* v5.130: Novig leaves the fee out of a fill that paid none (a resting order that someone took) */:feeRate(book,prob,cfgRead().fees)), st=Date.parse(b.start);
   const side1=(b.kind==='moneyline'||b.kind==='spread')?fillSideName(b):'';   /* v5.77: the side in the book's own words when it has no team code */
   const game=b.away&&b.home?normAbbr(b.away)+' @ '+normAbbr(b.home):(b.teamsCode||(side1?fillGameWords(b):''));
   const market=b.kind==='prop'?b.line+' '+prettyStat(b.statText):b.kind==='total'?b.line+' Total':b.kind==='spread'?(b.line>0?'+':'')+b.line+' Spread':'Moneyline';
@@ -15790,7 +15790,7 @@ function autoAddFromDesc(f){ const b=f.bet, book=FILL_NAME[f.book], prob=+f.pric
   notePlaced(L,f); saveLog(); }
 function autoAddFromRow(r,f){   // a bet on your board — log it for you, at the price and cost the book filled
   const book=FILL_NAME[f.book], prob=f.price, stake=+((+f.cost||0)+(+f.fee||0)).toFixed(2);
-  const fee=f.fee!=null&&f.cost?(+f.fee)/(+f.cost):feeRate(book,prob,cfgRead().fees);
+  const fee=f.fee!=null&&f.cost?(+f.fee)/(+f.cost):(f.book==='novig'?0 /* v5.130: Novig leaves the fee out of a fill that paid none (a resting order that someone took) */:feeRate(book,prob,cfgRead().fees));
   const gross=r.fairProb!=null?r.fairProb/prob-1:null;
   addToLog(Object.assign({}, r, {book, offeredRaw:fmtOdds(Math.round(americanOf(prob))), offeredProb:prob, stake, fee, gross, net:gross==null?null:(gross-fee)/(1+fee), said:saidOf(r), _fill:true /* v4.86: a fill is your own bet in its record */}));
   const L=logged[logged.length-1]; L.autoFrom=f.book; L.fills=[f.id]; L.fillQty=+f.qty||0; L.fillCost=stake; L.fillFee=+(+f.fee||0).toFixed(4) /* v5.12 (bug): the fee in fillCost, so a later order adds to it (linkFill) */; L.fillBy={[f.id]:{q:L.fillQty, cost:stake, fee:L.fillFee}} /* v5.26 round 2 (B2) */; noteFillRef(L,f);
