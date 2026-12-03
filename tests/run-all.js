@@ -271,6 +271,7 @@ const runs = [
   ['v5.128: PropLine books (no Hard Rock, Novig and ProphetX in), Autopilot skips PropLine rows, ProphetX no-prefill note', 'v5128-plb-books-test.js', []],
   ['v5.129: the BettingPros call plan card (windows, hold-back, Save, Clear) on the Control page', 'v5129-bp-plan-test.js', []],
   ['v5.129: the Novig "Type this" ticket and the Contract line in Copy for Claude', 'v5129-novig-ticket-test.js', []],
+  ['v5.129: today by who placed it (By hand, Autopilot, Hands-free, Book fill, Untagged) and the Hands-free tag', 'v5129-by-system-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
