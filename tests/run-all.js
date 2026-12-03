@@ -274,6 +274,8 @@ const runs = [
   ['v5.129: today by who placed it (By hand, Autopilot, Hands-free, Book fill, Untagged) and the Hands-free tag', 'v5129-by-system-test.js', []],
   ['v5.129: the grade history and the saved board are stored compressed once big, and read back exactly', 'v5129-storage-test.js', []],
   ['v5.129: the Bet log asks about a likely duplicate, and for the result of a bet it cannot grade', 'v5129-dup-ask-test.js', []],
+  ['v5.131: Paper money is a closed drop down; the extra Novig % note', 'v5131-paper-dropdown-test.js', []],
+  ['v5.131: Reports Automated only (Autopilot and Hands-free blocks, wins, losses, progress to 1,000)', 'v5131-automated-only-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
