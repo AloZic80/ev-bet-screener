@@ -13,7 +13,7 @@ const row=(id,name,book,price,fair,mkt,extra)=>Object.assign({name,team:'PHX',ga
 const ROWS=[
   row('both','Both Outlier','Novig',0.60,0.80,0.62,{market:'0.5 Blocks'}),            // model EV +33%, gap 18 pts
   row('gap','Gap Outlier','Novig',0.66,0.70,0.60,{market:'0.5 Steals'}),              // model EV +6%, gap 10 pts
-  row('ev','Ev Outlier','Novig',0.50,0.60,0.56,{market:'4.5 Assists'}),               // model EV +20%, gap 4 pts
+  row('ev','Ev Outlier','Novig',0.50,0.60,0.56,{market:'4.5 Assists'}),               // model EV +20% before the fee, +18.2% after the Novig pre-game fee (v5.130: (0.2 − 0.015) ÷ 1.015); gap 4 pts
   row('nov','Same Bet','Novig',0.54,0.60,0.585,{market:'2.5 Threes'}),                // the same bet at two books: Novig is the better price
   row('dk','Same Bet','DraftKings',0.555,0.60,0.585,{market:'2.5 Threes'}),
   row('far','Far Pick','Novig',0.55,0.60,0.59,{market:'6.5 Rebounds'}),
@@ -29,7 +29,7 @@ const ROWS=[
   const O=await p.evaluate(()=>{ const f=k=>{ const r=lastRows.find(x=>x.apiKey===k); return {out:!!r.outlier, why:r.outlierWhy||'', flag:(r.flags.find(x=>/OUTLIER/.test(x[1]))||[,''])[1]}; }; return {both:f('both'), gap:f('gap'), ev:f('ev')}; });
   check('2. both triggers: "OUTLIER · model EV above 15% and model–market gap above 8 pts"', O.both.out && O.both.why==='OUTLIER · model EV above 15% and model–market gap above 8 pts' && /stake capped at the minimum$/.test(O.both.flag), O.both);
   check('2. the gap alone: "MODEL–MARKET OUTLIER · model 70.0%, market 60.0% · gap 10.0 pts exceeds your 8-pt limit"', O.gap.out && O.gap.why==='MODEL–MARKET OUTLIER · model 70.0%, market 60.0% · gap 10.0 pts exceeds your 8-pt limit', O.gap);
-  check('2. the model EV alone names it model-only, and gives La Contadora’s EV beside it', O.ev.out && /^MODEL EV OUTLIER · model-only EV \+20\.0% exceeds your 15% trust limit · La Contadora EV [+−-]?\d+\.\d%$/.test(O.ev.why), O.ev);
+  check('2. the model EV alone (+18.2% after the Novig pre-game fee, v5.130; was +20.0%) names it model-only, and gives La Contadora’s EV beside it', O.ev.out && /^MODEL EV OUTLIER · model-only EV \+18\.2% exceeds your 15% trust limit · La Contadora EV [+−-]?\d+\.\d%$/.test(O.ev.why), O.ev);
   // ---- 3. far-off also-at price ----
   const A=await p.evaluate(()=>{ const r=lastRows.find(x=>x.apiKey==='far'), al=altBooksOf(r), d=al.find(a=>/DraftKings/.test(a.book)); return {n:al.length, far:d&&d.far, ok:d&&d.ok, gap:d&&+d.gap.toFixed(3), vl:(lastRows.find(x=>x.apiKey==='farx').verifyLine)||null, html:altBooksHtml(r)}; });
   check('3. a price 14 pts from the market: ⚠ verify line, never OK ✓, the gap saved on the row', A.far===true && A.ok===false && A.gap===0.14 && A.vl && A.vl.gap===0.14 && A.vl.book==='DraftKings' && /⚠ verify line/.test(A.html) && /VERIFY LINE\/MARKET · price 45\.0%, market 59\.0% · gap 14\.0 pts/.test(A.html) && !/OK ✓/.test(A.html), {far:A.far, ok:A.ok, gap:A.gap, vl:A.vl});

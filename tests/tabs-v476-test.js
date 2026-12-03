@@ -38,9 +38,9 @@ const WANT={boring:['Alpha Boring','Bravo Heavy'], tranqui:['Charlie Strong'], s
     const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); check(W+' px: no sideways scroll', over<=0, over);
     check('no page errors ('+W+')', !errs.length, errs); await ctx.close(); }
   // YES / NO (Alonzo, 11/12: "what the hell does, JUST MISSED floor by blah blah. Like, Do i Still Bet or not?"). In 45–50%: Golf Coin is
-  // approved (47% at 43%: +9.3%); India Near just missed: model 50%, market 45% → La Contadora 45% + 0.35 × 5 = 46.75%, at 46.38% (+116) her EV is
-  // 46.75 / 46.38 − 1 = +0.80%, under the 1.5% floor (still 0% or better). Labels only: the stakes are what they were.
-  { const NEAR=Object.assign(row('i','India Near',0.50), {mktProb:0.45, offeredProb:0.4638, offeredRaw:am(0.4638)});
+  // approved (47% at 43%: +9.3%); India Near just missed: model 50%, market 45% → La Contadora 45% + 0.35 × 5 = 46.75%, at 45.64% (+119) her EV is
+  // ((46.75 / 45.64 − 1) − 3% × (1 − 0.4564)) ÷ (1 + 3% × (1 − 0.4564)) = +0.79%, about +0.80%, under the 1.5% floor (v5.130: Novig pre-game fee 3%; the price was 46.38% with no fee) (still 0% or better). Labels only: the stakes are what they were.
+  { const NEAR=Object.assign(row('i','India Near',0.50), {mktProb:0.45, offeredProb:0.4564, offeredRaw:am(0.4564)});
     const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:1280,height:1000}}); await ctx.clock.install({time:new Date(NOW)});
     await ctx.addInitScript(([R,d])=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorage.setItem('s','1'); localStorage.clear(); localStorage.setItem('mbev.cfg',JSON.stringify({books:'Novig',bank:'500',cfgVer:3.03})); localStorage.setItem('mbev.cards','1'); localStorage.setItem('mbev.board',JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:d,rows:R})); }catch(e){} },[[row('g','Golf Coin',0.47), NEAR],DAY]);
     const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));

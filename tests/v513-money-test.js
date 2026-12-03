@@ -107,7 +107,7 @@ const LOG=[
   const fk=await form('Kalshi','40'), fp=await form('Polymarket US','25'), fn=await form('Novig','40');
   check('E1: the form: Kalshi $10 at 40% says "= 40¢ + fee = +140 paid"', /^= 40¢ \+ fee = \+140 paid/.test(fk), fk);
   check('E1: the form: Polymarket US $10 at 25% says "= 25¢ + fee = +280 paid"', /^= 25¢ \+ fee = \+280 paid/.test(fp), fp);
-  check('E1: the form: Novig $10 at 40% (no fee) says "= +150"', /^= \+150 \(/.test(fn), fn);
+  check('E1: the form: Novig $10 at 40% says "= 40¢ + fee = +146 paid" (v5.130: Novig pre-game fee 3% × (1 − 0.4) = 1.8% of the stake: (1.5 − 0.018) ÷ 1.018 = +145.6, was "= +150" with no fee)', /^= 40¢ \+ fee = \+146 paid/.test(fn), fn);
   await form('Kalshi','40'); await p.fill('#abHost .eb-win',''); await p.waitForTimeout(100);
   const verdict=await p.$eval('#abVerdict',e=>e.textContent.replace(/\s+/g,' ')).catch(()=>'');
   const n1=await p.evaluate(()=>logged.length); for(let i=0;i<4 && await p.evaluate(()=>logged.length)===n1;i++){ await p.click('#abHost .eb-save'); await p.waitForTimeout(400); }

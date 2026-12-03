@@ -15,8 +15,8 @@ const GI=g=>({state:'pre',startISO:iso(KO+g*10*60e3),eventId:'80800'+g,timeCT:''
 const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const prop=(id,name,stat,price,g,book,loadedAgo)=>({name,team:'A'+g,game:'A'+g+' @ H'+g,matchup:'A'+g+' @ H'+g,side:'O',sport:'NBA',market:'20.5 '+stat,kind:'prop',book,offeredRaw:am(price),offeredProb:price,fairProb:0.58,fairRaw:am(0.58),mktProb:0.56,stars:4,evModel:'projection',projValue:22,gameInfo:GI(g),src:'api:NBA:props',apiKey:id,loadedAt:iso(NOW-loadedAgo)});
 // La Contadora by hand: chance = min(0.58, 0.56 + 0.35 × 0.02) = 0.567. EV at price p with fee f = ((0.567/p − 1) − f)/(1 + f).
-// Fees (Settings defaults): Novig 0 before the game; Kalshi 7% × (1 − p); Polymarket US 6.95% × (1 − p).
-const Q=0.567, ev=(p,f)=>((Q/p-1)-(f||0))/(1+(f||0)), kf=p=>0.07*(1-p), pf=p=>0.0695*(1-p);
+// Fees (Settings defaults): Novig 3% × (1 − p) before the game (v5.130; it was 0); Kalshi 7% × (1 − p); Polymarket US 6.95% × (1 − p).
+const Q=0.567, ev=(p,f)=>((Q/p-1)-(f||0))/(1+(f||0)), kf=p=>0.07*(1-p), pf=p=>0.0695*(1-p), nf=p=>0.03*(1-p), evN=p=>ev(p,nf(p)), solveN=t=>{ let lo=0.3, hi=0.7; for(let i=0;i<60;i++){ const m=(lo+hi)/2; if(evN(m)>t) lo=m; else hi=m; } return (lo+hi)/2; };   /* v5.130: Novig pays 3% × (1 − price) before the game; solveN finds the Novig price that gives an EV */
 async function open(b, rows, books, live, extra){ const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:1280,height:900}}); await ctx.clock.install({time:new Date(NOW)});
   await ctx.addInitScript(([R,d,bk,xc,cards])=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorage.setItem('s','1'); localStorage.clear(); localStorage.setItem('mbev.cfg',JSON.stringify(Object.assign({books:bk,bank:'500',cfgVer:3.03}, xc||{}))); localStorage.setItem('mbev.cards',cards||'0');
     localStorage.setItem('mbev.board',JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:d,rows:R})); }catch(e){} },[rows,DAY,books,(extra&&extra.cfg)||null,(extra&&extra.cards)||null]);
@@ -43,9 +43,9 @@ const near=(a,b)=>Math.abs(a-b)<1e-6;
   { let alt={novig:0.515};
     S=await open(b, [prop('s','Swap Row','Points',0.52,1,'DraftKings',60e3)], 'Novig, Kalshi, Polymarket, Bovada', (k,i,bk)=>alt[bk]||null);
     const floor=await S.p.evaluate(()=>cfgRead().eMin), fees=await S.p.evaluate(()=>cfgRead().fees);
-    check('the fees used by hand are the Settings defaults (Kalshi 7, Polymarket US 6.95, Novig 0) and the floor is '+(floor*100).toFixed(1)+'%', fees.kalshi===7 && fees.poly===6.95 && !fees.novig && floor>0, {fees, floor});
+    check('the fees used by hand are the Settings defaults (Kalshi 7, Polymarket US 6.95, Novig 0 plus its built-in 3% × (1 − price) before the game, v5.130) and the floor is '+(floor*100).toFixed(1)+'%', fees.kalshi===7 && fees.poly===6.95 && !fees.novig && floor>0, {fees, floor});
     await S.p.waitForTimeout(600); v=await look(S,'s');
-    check('a DraftKings row (not your book) shows "for you: Novig" at 51.5% (EV '+(ev(0.515)*100).toFixed(2)+'%)', v.book==='Novig' && near(v.price,0.515) && v.swap && v.swap.from==='DraftKings', v);
+    check('a DraftKings row (not your book) shows "for you: Novig" at 51.5% (EV '+(evN(0.515)*100).toFixed(2)+'% after its pre-game fee)', v.book==='Novig' && near(v.price,0.515) && v.swap && v.swap.from==='DraftKings', v);
     alt={kalshi:0.56};
     check('by hand: Kalshi 56% after its fee is EV '+(ev(0.56,kf(0.56))*100).toFixed(2)+'%, under the floor', ev(0.56,kf(0.56))<floor, null);
     await press(S); v=await look(S,'s');
@@ -67,8 +67,8 @@ const near=(a,b)=>Math.abs(a-b)<1e-6;
     /* v5.05: the card showed Kalshi on the press before (above), so Kalshi is the book that could not be read on this one (it was Novig while Kalshi was skipped) */
     check('a bet taken from it saves the reason (exchange_unreadable), that it was a swap from DraftKings, and the book that could not be read (v5.05: Kalshi, the book shown before this press)', sv && sv.bypass==='exchange_unreadable' && sv.swap===true && sv.from==='DraftKings' && sv.swapFrom==='Kalshi', sv);
     check('its tooltip says so: "Kalshi could not be read on the last scan; Polymarket US is the best fresh price that clears your floor" (v5.05: Kalshi, was Novig)', v.titles.some(t=>/Kalshi could not be read on the last scan; Polymarket US is the best fresh price that clears your floor/.test(t)), v.titles);
-    const pn=ev(0.53,pf(0.53)), nIn=Q/(1+pn+0.0015), nOut=Q/(1+pn+0.006);
-    check('by hand: next to Polymarket US 53% (EV '+(pn*100).toFixed(3)+'%), Novig at '+(nIn*100).toFixed(3)+'% is 0.15 points better and Novig at '+(nOut*100).toFixed(3)+'% is 0.6 points better', near(ev(nIn)-pn,0.0015) && near(ev(nOut)-pn,0.006), null);
+    const pn=ev(0.53,pf(0.53)), nIn=solveN(pn+0.0015), nOut=solveN(pn+0.006);   /* v5.130: with the Novig fee the price is solved, not Q ÷ (1 + EV) */
+    check('by hand: next to Polymarket US 53% (EV '+(pn*100).toFixed(3)+'%), Novig at '+(nIn*100).toFixed(3)+'% is 0.15 points better and Novig at '+(nOut*100).toFixed(3)+'% is 0.6 points better', near(evN(nIn)-pn,0.0015) && near(evN(nOut)-pn,0.006), null);
     alt={poly:0.53, novig:nIn}; await press(S); v=await look(S,'s');
     check('press: both read; Novig is better by only 0.15 points, so the book shown (Polymarket US) keeps its place', v.book==='Polymarket US' && near(v.price,0.53) && !v.swap.bypass, v);
     alt={poly:0.53, novig:nOut}; await press(S); v=await look(S,'s');
@@ -101,7 +101,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-6;
     const op=await S.p.evaluate(()=>{ const g=at=>({startTime:new Date(Date.now()+3600e3).toISOString(), away:'AAA', home:'BBB', at, books:{'bovada.lv':{'45.5':{Over:1.9,Under:1.9}}}, sharp:{'45.5':{Over:0.5,Under:0.5}}}); return [opToRows([g()],'NFL').rows.map(r=>r.priceAt), opToRows([g('2026-11-11T18:50:00Z')],'NFL').rows.map(r=>r.priceAt)]; });
     check('OddsPapi totals (the Worker keeps each game 15 minutes and does not say when it was read) carry no time: "unknown"; a time on the game is used if one is sent', op[0].length===2 && op[0].every(x=>x==='unknown') && op[1].length===2 && op[1].every(x=>x==='2026-11-11T18:50:00.000Z'), op);
     const floor=await S.p.evaluate(()=>cfgRead().eMin);
-    check('by hand: Novig 52.2% (EV '+(ev(0.522)*100).toFixed(2)+'%) is worse than BetMGM −108 (52%, EV '+(ev(0.52)*100).toFixed(2)+'%) and clears the floor', ev(0.522)<ev(0.52) && ev(0.522)>=floor, null);
+    check('by hand: Novig 52.2% (EV '+(evN(0.522)*100).toFixed(2)+'% after its pre-game fee) is worse than BetMGM −108 (52%, EV '+(ev(0.52)*100).toFixed(2)+'%) and clears the floor', evN(0.522)<ev(0.52) && evN(0.522)>=floor, null);
     const load=async()=>{ await S.p.evaluate(async()=>{ window._loadAnyway='NBA'; await loadApi(false,'NBA'); }); await S.p.waitForTimeout(300); return S.p.evaluate(gi=>{ const r=lastRows.find(x=>x.name==='Cache Guy'); if(!r) return null; r.apiKey='cg'; r.gameInfo=gi; refresh(); return r.apiKey; }, GI(1)); };   /* the ESPN stub has no games: the test gives the row its game */
     await load(); v=await look(S,'cg');
     const kept=await S.p.evaluate(()=>slimRow(lastRows.find(x=>x.name==='Cache Guy')).priceAt);
@@ -144,7 +144,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-6;
     check('no page errors (live)', !S.errs.length, S.errs); await S.ctx.close(); }
   // ================= freshness: only a read of the book shown makes its price new (owner: "Ok fix it and build") =================
   { const rows=[prop('f','Old Bovada','Points',0.52,1,'Bovada',12*60e3), prop('g','Old Kalshi','Rebounds',0.52,2,'Kalshi',12*60e3), prop('h','Kept Row','Assists',0.52,3,'Bovada',60e3)];
-    let hOff=false; S=await open(b, rows, 'Novig, Kalshi, Polymarket, Bovada', (k,i,bk)=>i===0?(bk==='novig'?0.56:null):i===1?(bk==='kalshi'?0.52:null):((bk==='novig' && !hOff)?0.515:null));
+    let hOff=false; S=await open(b, rows, 'Novig, Kalshi, Polymarket, Bovada', (k,i,bk)=>i===0?(bk==='novig'?0.56:null):i===1?(bk==='kalshi'?0.52:null):((bk==='novig' && !hOff)?0.5075:null));
     v=await look(S,'f');
     check('before any press: a Bovada price loaded 12 minutes ago fails the ◎ fresh check ("⏱ 12m: re-check")', v.fresh && v.fresh.ok===false && /⏱ 12m: re-check/.test(v.fresh.t), v.fresh);
     await press(S); v=await look(S,'f');
@@ -152,7 +152,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-6;
     v=await look(S,'g');
     check('a Kalshi bet whose own price was read again (the same 52%) is fresh: "fresh: price read … ago"', v.book==='Kalshi' && v.fresh.ok===true && v.seenAge<5000, {fresh:v.fresh, seenAge:v.seenAge});
     v=await look(S,'h');
-    check('Kept Row moved from a fresh Bovada to Novig 51.5% (1.06 points better): tooltip "Line shopping: Novig beats Bovada after fees", and its price is fresh', v.book==='Novig' && v.titles.some(t=>/Line shopping: Novig beats Bovada after fees/.test(t)) && v.fresh.ok===true, {titles:v.titles, fresh:v.fresh});
+    check('Kept Row moved from a fresh Bovada to Novig 50.75% (1.06 points better after its pre-game fee, v5.130; was 51.5%): tooltip "Line shopping: Novig beats Bovada after fees", and its price is fresh', v.book==='Novig' && v.titles.some(t=>/Line shopping: Novig beats Bovada after fees/.test(t)) && v.fresh.ok===true, {titles:v.titles, fresh:v.fresh});
     await press(S); v=await look(S,'h');
     check('press again, same prices: Novig keeps its place; the tooltip says "Novig was read again … ago and kept its place", not "Novig beats Novig"', v.book==='Novig' && v.titles.some(t=>/Novig was read again \d+s ago and kept its place: no other fresh price was 0\.3 points better after fees \(the Pull price was Bovada -108\)/.test(t)) && !v.titles.some(t=>/beats Novig/.test(t)), v.titles);
     hOff=true; await S.p.clock.fastForward(4*60e3); await S.p.waitForTimeout(300); await press(S); v=await look(S,'h');

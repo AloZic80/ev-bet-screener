@@ -17,8 +17,9 @@ check('the "also at" link is built with the stake at that price', idx.includes('
     check('Old and AWOL keep their words and emoji', o.old && /Old/.test(o.old.t) && o.awol && /AWOL/.test(o.awol.t), o);
     check('the five tabs the Autopilot may send from are greenish, the rest are not', ['tranqui','safe','parejo','volado','dado'].every(m=>o[m].take) && ['boring','lucky','clair','old','awol'].every(m=>!o[m].take), o); });
   await safe('altStakeAt', async()=>{
+    /* v5.130 (Novig pre-game fee 3%): the Novig also-at price moved 0.61 -> 0.6025 so its EV stays about +1.8% (at 0.61 the fee leaves +0.5%, under the 1.5% floor, so no stake); her chance 0.6202 = 0.56 + 0.35 × (0.732 − 0.56) */
     const o=await ev(X.p,()=>{ const cfg=cfgRead(); const base={stake:2.5, fairProb:0.732, mktProb:0.56, outlier:true, book:'Caesars'};
-      return {cfg:{sMin:cfg.sMin}, atNovig:altStakeAt(base,0.61,'Novig'), noStake:altStakeAt(Object.assign({},base,{stake:0}),0.61,'Novig'), dear:altStakeAt(base,0.80,'Novig'), noFair:altStakeAt(Object.assign({},base,{fairProb:null}),0.61,'Novig'), big:altStakeAt(Object.assign({},base,{stake:2.5,outlier:false}),0.50,'Novig'), url:bookUrl('novig',{ok:true,outcome:'abc'},2.5)}; });
+      return {cfg:{sMin:cfg.sMin}, atNovig:altStakeAt(base,0.6025,'Novig'), noStake:altStakeAt(Object.assign({},base,{stake:0}),0.6025,'Novig'), dear:altStakeAt(base,0.80,'Novig'), noFair:altStakeAt(Object.assign({},base,{fairProb:null}),0.6025,'Novig'), big:altStakeAt(Object.assign({},base,{stake:2.5,outlier:false}),0.50,'Novig'), url:bookUrl('novig',{ok:true,outcome:'abc'},2.5)}; });
     check('an also-at price gets the card\'s stake sized at that price, never above the card\'s stake', o.atNovig>0 && o.atNovig<=2.5+1e-9 && Math.abs(o.atNovig*100-Math.round(o.atNovig*100))<1e-6, o);
     check('no stake on the card, no fair price, or a price too dear: no amount (0), as before', o.noStake===0 && o.noFair===0 && o.dear===0, o);
     check('the amount never exceeds the card even when Kelly would give more', o.big<=2.5+1e-9, o);

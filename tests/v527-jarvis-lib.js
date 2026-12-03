@@ -19,12 +19,12 @@ const am=p=>p>=0.5?String(Math.round(-100*p/(1-p))):'+'+Math.round(100*(1-p)/p);
 const prop=(id,name,team,market,side,price,fair,mkt,gi,sport,extra)=>Object.assign({name,team,game:gi.teams[0].abbr+' @ '+gi.teams[1].abbr,matchup:gi.teams[0].abbr+' @ '+gi.teams[1].abbr,side,sport,market,kind:'prop',book:'Novig',
   offeredRaw:am(price),offeredProb:price,fairProb:fair,fairRaw:am(fair),mktProb:mkt,stars:4,evModel:'projection',projValue:10,gameInfo:gi,src:'api:seed:'+sport,apiKey:id,loadedAt:iso(NOW-60e3)},extra||{});
 const ROWS=[
-  prop('a','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.62,0.60,G1,'NFL'),
+  prop('a','Justin Jefferson','MIN','75.5 Receiving Yards','O',0.54,0.619,0.60,G1,'NFL'),   /* v5.130 (Novig pre-game fee 3%): model 0.62 -> 0.619 so her most (59.04%) rounds the same on the card (59.0%) and the pop-up (59.0%); at 0.62 her most is 59.08%, which the card showed as 59.1% and the pop-up (rounded down) as 59.0% */
   prop('b','Artemi Panarin','NYR','0.5 Points','O',0.62,0.68,0.66,G4,'NHL'),
   prop('k','Bo Horvat','NYI','1.5 Shots','O',0.52,0.60,0.585,G2,'NHL',{book:'Kalshi'}),
-  prop('n1','David Pastrnak','BOS','3.5 Shots','O',0.60,0.62,0.599,G3,'NHL'),       // near misses: the model likes them, her EV with the market is 0% or better but under the floor
-  prop('n2','Brad Marchand','BOS','2.5 Shots','O',0.60,0.62,0.599,G3,'NHL'),
-  prop('n3','Auston Matthews','TOR','3.5 Shots','O',0.60,0.62,0.599,G3,'NHL')];
+  prop('n1','David Pastrnak','BOS','3.5 Shots','O',0.5927,0.62,0.599,G3,'NHL'),       // near misses: the model likes them, her EV with the market is 0% or better but under the floor
+  prop('n2','Brad Marchand','BOS','2.5 Shots','O',0.5927,0.62,0.599,G3,'NHL'),
+  prop('n3','Auston Matthews','TOR','3.5 Shots','O',0.5927,0.62,0.599,G3,'NHL')];   /* v5.130 (Novig pre-game fee 3%): price 0.60 -> 0.5927 so her EV stays +1.07% (was +1.06% with no fee); at 0.60 the fee left -0.1%, which is no near miss */
 const NOTIF=perm=>`window._notes=[]; window.Notification=class{ constructor(t,o){ window._notes.push({t, body:(o||{}).body, tag:(o||{}).tag}); } close(){} static get permission(){ return '${perm}'; } static requestPermission(){ window._askedPerm=1; return Promise.resolve('${perm}'); } };`;
 async function open(b, W, opt){ opt=opt||{};
   const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:W,height:opt.h||900}}); await ctx.clock.install({time:new Date(opt.at||NOW)});

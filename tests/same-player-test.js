@@ -59,13 +59,13 @@ async function run(log, rows, mode){ rows=rows||ROWS;   // v4.48: other boards a
   // v4.48: the bet you hold saved its model and market → better or worse than it (not added either way)
   const MASON2=Object.assign({}, MASON, {snap:{at:iso(NOW-H), model:0.56, market:0.53, fee:0}});
   ({b, st, cards, errs}=await run([MASON2]));
-  check('v4.48: "this one looks better (+5.9% vs +3.2% when you took yours)": La Contadora at your price then, and still no stake', g('m1').stake===0 && /this one looks better \(\+5\.9% vs \+3\.2% when you took yours\)/.test(g('m1').flags), g('m1'));
+  check('v4.48: "this one looks better (+4.3% vs +3.2% when you took yours)": La Contadora at your price then, and still no stake (v5.130: Novig pre-game fee 3%; was +5.9%)', g('m1').stake===0 && /this one looks better \(\+4\.3% vs \+3\.2% when you took yours\)/.test(g('m1').flags), g('m1'));
   await b.close();
   // v4.48: before either is placed, two props on Mason in this game → only the better one (La Contadora's EV) keeps its stake
   const TWO=[ROWS[0], prop('m3','Jordan Mason','MIN','62.5 Rushing Yards','O',0.5,0.53,KO), ROWS[2]];
   TWO[1].mktProb=0.51; TWO[0].mktProb=0.505;
   let head; ({b, st, cards, head, errs, all, heads}=await run([], TWO));
-  check('v4.48: nothing bet yet: Mason Under 11.5 Rushing Attempts (+5.9%) keeps its stake; Mason Over 62.5 Rushing Yards (+3.4%) gets none and says why', g('m1').stake>0 && g('m3').stake===0 && /PLAYER EXPOSURE · Mason Under 11\.5 Rushing Attempts is the better bet on this player \(\+5\.9% vs \+3\.4%\): one bet per player/.test(g('m3').flags) && /best bet on this player: Mason Over 62\.5 Rushing Yards is skipped/.test(g('m1').live), {m1:g('m1'), m3:g('m3')});
+  check('v4.48: nothing bet yet: Mason Under 11.5 Rushing Attempts (+4.3%) keeps its stake; Mason Over 62.5 Rushing Yards (+1.9%) gets none and says why (v5.130: Novig pre-game fee 3%; was +5.9% and +3.4%)', g('m1').stake>0 && g('m3').stake===0 && /PLAYER EXPOSURE · Mason Under 11\.5 Rushing Attempts is the better bet on this player \(\+4\.3% vs \+1\.9%\): one bet per player/.test(g('m3').flags) && /best bet on this player: Mason Over 62\.5 Rushing Yards is skipped/.test(g('m1').live), {m1:g('m1'), m3:g('m3')});
   check('v4.48: one Mason card in Place these, and Jefferson (another player) keeps his', all.filter(t=>/Jordan Mason/.test(t)).length===1 && all.some(t=>/Justin Jefferson/.test(t)), all.map(t=>t.slice(0,80)));   /* v4.76: Place these of all five tabs (both are under 55–60%) */
   /* v4.76: the opening tab (65–70%, Safe's key) has no Place these on this board: the header is read where these bets are listed now (55–60%), so the check is not empty */
   check('v4.48: no mode note on Place these (in 55–60%, where these bets are listed now; was Safe)', heads.length>0 && !heads.some(h=>/Board mode/.test(h)), heads.map(h=>h.slice(0,200)));
