@@ -9,7 +9,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     try{ lcRender(); }catch(e){ return {err:String(e)}; }
     const ms=document.getElementById('moneyStrip'); return {hidden:ms.hidden, open:ms.open, sum:document.getElementById('msSum').textContent.replace(/\s+/g,' ').trim(), body:document.getElementById('msBody').textContent.replace(/\s+/g,' ').trim()}; });
   check('the strip shows (not hidden) and starts closed', r.hidden===false && r.open===false, r);
-  check('Today: 3 bets, Lost −$19.00 (every dollar bet, the open one too)', /3 bets/i.test(r.sum) && /Lost\s*−\$19\.00/i.test(r.sum), r.sum);
+  check('Today: 3 bets, Wagered $19.00 (every dollar put on the line, the open one too; v5.129: the word is Wagered, no minus sign)', /3 bets/i.test(r.sum) && /Wagered\s*\$19\.00/i.test(r.sum) && !/Lost/i.test(r.sum), r.sum);
   check('Won back +$21.00 (the $10 stake and its $11 win; the loss pays nothing)', /Won back\s*\+\$21\.00/i.test(r.sum), r.sum);
   check('Net +$2.00 (won back minus lost)', /Net\s*\+\$2\.00/i.test(r.sum), r.sum);
   check('the quiet possible line says 1 open, and the money it could bring is only in the dropdown, never in the net', /possible: 1 open/.test(r.sum) && !/\$8\.00/.test(r.sum) && /up to about \$8\.00 back/.test(r.body), {sum:r.sum, body:r.body});
