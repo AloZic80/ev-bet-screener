@@ -32,7 +32,7 @@ const S='/tmp/claude-0/-home-user/c5370435-0dbc-56b4-aaf1-597d242c119b/scratchpa
     const K=await get('Quinn Hughes');
     check(W+' px: Kalshi card gets the ticket too, with Shares, Limit, Max cost and Expires', K && K.h==='Type this' && /Shares/.test(K.line) && /Limit \d+¢/.test(K.line) && /Max cost/.test(K.line) && K.rows.some(x=>/^Expires before 7:00 PM CT/.test(x.t)) && K.inCard, K);
     const N=await get('Jonathan Lekkerimaki');
-    check(W+' px: Novig has no what-to-type ticket (unchanged)', N && N.none, N);
+    check(W+' px: a Novig prop card has its own Type this ticket since v5.129 (market, Press YES or NO, limit, most to pay), inside the card', N && !N.none && N.h==='Type this' && N.inCard && (N.rows||[]).some(r=>/^Press (YES|NO)/.test(r.t)) && (N.rows||[]).some(r=>/^Most to pay/.test(r.t)), N);
     if(W===390 || W===1280){ await p.evaluate(N=>{ const r=lastRows.find(x=>x.pass && String(x.name||'').includes(N)); if(r){ const f=passFam(r), m=f==='hail'?'clair':f; if(m!==betMode) setMode(m); } }, 'Sebastian Aho'); await p.waitForTimeout(300);
       const c=await p.$('#placeCards .sc-card:has-text("Sebastian Aho")'); if(c) await c.screenshot({path:S+'/v523-ticket-'+W+'.png'}); }
     await ctx.close(); }
