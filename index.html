@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.131</title>
+<title>0xBeta Screener v5.132</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2325,7 +2325,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.131</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.132</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3320,7 +3320,7 @@ html.jv-noanc, html.jv-noanc body, #jvPop{overflow-anchor:none}   /* v5.27 (roun
 
 </div>
 <script>
-const SCREENER_VERSION='v5.131';
+const SCREENER_VERSION='v5.132';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -8295,7 +8295,7 @@ function addToLog(r){
     // v2.50: exact recommendation-time snapshot, for auditing results later
     snap:{ at:new Date().toISOString(), screener:SCREENER_VERSION, devig:DEVIG_METHOD,
       line:(String(r.market||'').match(/^([+-]?[\d.]+)/)||[])[1]||null, book:r.book, price:r.offeredRaw,
-      model:r.fairProb!=null?r.fairProb:null, market:r.mktProb!=null?r.mktProb:null,
+      model:r.fairProb!=null?r.fairProb:null, market:r.mktProb!=null?r.mktProb:null, mktSharp:r.mktSharp===true?true:(r.mktSharp===false?false:undefined),   /* v5.132: true = the market chance is Pinnacle's no-vig chance (sharp), false = the books' average; absent on bets saved before v5.132 (not guessed) */
       logitGap:r.logitGap!=null?+r.logitGap.toFixed(4):null, stars:r.stars!=null?r.stars:null, evModel:r.evModel||null,
       consensus:{bet_side:r.consOdds!=null?r.consOdds:null, other_side:r.consOtherOdds!=null?r.consOtherOdds:null},
       fee:r.fee!=null?+r.fee.toFixed(5):null, fees:Object.assign({},cfgRead().fees),
@@ -12862,6 +12862,11 @@ function autoOnlyHtml(){
     const days=[...new Set(list.map(b=>rpDayOf(b)).filter(Boolean))].sort(), first=days[0]||'—', last=days[days.length-1]||'—', perDay=days.length?(list.length/days.length):0;
     const done=x.w+x.l+x.p, pct=Math.min(100,done/10), chances=settled.filter(b=>(b.result==='won'||b.result==='lost')&&b.snap&&Number.isFinite(+b.snap.act)).map(b=>+b.snap.act), avgCh=chances.length?chances.reduce((t,v)=>t+v,0)/chances.length:null;
     const grp=(fn)=>{ const m=new Map(); list.forEach(b=>{ const k=fn(b)||'(none)'; (m.get(k)||m.set(k,[]).get(k)).push(b); }); return [...m.entries()].map(([k,a])=>[k,rpAgg(a,[])]).sort((a,b)=>b[1].n-a[1].n).slice(0,12); };
+    const gapOf=b=>{ const m=b.snap&&+b.snap.market, p=(+b.price>0&&+b.price<1)?+b.price:(b.snap&&b.snap.cap&&+b.snap.cap.sugPrice>0?+b.snap.cap.sugPrice:NaN); return (b.snap&&b.snap.market!=null&&m>0&&m<1&&p>0&&p<1)?(m-p)*100:null; };   /* v5.132: points the market chance sat above the chance the price paid needs; positive = a price better than the market's */
+    const gapBand=g=>g==null?'':g<0?'under 0 points':g<2?'0 to 2 points':g<4?'2 to 4 points':'4+ points', gapOrd=['under 0 points','0 to 2 points','2 to 4 points','4+ points'];
+    const pinL=list.filter(b=>b.snap&&b.snap.mktSharp===true&&gapOf(b)!=null), mktL=list.filter(b=>gapOf(b)!=null), flagL=list.filter(b=>b.snap&&b.snap.mktSharp!=null);
+    const grpL=(L,fn,ord)=>{ const m=new Map(); L.forEach(b=>{ const k=fn(b); if(!k) return; (m.get(k)||m.set(k,[]).get(k)).push(b); }); const e=[...m.entries()].map(([k,a])=>[k,rpAgg(a,[])]); return ord?e.sort((x,y)=>ord.indexOf(x[0])-ord.indexOf(y[0])):e.sort((x,y)=>y[1].n-x[1].n).slice(0,12); };
+    const minB=b=>{ const v=b.snap&&b.snap.cap&&b.snap.cap.minToKick; return v==null||!isFinite(+v)?'':v<30?'under 30 min':v<120?'30 min to 2 h':v<360?'2 to 6 h':'6 h or more'; };
     const tbl=(title,g)=>'<div class="rp-tw"><table class="rp-t"><thead><tr><th>'+title+'</th><th class="num">Bets</th><th class="num">W–L–P</th><th class="num">Profit</th><th class="num">ROI</th></tr></thead><tbody>'+g.map(([k,a])=>'<tr><td class="rp-bet">'+esc(String(k))+'</td><td class="num" data-l="Bets">'+a.n+'</td><td class="num" data-l="W–L–P">'+a.w+'–'+a.l+'–'+a.p+'</td><td class="num '+rpCls(a.profit)+'" data-l="Profit">'+lcUsd(a.profit)+'</td><td class="num '+rpCls(a.roi||0,0.001)+'" data-l="ROI">'+rpPct(a.roi)+'</td></tr>').join('')+'</tbody></table></div>';
     const dayRows=days.slice(-14).reverse().map(d=>{ const a=rpAgg(list.filter(b=>rpDayOf(b)===d),[]); return [d,a]; });
     const tile=(l,v,c,t)=>'<div class="rp-k"'+(t?' title="'+esc(t)+'"':'')+'><span>'+l+'</span><strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong></div>';
@@ -12870,6 +12875,13 @@ function autoOnlyHtml(){
       '<div class="rp-ks">'+tile('Bets',x.n)+tile('Won–Lost–Push',x.w+'–'+x.l+'–'+x.p)+tile('Hit rate',x.hit==null?'—':(x.hit*100).toFixed(1)+'%','', 'won ÷ (won + lost)')+tile('La Contadora chance',avgCh==null?'—':(avgCh*100).toFixed(1)+'%','','the average chance she gave the settled bets that won or lost, to read the hit rate against')+tile('Wagered (settled)','$'+x.stSet.toFixed(2))+tile('Profit',lcUsd(x.profit),rpCls(x.profit))+tile('ROI',rpPct(x.roi),rpCls(x.roi||0,0.001))+tile('Open','$'+(x.toPlay+x.inPlay).toFixed(2)+' · '+x.pend+' open','rp-grey')+'</div>'+
       '<div class="meta">Expected vs actual (the 1,000-bet test): '+(ea&&ea.n?'expected <b class="'+rpCls(ea.E)+'">'+lcUsd(ea.E)+'</b> vs actual <b class="'+rpCls(ea.A)+'">'+lcUsd(ea.A)+'</b> on '+ea.n+' of '+ea.set+' settled bets with a saved pre-game forecast. Actual above expected is luck or edge; only many bets tell which.':'not enough settled bets with a saved forecast yet.')+'</div>'+
       '<details class="help"><summary>By sport, market and price · by day</summary>'+tbl('Sport',grp(b=>b.sport))+tbl('Market',grp(b=>b.market||b.stat))+tbl('Price paid',grp(b=>{ const p=+b.price; return Number.isFinite(p)?(p<0.4?'under 40%':p<0.5?'40–50%':p<0.6?'50–60%':'60%+'):''; }))+
+      '<details class="help"><summary>How far the price was from the market · by minutes to kickoff · by book and side</summary>'+
+      '<p class="meta"><b>Gap to Pinnacle</b>: how many points Pinnacle’s no-vig chance sat above the chance the price needs (above 0 = a better price than Pinnacle’s). Only bets that saved a Pinnacle chance count here: <b>'+pinL.length+' of '+list.length+'</b> in this block. Bets saved before v5.132 did not record which source the market chance came from, so they are not guessed.</p>'+
+      (pinL.length?tbl('Gap to Pinnacle',grpL(pinL,b=>gapBand(gapOf(b)),gapOrd)):'')+
+      '<p class="meta"><b>Gap to the market chance</b> (Pinnacle’s or the books’ average, whichever the bet saved): <b>'+mktL.length+' of '+list.length+'</b> bets have one. '+flagL.length+' of them also say which.</p>'+
+      (mktL.length?tbl('Gap to the market chance',grpL(mktL,b=>gapBand(gapOf(b)),gapOrd)):'')+
+      tbl('Minutes to kickoff when saved',grpL(list,minB,['under 30 min','30 min to 2 h','2 to 6 h','6 h or more']))+tbl('Book',grp(b=>b.book))+tbl('Side',grp(b=>b.side))+
+      '<p class="meta">Cuts are leads, not proof: look at them again on the NEXT bets before anything changes. They change no stake and no decision.</p></details>'+
       '<div class="rp-tw"><table class="rp-t"><thead><tr><th>Day</th><th class="num">Bets</th><th class="num">W–L–P</th><th class="num">Profit</th></tr></thead><tbody>'+dayRows.map(([d,a])=>'<tr><td class="rp-bet">'+esc(d)+'</td><td class="num" data-l="Bets">'+a.n+'</td><td class="num" data-l="W–L–P">'+a.w+'–'+a.l+'–'+a.p+'</td><td class="num '+rpCls(a.profit)+'" data-l="Profit">'+lcUsd(a.profit)+'</td></tr>').join('')+'</tbody></table></div></details>'+
       (r.k==='Both together'?'<details class="help" open><summary>Every bet placed on its own · '+list.length+'</summary>'+rpListHtml(list.slice().sort((a,b)=>String(rpDayOf(b)||'').localeCompare(String(rpDayOf(a)||''))),false,false)+'</details>':'')+'</div>'; });
   return '<p class="meta">Bets the screener (Autopilot) or the Worker (Hands-free) placed on their own, all time, not just the period above. They are still counted in the whole-picture numbers. A win or a loss shows only once the game is graded. One bet can lose; the 1,000-bet test is the judge. Only bets saved with a system tag count: Hands-free tags start with Worker v3.153, so its older fills read "Book fill" and are not here.</p>'+blocks.join(''); }

@@ -276,6 +276,7 @@ const runs = [
   ['v5.129: the Bet log asks about a likely duplicate, and for the result of a bet it cannot grade', 'v5129-dup-ask-test.js', []],
   ['v5.131: Paper money is a closed drop down; the extra Novig % note', 'v5131-paper-dropdown-test.js', []],
   ['v5.131: Reports Automated only (Autopilot and Hands-free blocks, wins, losses, progress to 1,000)', 'v5131-automated-only-test.js', []],
+  ['v5.132: new bets save which source the market chance is from; Automated only cuts by the gap to Pinnacle', 'v5132-pinnacle-gap-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
