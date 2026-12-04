@@ -287,6 +287,7 @@ const runs = [
   ['v5.133: control page: By hand box and day total', 'v5133-control-by-hand-test.js', []],
   ['v5.135: control page: today\'s bets from the packed Bet log, with book and sport', 'v5135-control-bets-today-test.js', []],
   ['v5.135: control page: Autopilot chance window and bet mix', 'v5135-autopilot-chance-window-test.js', []],
+  ['v5.135: control page: Approved for today, starts at', 'v5135-approved-starts-at-test.js', []],
   ['v5.133: duplicate-row notice', 'v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
