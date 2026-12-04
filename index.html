@@ -2339,6 +2339,10 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 #jvPop .jv-h .jv-x{margin-left:auto; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; line-height:1; color:var(--soft)}
 /* v5.133 (owner 2026-12-03: "i want a button to AUTOBET those"): the confirm panel of Bet all approved now scrolls inside itself so both buttons stay reachable */
 #batBtn[hidden]{display:none} @media (max-width:520px){ #batBtn .bat-l{display:none} } #batBox{max-height:70vh; overflow:auto; margin:8px 0} #batBox[hidden]{display:none} #batBox h3{margin:0 0 6px} #batBox .bat-tw{overflow-x:auto} #batBox .bat-b{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; position:sticky; bottom:0; background:var(--panel); padding:6px 0}
+/* v5.134 (J3 + J4): the small warning labels on an approved pick (⚠ check, ℹ news). A label is text: it never hides a pick, blocks a button or changes a stake. */
+.pck{display:inline-block; font-size:12px; font-weight:700; border-radius:10px; padding:1px 8px; margin:2px 0 0 6px; border:1px solid var(--warn); color:var(--warn)} .pck.news{border-color:var(--soft); color:var(--ink)} .pck-why{display:block; font-size:12px; color:var(--soft); margin:2px 0 0} .jv-pck{margin:6px 0 0; padding:0 4px}
+/* v5.134 (J1): the report lists in Reports > AI */
+.ai-rep{margin:4px 0 8px; padding-left:18px}
 </style>
 </head>
 <body>
@@ -15077,7 +15081,7 @@ function jvRecheck(){ const c=window._jvCur; if(!c || c.digest) return; if(!jvAc
   if(jvSig(r, c.near)===c.sig) return;
   jvShow(r, c.near); const m=document.querySelector('#jvPop .jv-msg'); if(m) m.textContent=ed?'The numbers changed, so the bet form was closed: check them and press I bet this again.':'The numbers changed: these are the new ones.'; }
 function jvMoreN(){ const R=jvRun(), now=Date.now(), c=window._jvCur; let nn=R.near; return (window._jvQ||[]).filter(it=>{ if(c && it.k===c.k) return false; if(!jvRowFor(it.k, it.near) || !jvFree(it.k, R, now)) return false; if(it.near){ if(nn>=2) return false; nn++; } return true; }).length; }   /* J9: only what will show */
-function jvShow(r, near){ jvKeep(()=>jvShow0(r, near)); }
+function jvShow(r, near){ jvKeep(()=>jvShow0(r, near)); pcheckJv(r); }   /* v5.134 (J3): a warning label under the pop-up, never a change to it */
 function jvShow0(r, near){ const el=jvEl(), mx=jvMax(r), st=+r.stake||0, bk=bookLabel(r.book)||String(r.book||'the book'), at=rowSeenAt(r), more=jvMoreN();
   { const c=window._jvCur; if(c){ c.book=r.book; c.raw=r.offeredRaw; c.stake=st; c.sig=jvSig(r, near); c.t=jvPickTxt(r); } }
   const slip=!!(LIVE_BOOK(r.book) || /draftkings|prizepicks/i.test(r.book||'')), hl=slip?slipLinkFor(r, st):null;   /* the card’s own book link rule (slipLinkFor on a phone, else the book-open handler) */
@@ -15264,10 +15268,11 @@ async function batOpen(){ if(window._apBusy){ batShow('<p class="meta">The Autop
   const inC=new Set(c.map(pxKey)), out=(lastRows||[]).filter(r=>r && scApproved(r) && LIVE_BOOK(r.book)==='novig' && !inC.has(pxKey(r))).map(r=>[r, batWhyOut(r, sent, now)]).concat(over.map(r=>[r,'over today’s limit ($'+L.toFixed(2)+' left)']));
   window._bat={keys:take.map(pxKey), sig:Object.fromEntries(take.map(r=>[pxKey(r),batSig(r)]))};   /* v5.133 (A5 review): what he confirms is frozen per pick: stake, price and limit */
   if(!take.length) return batShow('<h3>Bet all approved now</h3><p>0 approved picks can be sent right now.</p>'+(out.length?'<div class="meta"><b>Left out, with the reason</b><ul>'+out.map(([r,w])=>'<li>'+esc(jvPickTxt(r))+' · '+esc(w)+'</li>').join('')+'</ul></div>':'')+'<div class="bat-b"><button type="button" class="ghost sm" id="batClose">Close</button></div>');
-  batShow('<h3>Bet all approved now</h3><div class="bat-tw"><table class="rp-t"><thead><tr><th>Pick</th><th>Type at the book</th><th class="num">Price now</th><th class="num">Fair</th><th class="num">Stake</th></tr></thead><tbody>'+take.map(r=>'<tr><td class="rp-bet" data-l="Pick">'+esc(jvPickTxt(r))+'</td><td data-l="Type at the book">'+esc(scContractTxt(r)||'—')+'</td><td class="num" data-l="Price now">'+esc(r.offeredRaw||'—')+'</td><td class="num" data-l="Fair">'+esc(r.fairRaw||'—')+'</td><td class="num" data-l="Stake">$'+(+r.stake||0).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div>'+
+  batShow('<h3>Bet all approved now</h3><div class="bat-tw"><table class="rp-t"><thead><tr><th>Pick</th><th>Type at the book</th><th class="num">Price now</th><th class="num">Fair</th><th class="num">Stake</th></tr></thead><tbody>'+take.map(r=>'<tr><td class="rp-bet" data-l="Pick">'+esc(jvPickTxt(r))+'<span data-pck="'+esc(pxKey(r))+'"></span></td><td data-l="Type at the book">'+esc(scContractTxt(r)||'—')+'</td><td class="num" data-l="Price now">'+esc(r.offeredRaw||'—')+'</td><td class="num" data-l="Fair">'+esc(r.fairRaw||'—')+'</td><td class="num" data-l="Stake">$'+(+r.stake||0).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div>'+
     '<p class="meta">Total <b>$'+sum.toFixed(2)+'</b> · today’s limit has <b>$'+L.toFixed(2)+'</b> left. Each order goes through the same Worker checks as the Autopilot, one after the other; nothing is retried.</p>'+
     (out.length?'<div class="meta"><b>Left out, with the reason</b><ul>'+out.map(([r,w])=>'<li>'+esc(jvPickTxt(r))+' · '+esc(w)+'</li>').join('')+'</ul></div>':'')+
-    '<div class="bat-b"><button type="button" class="act" id="batGo">Place '+take.length+' bet'+(take.length===1?'':'s')+' · $'+sum.toFixed(2)+'</button> <button type="button" class="ghost sm" id="batClose">Cancel</button></div><div class="meta" id="batMsg" role="status"></div>'); }
+    '<div class="bat-b"><button type="button" class="act" id="batGo">Place '+take.length+' bet'+(take.length===1?'':'s')+' · $'+sum.toFixed(2)+'</button> <button type="button" class="ghost sm" id="batClose">Cancel</button></div><div class="meta" id="batMsg" role="status"></div>');
+  pcheckPaint(take, document.getElementById('batBox')); }   /* v5.134 (J3): warning labels beside the picks, filled in when the check answers; the Place button is never held back by them */
 async function batPlace(){ const keys=(window._bat&&window._bat.keys)||[]; if(!keys.length) return; const say=t=>{ const m=document.getElementById('batMsg'); if(m) m.textContent=t; };
   if(window._apBusy){ say('The Autopilot is looking right now. Try again in a few seconds.'); return; } window._apBusy=true;
   const go=document.getElementById('batGo'); if(go) go.disabled=true;
@@ -18312,6 +18317,20 @@ function aiReviewDue(ms){ try{ const c=aiCtParts(ms); if(c.w!=='Sun') return fal
 function aiAutoReports(){ try{ if(!aiOn() || window._aiAutoDone) return; window._aiAutoDone=true;
   if(aiDailyDue()){ aiReport('day', true); }
   if(aiReviewDue()){ const c=aiCtParts(); const W=JSON.parse(localStorage.getItem('mbev.aiWeekly')||'null')||{}; if(W.tried!==c.day){ W.tried=c.day; lsSafeSet('mbev.aiWeekly', JSON.stringify(W)); aiReview(true); } } }catch(e){} }
+
+/* ---- v5.134 (J3 + J4, brief CC-2026-12-04-AI1): the pick check. For the approved picks on the Bet-all list and in the Jarvis pop-up, the pickcheck job says "⚠ check" (the name could be another player, the game may be moved, the market may not be what it looks) or "ℹ news" (out, doubtful, minutes limit, lineup change, with the page and its time). A WARNING LABEL ONLY: it never hides a pick, blocks the button, changes the stake or touches the Autopilot. One answer per pick key is kept for 30 minutes; a failed call is not repeated for 10. Needs the AI helper on. ---- */
+var _pck={}, _pckFail=0;
+function pcheckPick(r){ const gi=r.gameInfo||{}; return {key:pxKey(r), name:String(r.name||'').slice(0,60), market:String(r.market||'').slice(0,40), side:r.side||'', game:String(r.game||r.matchup||'').slice(0,80), start:gi.startISO||null, book:String(bookLabel(r.book)||r.book||'').slice(0,30)}; }
+async function pcheckRun(rows){ const res={}; if(!aiOn()) return res; const now=Date.now(), need=[], seen=new Set();
+  (rows||[]).forEach(r=>{ if(!r) return; const k=pxKey(r), c=_pck[k]; if(c && now-c.t<30*60e3){ res[k]=c.e; return; } if(!seen.has(k)){ seen.add(k); need.push(r); } });
+  if(need.length && now-_pckFail>10*60e3){ const r=await aiCall('pickcheck', {picks:need.slice(0,30).map(pcheckPick)});
+    if(r.ok && Array.isArray(r.out.picks)){ r.out.picks.forEach(e=>{ if(e && e.key){ _pck[e.key]={t:Date.now(), e}; res[e.key]=e; } }); } else _pckFail=Date.now(); }
+  return res; }
+function pcheckLabel(e){ if(!e || (e.flag!=='check' && e.flag!=='news')) return ''; const news=e.flag==='news', lead=news?'ℹ news':'⚠ check';
+  const src=(news && /^https?:\/\//i.test(String(e.url||'')))?' '+aiLink({url:e.url, title:'source'})+(e.at?' <span class="meta">'+esc(e.at)+'</span>':''):'';
+  return '<span class="pck'+(news?' news':'')+'" title="A warning from the AI helper. The pick is still yours to judge: nothing was hidden or changed.">'+lead+'</span>'+(e.why?'<span class="pck-why">'+esc(e.why)+src+'</span>':''); }
+async function pcheckPaint(rows, root){ try{ const R=await pcheckRun(rows); if(!root) return; root.querySelectorAll('[data-pck]').forEach(el=>{ el.innerHTML=pcheckLabel(R[el.getAttribute('data-pck')]); }); }catch(e){} }
+function pcheckJv(r){ try{ const cur=window._jvCur; pcheckRun([r]).then(R=>{ const e=R[pxKey(r)], el=jvEl(); if(!el || el.hidden || window._jvCur!==cur) return; const old=el.querySelector('.jv-pck'); if(old) old.remove(); const h=pcheckLabel(e); if(h) el.insertAdjacentHTML('beforeend','<div class="jv-pck">'+h+'</div>'); }).catch(()=>{}); }catch(e){} }
 
 /* ---- 10. bug: a page error caught here offers "Send a bug note": version, the error and stack (each cut to 1,000 characters, amounts and emails blanked), the screen name, and the last 20 taps as element ids and data-attribute names only (v5.15 La Guardia: no visible text, no bets, no keys, no typing). ---- */
 function aiScrub(x,n){ return String(x==null?'':x).replace(/\$\s?\d[\d.,]*/g,'$…').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'…').slice(0,n||1000); }
