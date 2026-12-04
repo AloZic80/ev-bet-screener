@@ -18156,7 +18156,9 @@ async function aiMatchAsk(k){ const f=fillPending.find(x=>x.book+':'+x.id===k); 
   const C=aiMatchCands(f); if(!C.length){ window._aiMatch[k]={html:'<div class="ai-prop"><span class="meta">Nothing in your log or on the board to compare it with (same book, within two days). Use Add instead.</span> <button type="button" class="ghost sm ai-match-ign" data-k="'+esc(k)+'">Close</button></div>'}; renderFromBooks(); return; }
   window._aiMatch[k]={html:'<span class="meta">Looking for the match…</span>'}; renderFromBooks();
   const L=fillLabel(f), b=f.bet||{}, fill={book:FILL_NAME[f.book], what:L.bet, title:String(f.title||'').slice(0,160), game:L.game, start:b.start||null, placed:f.ts?new Date(f.ts).toISOString():null, price:f.price!=null?+f.price:null, kind:b.kind||null, player:b.player||null, stat:b.statText||null, line:b.line!=null?b.line:null, side:b.side||null, team:b.team||b.teamName||null};
-  const r=await aiCall('match', {fill, candidates:C.map(c=>({i:c.i, label:c.label, game:c.game, start:c.start}))});
+  const cands=C.map(c=>({i:c.i, label:c.label, game:c.game, start:c.start}));
+  let r=await aiCall('suggest', {kind:'fill', item:fill, candidates:cands});   /* v5.134 (J5): the cheap helper with its own monthly budget; an older Worker without it is asked the old way */
+  if(!r.ok && r.code==='unknown_job') r=await aiCall('match', {fill, candidates:cands});
   if(!r.ok){ window._aiMatch[k]={html:'<div class="ai-prop"><span class="ai-err">'+esc(r.err)+'</span> <button type="button" class="ghost sm ai-match-ign" data-k="'+esc(k)+'">Close</button></div>'}; renderFromBooks(); return; }
   const o=r.out, c=C.find(x=>x.i===o.i)||null;
   window._aiMatch[k]={cand:c, html:'<div class="ai-prop"><div class="ai-h">'+(c?'Suggested match: <b>'+esc(c.label)+'</b> <span class="meta">('+esc(o.confidence||'?')+' confidence)</span>':'No match suggested')+'</div><p>'+esc(o.why||'')+'</p>'+
