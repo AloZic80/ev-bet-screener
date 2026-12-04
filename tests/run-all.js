@@ -281,6 +281,7 @@ const runs = [
   ['v5.133: Bet calendar: missing days, week totals, Sunday weeks', 'v5133-calendar-weeks-test.js', []],
   ['v5.133: Reports: against Pinnacle close', 'v5133-closing-test.js', []],
   ['v5.134: close watch posts the Worker shape', 'v5134-closewatch-test.js', []],
+  ['v5.134: AI reports (What happened) and the Sunday review', 'v5134-ai-reports-test.js', []],
   ['v5.133: control page: By hand box and day total', 'v5133-control-by-hand-test.js', []],
   ['v5.133: duplicate-row notice', 'v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
