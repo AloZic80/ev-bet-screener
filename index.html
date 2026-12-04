@@ -2337,6 +2337,8 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 @media (max-width:640px){ .lc-g{grid-template-columns:repeat(7,minmax(0,1fr))} .lc-wkh{display:none} .lc-wk{grid-column:1 / -1; flex-direction:row; justify-content:flex-end; align-items:baseline; gap:10px; border-left:0; border-bottom:1px solid var(--rule); padding:1px 4px 6px} .lc-wk.lc-wk0{display:none} }
 /* v5.133 (owner 2026-12-03: "after i Autobet, i cant even X it"): an X on the Jarvis pick, 44 px to tap on a phone */
 #jvPop .jv-h .jv-x{margin-left:auto; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; line-height:1; color:var(--soft)}
+/* v5.133 (owner 2026-12-03: "i want a button to AUTOBET those"): the confirm panel of Bet all approved now scrolls inside itself so both buttons stay reachable */
+#batBox{max-height:70vh; overflow:auto; margin:8px 0} #batBox[hidden]{display:none} #batBox h3{margin:0 0 6px} #batBox .bat-tw{overflow-x:auto} #batBox .bat-b{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; position:sticky; bottom:0; background:var(--panel); padding:6px 0}
 </style>
 </head>
 <body>
@@ -2500,10 +2502,11 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
     <label class="bar-check"><input type="checkbox" id="showRejects"> Show rejected</label>
     <label class="bar-check"><input type="checkbox" id="onlyMyGames"> Only games I already bet</label>
     </span>
-    <button type="button" class="ghost sm" id="shopBtn" title="La Contadora re-checks every bet on this board — passing and skipped — at live Kalshi, Polymarket US and Novig prices (no BettingPros calls). Fair value stays from your last Pull.">🦑 Send the Sentinels</button><button type="button" class="ghost sm" id="nowBtn" title="Jarvis tells you about every pick that qualifies right now (whatever your Jarvis schedule says, until midnight), and the Autopilot looks right now and sends the approved ones. Nothing is spent: no BettingPros calls.">🤖 Now</button><span class="meta" id="nowMsg" role="status" style="margin-left:6px"></span><span class="meta" id="shopMsg"></span><button type="button" class="ghost sm" id="scoutBtn" title="Loads every sport with a game in the next 12 hours (BettingPros props, soonest first, within your daily scout cap), then sends the Sentinels once. Settings › ⏰ Schedule.">🔭 Scout now</button><button type="button" class="linkbtn sc-set" id="scoutSet" title="Scout settings: source, how many props, max calls (Settings › ⏰ Schedule)">⚙ settings</button><span class="meta" id="scoutMsg" role="status"></span><!-- v5.18 -->
+    <button type="button" class="ghost sm" id="shopBtn" title="La Contadora re-checks every bet on this board — passing and skipped — at live Kalshi, Polymarket US and Novig prices (no BettingPros calls). Fair value stays from your last Pull.">🦑 Send the Sentinels</button><button type="button" class="ghost sm" id="nowBtn" title="Jarvis tells you about every pick that qualifies right now (whatever your Jarvis schedule says, until midnight), and the Autopilot looks right now and sends the approved ones. Nothing is spent: no BettingPros calls.">🤖 Now</button><button type="button" class="ghost sm" id="batBtn" title="Sends every approved Novig pick to your Worker now, one after the other, inside your limits (one confirm first)">Bet all approved now</button><span class="meta" id="nowMsg" role="status" style="margin-left:6px"></span><span class="meta" id="shopMsg"></span><button type="button" class="ghost sm" id="scoutBtn" title="Loads every sport with a game in the next 12 hours (BettingPros props, soonest first, within your daily scout cap), then sends the Sentinels once. Settings › ⏰ Schedule.">🔭 Scout now</button><button type="button" class="linkbtn sc-set" id="scoutSet" title="Scout settings: source, how many props, max calls (Settings › ⏰ Schedule)">⚙ settings</button><span class="meta" id="scoutMsg" role="status"></span><!-- v5.18 -->
     <span class="bar-more" id="barMore2"><label class="bar-check"><input type="checkbox" id="notesAll"> Show all notes</label></span><!-- v4.25 -->
     <label class="bar-check" title="Bets to place show as cards above the table (uncheck for table rows)"><input type="checkbox" id="cardsOn" checked> Cards</label>
   </div>
+  <div id="batBox" class="panel bat-box" role="dialog" aria-label="Bet all approved now" hidden></div>   <!-- v5.133 -->
   <div class="filter-chips" id="filterChips" style="display:none"></div>
   <div class="meta" id="foreignNote" hidden></div>
   <div id="makesBar" class="makes-bar" style="display:none" title="Your Make orders still waiting for someone to take them — tap to see the first one"></div>
@@ -4729,6 +4732,7 @@ document.addEventListener('DOMContentLoaded',()=>{ try{ const d=document.getElem
   document.getElementById('rdCopy').addEventListener('click',()=>{ rdLogPaint(); const x=rdLogText(); try{ navigator.clipboard.writeText(x); }catch(e){} });
   document.getElementById('rdClear').addEventListener('click',()=>{ _rdLog=[]; _rdLast=0; rdLogPaint(); }); }catch(e){} });
 function render(rows,cfg){
+  setTimeout(()=>{ try{ batPaint(); }catch(e){} },0);   /* v5.133: the Bet all approved now button shows the current count and total */
   setTimeout(()=>{ try{ jvRecheck(); }catch(e){} },0);   // v5.27 (round 2, J1-J3): after every board render (sync and fill imports redraw the board too), the Jarvis pop-up checks its pick again
   if(boardEditorOpen() && !_boardForce){ rdLogNote(true); _boardPending=[rows,cfg]; try{ boardHeldMark(rows); }catch(e){} return; }   // v4.12: wait while you are placing a bet; v5.63: logged
   rdLogNote(false); _boardPending=null;
@@ -15193,6 +15197,49 @@ document.addEventListener('change', e=>{ const c=e.target && e.target.closest &&
 async function apRefresh(){ try{ apTabsPaint(); }catch(e){} const m=document.getElementById('apMsg'); if(m) m.textContent='Asking the Worker…'; const st=await apStatusLoad(true); apPaint(st); try{ await apSamsonPaint(st); }catch(e){} if(m) m.textContent=st?'':'No answer.'; return st; }
 /* v5.47 (owner 2026-11-26: Autopilot bet LSU -7.5 and, 29 minutes later, SMU +6.5 on the same game): an order Autopilot just sent counts as already bet for that game and axis (a side or a total) at once, without waiting for the fill to reach the Bet log. Read by the one-bet-per-game rule in the audit. */
 function sentHeldFor(r, ax){ try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]')||[], now=Date.now(), gk=gameKey(r.game); const e=L.find(x=>x && x.ok && x.game && /^(moneyline|spread|total)$/.test(x.kind||'') && (x.kind==='total'?'total':'side')===ax && now-Date.parse(x.t)<40*3600e3 && gameKey(x.game)===gk); return e?{name:e.pick||'a bet Autopilot sent', betnow:'', market:''}:null; }catch(e){ return null; } }
+/* v5.133 (owner 2026-12-03: "i want a button to AUTOBET those, not just show them to me"): the Autopilot's own list of picks it may send, moved here unchanged so the timer and the Bet all approved now button can never drift apart. */
+function apNovigCands(sent, now){ return (lastRows||[]).filter(r=>r && scApproved(r) && LIVE_BOOK(r.book)==='novig' && !/^plb-/.test(String(r.apiKey||'')) && autoTabOk(r) && autoSportOk(r) && !sent.keys[pxKey(r)] && r.gameInfo && Date.parse(r.gameInfo.startISO)-now>3*60e3).sort((a,b)=>mathKey(b)-mathKey(a)); }
+/* v5.133: the Autopilot's three gates, one function for the timer and the button. fails closed: a missing flag means stopped; the global Stop still counts (v5.88: the Autopilot's own Stop and Proceed, Worker v3.100; an older Worker sends only the global ones); v5.33: automatic sending needs the Worker to require the daily Proceed AND you to have pressed it today. */
+function apGate(st){ const apS=st.systems&&st.systems.autopilot, apKilled=!!st.killed || (apS?apS.killed!==false:false), apArmed=apS?apS.armed:st.armed;
+  if(apKilled) return {skip:'killed', say:'Stopped: the kill switch is on.'}; if(!(st.requireArm===true && apArmed===true)) return {skip:'not armed', say:'Press Proceed for today first (Autopilot panel).'}; if(!(+st.left>=0.99)) return {skip:'budget', say:'Today’s limit is used up.'}; return {ok:true}; }
+/* v5.133: Bet all approved now (MONEY). One press sends each approved Novig pick, one after the other, through apSend (the same POST /autobet the Autopilot uses): the stake is the Board's own, the limit is jvMax inside apSend, and the Worker checks the live price, both daily limits, duplicates, one bet per game side, the start time, Proceed and the kill switch on every order. Novig only; PropLine rows never; no retry; stops at the first sign of trouble. Nothing is added to the Bet log here (the fill sync logs each one). */
+function batPaint(){ try{ const b=document.getElementById('batBtn'); if(!b) return; const c=apNovigCands(autoSentGet(), Date.now()), tot=c.reduce((t,r)=>t+(+r.stake||0),0);
+  b.disabled=!c.length; b.textContent=c.length?'Bet all approved now · '+c.length+' · $'+tot.toFixed(2):'Bet all approved now · 0 approved'; }catch(e){} }
+function batWhyOut(r, sent, now){ if(/^plb-/.test(String(r.apiKey||''))) return 'PropLine row: by hand only'; if(sent.keys[pxKey(r)]) return 'already sent today'; if(!autoTabOk(r)) return 'not in your allowed chance tabs'; if(!autoSportOk(r)) return 'sport switched off'; if(!(r.gameInfo && Date.parse(r.gameInfo.startISO)-now>3*60e3)) return 'starts in under 3 minutes'; try{ return apWhyNot(r)||'not sendable right now'; }catch(e){ return 'not sendable right now'; } }
+function batShow(html){ const box=document.getElementById('batBox'); if(!box) return; box.innerHTML=html; box.hidden=false; try{ box.scrollIntoView({block:'nearest'}); }catch(e){} }
+async function batOpen(){ if(window._apBusy){ batShow('<p class="meta">The Autopilot is looking right now. Try again in a few seconds.</p><div class="bat-b"><button type="button" class="ghost sm" id="batClose">Close</button></div>'); return; }
+  const stop=m=>batShow('<h3>Bet all approved now</h3><p>'+esc(m)+'</p><div class="bat-b"><button type="button" class="ghost sm" id="batClose">Close</button></div>');
+  if(!(typeof SY!=='undefined' && SY.on && SY.key)) return stop('Turn on sync first (Settings, Your bets on every device): the Worker needs your sync password for this.');
+  batShow('<p class="meta">Asking the Worker…</p>'); const st=await apStatusLoad(true); if(!st) return stop('No answer from the Worker.');
+  const g=apGate(st); if(!g.ok) return stop(g.say);
+  const sent=autoSentGet(), now=Date.now(), c=apNovigCands(sent, now), L=+st.left, take=[], over=[]; let sum=0;
+  c.forEach(r=>{ const s=+r.stake||0; if(sum+s<=L+0.004){ take.push(r); sum+=s; } else over.push(r); });
+  const inC=new Set(c.map(pxKey)), out=(lastRows||[]).filter(r=>r && scApproved(r) && LIVE_BOOK(r.book)==='novig' && !inC.has(pxKey(r))).map(r=>[r, batWhyOut(r, sent, now)]).concat(over.map(r=>[r,'over today’s limit ($'+L.toFixed(2)+' left)']));
+  window._bat={keys:take.map(pxKey)};
+  if(!take.length) return batShow('<h3>Bet all approved now</h3><p>0 approved picks can be sent right now.</p>'+(out.length?'<div class="meta"><b>Left out, with the reason</b><ul>'+out.map(([r,w])=>'<li>'+esc(jvPickTxt(r))+' · '+esc(w)+'</li>').join('')+'</ul></div>':'')+'<div class="bat-b"><button type="button" class="ghost sm" id="batClose">Close</button></div>');
+  batShow('<h3>Bet all approved now</h3><div class="bat-tw"><table class="rp-t"><thead><tr><th>Pick</th><th>Type at the book</th><th class="num">Price now</th><th class="num">Fair</th><th class="num">Stake</th></tr></thead><tbody>'+take.map(r=>'<tr><td class="rp-bet" data-l="Pick">'+esc(jvPickTxt(r))+'</td><td data-l="Type at the book">'+esc(scContractTxt(r)||'—')+'</td><td class="num" data-l="Price now">'+esc(r.offeredRaw||'—')+'</td><td class="num" data-l="Fair">'+esc(r.fairRaw||'—')+'</td><td class="num" data-l="Stake">$'+(+r.stake||0).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<p class="meta">Total <b>$'+sum.toFixed(2)+'</b> · today’s limit has <b>$'+L.toFixed(2)+'</b> left. Each order goes through the same Worker checks as the Autopilot, one after the other; nothing is retried.</p>'+
+    (out.length?'<div class="meta"><b>Left out, with the reason</b><ul>'+out.map(([r,w])=>'<li>'+esc(jvPickTxt(r))+' · '+esc(w)+'</li>').join('')+'</ul></div>':'')+
+    '<div class="bat-b"><button type="button" class="act" id="batGo">Place '+take.length+' bet'+(take.length===1?'':'s')+' · $'+sum.toFixed(2)+'</button> <button type="button" class="ghost sm" id="batClose">Cancel</button></div><div class="meta" id="batMsg" role="status"></div>'); }
+async function batPlace(){ const keys=(window._bat&&window._bat.keys)||[]; if(!keys.length) return; const say=t=>{ const m=document.getElementById('batMsg'); if(m) m.textContent=t; };
+  if(window._apBusy){ say('The Autopilot is looking right now. Try again in a few seconds.'); return; } window._apBusy=true;
+  const go=document.getElementById('batGo'); if(go) go.disabled=true;
+  try{ const res=[]; let stop='';
+    for(const k of keys){ if(stop){ res.push({k, skip:stop}); continue; }
+      const sent=autoSentGet(), now=Date.now(), r=apNovigCands(sent, now).find(x=>pxKey(x)===k);   /* found again on the board as it is NOW */
+      if(!r){ res.push({k, skip:'no longer approved on the board'}); continue; }
+      sent.keys[k]=now; try{ localStorage.setItem('mbev.autoSent', JSON.stringify(sent)); }catch(e){}   /* marked BEFORE sending, as autoTick0 does */
+      say('Sending '+(res.length+1)+' of '+keys.length+': '+jvPickTxt(r)); const out=await apSend(r), j=out.j||{};
+      res.push({k, name:jvPickTxt(r), ok:out.ok, j, reason:j.reason||null, cost:j.cost||null});
+      if(!out.ok){ const why=String(j.reason||''); if(j.killed || !why || /^(unknown|blocked|kill_switch|system_stopped|book_off|not_armed_today|over_daily_budget|wrong_day_state|bad_mode|no_trading_key)$/.test(why) || /^HTTP /.test(why)) stop=(why==='over_daily_budget'?'today’s limit was reached':why==='not_armed_today'?'not armed for today':'the Worker stopped ('+(why||'no answer')+')'); } }
+    apStatus=null; try{ if(document.getElementById('apPanel') && document.getElementById('apPanel').open) apRefresh(); }catch(e){}
+    const okN=res.filter(x=>x.ok).length, cost=res.filter(x=>x.ok).reduce((t,x)=>t+(+x.cost||0),0), bad=res.filter(x=>x.name && !x.ok), ns=res.filter(x=>x.skip);
+    batShow('<h3>Bet all approved now</h3><p><b>'+okN+' placed · $'+cost.toFixed(2)+'.</b> Each one shows in your Bet log when Novig’s fill arrives.</p>'+
+      (bad.length?'<ul class="meta">'+bad.map(x=>'<li>'+esc(x.name)+' · not placed: '+esc(jvAutoWords(x.j||{reason:x.reason}))+'</li>').join('')+'</ul>':'')+
+      (ns.length?'<p class="meta"><b>Not sent:</b> '+ns.map(x=>{ const rr=(lastRows||[]).find(y=>y && pxKey(y)===x.k); return esc(rr?jvPickTxt(rr):x.k)+' ('+esc(x.skip)+')'; }).join('; ')+'.</p>':'')+
+      '<div class="bat-b"><button type="button" class="ghost sm" id="batClose">Close</button></div>'); batPaint();
+  } finally { window._apBusy=false; } }
+document.addEventListener('click', e=>{ const t=e.target && e.target.closest; if(!t) return; if(e.target.closest('#batBtn')){ batOpen(); return; } if(e.target.closest('#batClose')){ const b=document.getElementById('batBox'); if(b){ b.hidden=true; b.innerHTML=''; } return; } if(e.target.closest('#batGo')){ batPlace(); return; } });
 async function apSend(r){   /* one order request for one approved pick (the automatic path); the Auto bet button has its own copy with the words for the pop-up */
   const lim=jvMax(r); if(!(lim>0 && lim<1)) return {ok:false, j:{reason:'no_limit'}};
   const q=await quoteFor(rowAsBet(r), r.book, true); if(!(q && q.ok && q.ref && q.outcome)) return {ok:false, j:{reason:'no_fresh_live_price'}};
@@ -15310,10 +15357,9 @@ async function autoTick0(){
     if(window._apBusy) return {skip:'busy'}; window._apBusy=true;
     try{
       apDoing('asking the Worker if it is on, armed today and how much budget is left'); const st=await apStatusLoad(true); if(!st) return {skip:'no status'};
-      const apS=st.systems&&st.systems.autopilot, apKilled=!!st.killed || (apS?apS.killed!==false:false), apArmed=apS?apS.armed:st.armed;   /* fails closed: a missing flag means stopped; the global Stop still counts */   /* v5.88: the Autopilot's own Stop and Proceed (Worker v3.100); an older Worker sends only the global ones */
-      if(apKilled) return {skip:'killed'}; if(!(st.requireArm===true && apArmed===true)) return {skip:'not armed'};   /* v5.33: fails closed: automatic sending needs the Worker to require the daily Proceed AND you to have pressed it today */ if(!(+st.left>=0.99)) return {skip:'budget'};
+      { const g=apGate(st); if(g.skip) return {skip:g.skip}; }   /* v5.133: the three checks that were here (killed, not armed, budget) are now apGate, shared with Bet all approved now; same order, same words */
       apDoing('searching the board for approved Novig picks not sent yet'); const sent=autoSentGet(), now=Date.now();
-      const rows=!autoOn()?[]:(lastRows||[]).filter(r=>r && scApproved(r) && LIVE_BOOK(r.book)==='novig' && !/^plb-/.test(String(r.apiKey||'')) && autoTabOk(r) && autoSportOk(r) && !sent.keys[pxKey(r)] && r.gameInfo && Date.parse(r.gameInfo.startISO)-now>3*60e3).sort((a,b)=>mathKey(b)-mathKey(a));
+      const rows=!autoOn()?[]:apNovigCands(sent, now);   /* v5.133: the list moved to apNovigCands, unchanged */
       let r=rows[0];
       if(!r && autoPxOn()){   /* v5.88: ProphetX picks, only when every condition holds; each missing one is said as the reason */
         const pxBooks=(st.books&&st.books.autopilot&&st.books.autopilot.prophetx)===true || (!st.systems && st.books && st.books.prophetx===true);
