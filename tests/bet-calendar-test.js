@@ -63,7 +63,7 @@ async function run(width){
   check('Daily: Mon 11/9 4 bets, 2 pending, 1–1–0, $27.00, +$5.00, ROI +25.0% (on the $20 settled)', rows[0]==='Mon, 11/9|4|2|1–1–0|$27.00|+$5.00|+25.0%', rows);
   check('Daily: Sun 11/8 +$10.00, ROI +200.0%', rows[1]==='Sun, 11/8|1|0|1–0–0|$5.00|+$10.00|+200.0%', rows);
   await p.selectOption('#lcPeriod','week'); await p.waitForTimeout(150); rows=await perf();
-  check('Weekly (from Monday): week of 11/9 and week of 11/2 (Sunday 11/8)', rows.length===2 && rows[0].startsWith('Week of Mon, 11/9|4|') && rows[1].startsWith('Week of Mon, 11/2|1|'), rows);
+  check('Weekly (v5.133, from Sunday): Sunday 11/8 and Monday 11/9 are the same week, so one row "Week of Sun, 11/8" with all 5 bets (it was two rows when weeks began on Monday: 11/9 with 4 and 11/2 with 1)', rows.length===1 && rows[0]==='Week of Sun, 11/8|5|2|2–1–0|$32.00|+$15.00|+60.0%', rows);
   await p.selectOption('#lcPeriod','month'); await p.waitForTimeout(150); rows=await perf();
   check('Monthly: November 2026, 5 bets, 2 pending, 2–1–0, $32.00, +$15.00, ROI +60.0%', rows[0]==='November 2026|5|2|2–1–0|$32.00|+$15.00|+60.0%', rows);
   check('Track by is remembered', await p.evaluate(()=>localStorage.getItem('mbev.lcPeriod'))==='month', null);
