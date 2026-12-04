@@ -2324,6 +2324,17 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 /* v5.133 (owner 2026-12-03: "Bold ... Loss is L and Win is W"): the Bet log result is one bold letter, pending in italic; Push keeps its word */
 .tag.res-l{font-weight:800; min-width:2.1em; text-align:center}
 .tag.res-p{font-style:italic}
+/* v5.133 (owner 2026-12-03: "i need to show the missing days. grey them out, but they look bad ass when greeen"; "i love to go by week"; "Starting Sunday for me"): the Bet calendar shows the neighbouring days greyed and a total at the end of every week row */
+.lc-g{grid-template-columns:repeat(7,minmax(0,1fr)) minmax(86px,.85fr)}
+.lc-d.adj{border-style:dashed}
+.lc-d.adj:not([aria-pressed="true"]){background:transparent}
+.lc-d.adj b,.lc-d.adj small.lc-n{opacity:.55}
+.lc-wk{display:flex; flex-direction:column; justify-content:center; gap:1px; padding:5px 8px; border-left:2px solid var(--rule); font-size:12px; color:var(--soft); min-width:0}   /* 12px: no app text under 12px (the v5.04 floor) */
+.lc-wk small{font-size:12.5px; font-weight:700; white-space:nowrap}
+.lc-wk small.lc-n,.lc-wk small.lc-wk-o{font-weight:400; font-size:12px}
+.lc-wk small.pl-up{color:var(--gain)} .lc-wk small.pl-down{color:var(--loss)}
+.lc-wk0{opacity:.55}
+@media (max-width:640px){ .lc-g{grid-template-columns:repeat(7,minmax(0,1fr))} .lc-wkh{display:none} .lc-wk{grid-column:1 / -1; flex-direction:row; justify-content:flex-end; align-items:baseline; gap:10px; border-left:0; border-bottom:1px solid var(--rule); padding:1px 4px 6px} .lc-wk.lc-wk0{display:none} }
 </style>
 </head>
 <body>
@@ -5424,7 +5435,8 @@ function renderStudy(){ const el=document.getElementById('studyRows'); if(!el) r
 var lcMonth=ctDay(Date.now()).slice(0,7), lcDay=ctDay(Date.now()), lcPeriod='day', lcRows=[];
 try{ lcPeriod=localStorage.getItem('mbev.lcPeriod')||'day'; }catch(e){}
 function lcUsd(v){ return (v>0.005?'+':v<-0.005?'−':'')+'$'+Math.abs(v).toFixed(2); }
-function lcWeekOf(d){ const t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7); return t.toISOString().slice(0,10); }
+/* v5.133 (owner 2026-12-03: "Starting Sunday for me"): a week is Sunday to Saturday, like the calendar rows; it was Monday to Sunday */
+function lcWeekOf(d){ const t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()-t.getUTCDay()); return t.toISOString().slice(0,10); }
 function lcPeriodOf(d,k){ return !d?'':k==='month'?d.slice(0,7):k==='week'?lcWeekOf(d):d; }
 function lcStats(list){ const g={n:0,pend:0,w:0,l:0,p:0,staked:0,stSet:0,profit:0,settled:0};
   list.forEach(b=>{ g.n++; const st=b.free?0:(+b.stake||0); g.staked+=st; const pr=betProfit(b);
@@ -5450,16 +5462,27 @@ function lcDayRows(day){ const L=logged.filter(b=>gameDayOf(b)===day);   /* v5.1
 function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return;
   const days=calDays('All'), today=ctDay(Date.now()), [Y,M]=lcMonth.split('-').map(Number), first=new Date(Date.UTC(Y,M-1,1)), nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
   document.getElementById('lcTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
-  let h='<div class="lc-g">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<div class="lc-dow">'+d+'</div>').join('');
-  for(let i=0;i<first.getUTCDay();i++) h+='<span></span>';
-  for(let d=1; d<=nd; d++){ const k=lcMonth+'-'+String(d).padStart(2,'0'), x=days[k];
+  /* v5.133 (owner 2026-12-03: "i need to show the missing days. grey them out"; "i love to go by week"; "Starting Sunday for me"): the days of the neighbouring months fill the first and last rows (greyed, like Performance > Results by day), and every row of seven ends with that week's total. Display only: the totals add the same days[k] the cells show. */
+  const lead=first.getUTCDay(), tail=(7-((lead+nd)%7))%7, mdOf=k=>(+k.slice(5,7))+'/'+(+k.slice(8,10));
+  const cell=(k,dn,adj)=>{ const x=days[k];
     let n='', v='', lab=k+': no bets';
     if(x){ n='<small class="lc-n">'+x.n+' bet'+(x.n===1?'':'s')+'</small>';
       const open=(x.playingAmt||0)+(x.toPlayAmt||0);
       if(x.settled) v='<small class="'+(x.profit>0.005?'pl-up':x.profit<-0.005?'pl-down':'')+'">'+(x.profit>0.005?'+':x.profit<-0.005?'−':'')+'<span class="cal-cur">$</span>'+Math.abs(x.profit).toFixed(2)+'</small>';   // the $ is dropped on a phone (v4.08's .cal-cur) so +12.50 fits
       else if(x.open) v='<small title="games playing or not started: not won or lost yet"><span class="cal-cur">$</span>'+open.toFixed(2)+'<span class="lc-w"> open</span></small>';
       lab=k+': '+x.n+' bets, '+(x.settled?'settled '+lcUsd(x.profit):'open, not settled'); }
-    h+='<button type="button" class="lc-d'+(k===today?' today':'')+(k>today?' fut':'')+'" data-day="'+k+'" aria-pressed="'+(k===lcDay)+'" aria-label="'+esc(lab)+'"><b>'+d+'</b>'+n+v+'</button>'; }
+    return '<button type="button" class="lc-d'+(adj?' adj':'')+(k===today?' today':'')+(k>today?' fut':'')+'" data-day="'+k+'" aria-pressed="'+(k===lcDay)+'" aria-label="'+esc(lab)+'"><b>'+dn+'</b>'+n+v+'</button>'; };
+  const grid=[]; for(let i=lead;i>=1;i--){ const dt=new Date(Date.UTC(Y,M-1,1-i)); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),true]); }
+  for(let d=1; d<=nd; d++) grid.push([lcMonth+'-'+String(d).padStart(2,'0'),d,false]);
+  for(let i=1;i<=tail;i++){ const dt=new Date(Date.UTC(Y,M,i)); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),true]); }
+  let h='<div class="lc-g">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<div class="lc-dow">'+d+'</div>').join('')+'<div class="lc-dow lc-wkh">Week</div>';
+  for(let i=0;i<grid.length;i++){ h+=cell(grid[i][0],grid[i][1],grid[i][2]);
+    if(i%7===6){ const wk=grid.slice(i-6,i+1); let wn=0, wp=0, wS=0, wo=0, ww=0, wl=0, wpu=0;
+      wk.forEach(g=>{ const x=days[g[0]]; if(!x) return; wn+=x.n; if(x.settled>0){ wp+=x.profit; wS+=x.settled; } wo+=(x.playingAmt||0)+(x.toPlayAmt||0); ww+=x.w||0; wl+=x.l||0; wpu+=x.p||0; });
+      const rng=mdOf(wk[0][0])+' \u2013 '+mdOf(wk[6][0]), long=new Date(wk[0][0]+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'});
+      if(!wn) h+='<div class="lc-wk lc-wk0" role="group" aria-label="Week of '+esc(long)+': no bets"><span class="lc-wk-d">'+rng+'</span></div>';
+      else { const amt=wS>0?'<small class="'+(wp>0.005?'pl-up':wp<-0.005?'pl-down':'')+dClsR(wp,0.01)+'">'+lcUsd(wp)+'</small>':'', op=wo>0.004?'<small class="lc-wk-o">$'+wo.toFixed(2)+' open</small>':'';
+        h+='<div class="lc-wk" role="group" aria-label="'+esc('Week of '+long+': '+wn+' bet'+(wn===1?'':'s')+', '+ww+'\u2013'+wl+'\u2013'+wpu+(wS>0?', settled '+lcUsd(wp):'')+(wo>0.004?', $'+wo.toFixed(2)+' open':''))+'"><span class="lc-wk-d">'+rng+'</span><small class="lc-n">'+wn+' bet'+(wn===1?'':'s')+'</small>'+amt+op+'</div>'; } } }
   cal.innerHTML=h+'</div>';
   /* v4.88 (Alonzo: "i dont see anything like a month so far report ... no total bets so far, staked, profit"): the month shown and all time,
      by game day, from lcStats (betProfit: the same money as the days and the Track by table). Parlays included, like the days. */
@@ -10366,8 +10389,8 @@ function renderScorecard(){
     segs.map(([k,v])=>{ const r=roiOf(v.s), m=medOf(v.c), bt=v.c.filter(x=>x._clv>0).length;
       return '<tr><td>'+esc(k)+'</td><td class="num">'+v.s.length+'</td><td>'+segLabel(v.s.length)+'</td><td class="num">'+(r==null?'—':sp(r))+'</td><td class="num">'+(v.c.length?Math.round(100*bt/v.c.length)+'% <span class="meta">('+bt+'/'+v.c.length+')</span>':'—')+'</td><td class="num">'+(m==null?'—':sp(m))+'</td></tr>'; }).join('')+
     '</tbody></table></div><p class="hint">A segment is only reported as evidence at 1,000 bets of its own; under 100 it\'s just something you\'re watching.</p>';
-  // weekly review (Monday–Sunday, by game day)
-  const wk=d=>{ const t=new Date(d+'T12:00:00Z'); const dow=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-dow); return t.toISOString().slice(0,10); };
+  // weekly review (Sunday–Saturday, by game day)   v5.133 (owner: "Starting Sunday for me"): it was Monday–Sunday
+  const wk=d=>{ const t=new Date(d+'T12:00:00Z'); const dow=t.getUTCDay() /* v5.133: Sunday starts the week */; t.setUTCDate(t.getUTCDate()-dow); return t.toISOString().slice(0,10); };
   const W={}; S.forEach(x=>{ const d=x._day; if(!d) return; (W[wk(d)]=W[wk(d)]||{s:[],c:[]}).s.push(x); });
   C.forEach(x=>{ const d=x._day; if(!d) return; (W[wk(d)]=W[wk(d)]||{s:[],c:[]}).c.push(x); });
   const weeks=Object.keys(W).sort().reverse().slice(0,8);
