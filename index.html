@@ -5456,10 +5456,12 @@ function lcBands(day){ const C=Array(10).fill(0), S=Array(17).fill(0); let n=0; 
       else { const k=+(b.parlay&&b.parlay.picks)||0; C[0]+=k; S[0]+=k; n+=k; } return; }
     C[logBandOf(b)||0]++; S[logRowOf(b)||0]++; /* v5.16 */ n++; });
   return {C,S,n}; }
-/* v5.133 (owner 2026-12-03, control page: "So i can see the Autopilot, Hands-free and Manual bets along with its total"): a small summary of the bets MADE today (Central day of snap.at), by who placed them, kept in localStorage for the control page. By hand = hand + fill + untagged. Display only: a derived number, written in its own try, never in the way of a log save. Stake = the money put in (a free bet is $0). */
+/* v5.133 (owner 2026-12-03, control page: "So i can see the Autopilot, Hands-free and Manual bets along with its total"; A10 adds the results and the game states): a small summary of the bets MADE today (Central day of snap.at), by who placed them, kept in localStorage for the control page. By hand = hand + fill + untagged. Display only: a derived number, written in its own try, never in the way of a log save. Stake = the money put in (a free bet is $0). */
 function daySysWrite(){ const day=ctDay(Date.now()), by={hand:[],fill:[],autopilot:[],handsfree:[],none:[]};
   (logged||[]).forEach(b=>{ try{ const at=Date.parse(b&&b.snap&&b.snap.at); if(!isFinite(at) || ctDay(at)!==day) return; const y=betSysOf(b); (by[(y==='hand'||y==='fill'||y==='autopilot'||y==='handsfree')?y:'none']).push(b); }catch(e){} });
-  const out={}; Object.keys(by).forEach(k=>{ const L=by[k]; out[k]={n:L.length, st:+L.reduce((t,b)=>t+(b.free?0:(+b.stake||0)),0).toFixed(2)}; });
+  const out={}; Object.keys(by).forEach(k=>{ const L=by[k], a=rpAgg(L,[]) /* v5.133 (A10): the results and the profit are rpAgg's own (lcStats), never a second sum */; let played=0, playing=0, toPlay=0, later=0;
+    L.forEach(b=>{ try{ if(String(gameDayOf(b)||'')>day){ later++; return; } if(betProfit(b)!=null) played++; else if(betLocked(b)) playing++; else toPlay++; }catch(e){} });   /* the same three tests as the TODAY strip (renderTodayBar): a result = played; a started game = playing; else to play; a game on a later day = later */
+    out[k]={n:L.length, st:+L.reduce((t,b)=>t+(b.free?0:(+b.stake||0)),0).toFixed(2), w:a.w, l:a.l, p:a.p, profit:+a.profit.toFixed(2), played, playing, toPlay, later}; });
   try{ localStorage.setItem('mbev.daySys', JSON.stringify({day, at:Date.now(), by:out})); }catch(e){}   /* storage full: the control page falls back to reading the log */
   return out; }
 function lcMoney(list,removed){ const g=lcStats(list); let rem=0; (removed||[]).forEach(b=>{ rem+=(+b.lost||0); });   /* v5.121: Lost = every dollar bet, open bets and cancelled losses included; Won back = what settled bets paid out (stake and win, a sale price, a push refund); Net = Won back - Lost. Possible = open bets only, never counted. */
