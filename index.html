@@ -5456,6 +5456,12 @@ function lcBands(day){ const C=Array(10).fill(0), S=Array(17).fill(0); let n=0; 
       else { const k=+(b.parlay&&b.parlay.picks)||0; C[0]+=k; S[0]+=k; n+=k; } return; }
     C[logBandOf(b)||0]++; S[logRowOf(b)||0]++; /* v5.16 */ n++; });
   return {C,S,n}; }
+/* v5.133 (owner 2026-12-03, control page: "So i can see the Autopilot, Hands-free and Manual bets along with its total"): a small summary of the bets MADE today (Central day of snap.at), by who placed them, kept in localStorage for the control page. By hand = hand + fill + untagged. Display only: a derived number, written in its own try, never in the way of a log save. Stake = the money put in (a free bet is $0). */
+function daySysWrite(){ const day=ctDay(Date.now()), by={hand:[],fill:[],autopilot:[],handsfree:[],none:[]};
+  (logged||[]).forEach(b=>{ try{ const at=Date.parse(b&&b.snap&&b.snap.at); if(!isFinite(at) || ctDay(at)!==day) return; const y=betSysOf(b); (by[(y==='hand'||y==='fill'||y==='autopilot'||y==='handsfree')?y:'none']).push(b); }catch(e){} });
+  const out={}; Object.keys(by).forEach(k=>{ const L=by[k]; out[k]={n:L.length, st:+L.reduce((t,b)=>t+(b.free?0:(+b.stake||0)),0).toFixed(2)}; });
+  try{ localStorage.setItem('mbev.daySys', JSON.stringify({day, at:Date.now(), by:out})); }catch(e){}   /* storage full: the control page falls back to reading the log */
+  return out; }
 function lcMoney(list,removed){ const g=lcStats(list); let rem=0; (removed||[]).forEach(b=>{ rem+=(+b.lost||0); });   /* v5.121: Lost = every dollar bet, open bets and cancelled losses included; Won back = what settled bets paid out (stake and win, a sale price, a push refund); Net = Won back - Lost. Possible = open bets only, never counted. */
   const lost=+(g.staked+rem).toFixed(2), back=+(g.stSet+g.profit).toFixed(2); let possBack=0, possN=0;
   list.forEach(b=>{ if(betProfit(b)!=null) return; const st=b.free?0:(+b.stake||0); let w=null; try{ w=betProfit(Object.assign({},b,{result:'win'})); }catch(e){} if(w!=null){ possBack+=st+w; possN++; } });
@@ -8262,7 +8268,7 @@ function jrRender(){ const el=document.getElementById('logLost'); if(!el) return
   const d=document.createElement('button'); d.type='button'; d.textContent='Dismiss'; d.title='Stop showing this; the backup copy stays'; d.onclick=function(){ M.forEach(e=>{ e.ack=true; }); jrWrite(); jrRender(); };
   el.appendChild(t); el.appendChild(r); el.appendChild(document.createTextNode(' ')); el.appendChild(d); }
 setTimeout(function(){ try{ jrNote(); jrRender(); }catch(e){} }, 3000);   /* v5.76: what is in the log at start is written to the journal too */
-function saveLog(){ try{ jrNote(); }catch(e){} try{ clearTimeout(window._caLogT); window._caLogT=setTimeout(()=>{ try{ caPicksPush(true); }catch(e){} }, 1500); }catch(e){}   /* v5.122: the Worker hears about a new bet within seconds, not minutes */ let ok=lsSafeSet('mbev.log',JSON.stringify(logged)); if(!ok) ok=logMakeRoom(); window._logSaveBad=!ok; saveFailNote(!ok);   /* v5.25 (ENG-2): more room before giving up; the state is kept so sync never deletes a bet that did not save */ if(typeof renderTodayBar==='function') setTimeout(renderTodayBar,0); if(document.body && document.body.dataset.view==='v-reports' && !window._rpPend){ window._rpPend=1; setTimeout(()=>{ window._rpPend=0; rpRender(); },50); }   /* v4.91 review: many saves in a row paint once */ /* v4.89: an open report follows every change to the log */ syncTouched(); }   // v3.82: no more silent failures
+function saveLog(){ try{ jrNote(); }catch(e){} try{ clearTimeout(window._caLogT); window._caLogT=setTimeout(()=>{ try{ caPicksPush(true); }catch(e){} }, 1500); }catch(e){}   /* v5.122: the Worker hears about a new bet within seconds, not minutes */ let ok=lsSafeSet('mbev.log',JSON.stringify(logged)); if(!ok) ok=logMakeRoom(); window._logSaveBad=!ok; saveFailNote(!ok);   /* v5.25 (ENG-2): more room before giving up; the state is kept so sync never deletes a bet that did not save */ if(typeof renderTodayBar==='function') setTimeout(renderTodayBar,0); if(document.body && document.body.dataset.view==='v-reports' && !window._rpPend){ window._rpPend=1; setTimeout(()=>{ window._rpPend=0; rpRender(); },50); }   /* v4.91 review: many saves in a row paint once */ /* v4.89: an open report follows every change to the log */ try{ daySysWrite(); }catch(e){}   /* v5.133: the control page's by-hand box reads this small summary; its own try, a derived number never stops or hides a log save */ syncTouched(); }   // v3.82: no more silent failures
 /* v5.25 (ENG-2, Build A): how full this browser's storage is (Chromium and Firefox give a site about 5,242,880 characters), and about how many more
    bets fit at the size of the bets already saved (plus the sync bookkeeping when sync is on). Settings shows it; the Bet log says so calmly over 80%. */
 function lsQuota(){ return 5242880; }
@@ -8395,7 +8401,7 @@ function resultBadge(b){
 let logRenderLater=false;
 function logEditorOpen(){ return !!document.querySelector('#logBody tr.pl-ed, #logBody tr.editor'); }
 setInterval(()=>{ if(logRenderLater && !logEditorOpen()){ logRenderLater=false; try{ renderLog(); }catch(e){} } }, 1000);
-function renderLog(){ setTimeout(()=>{ try{ jrRender(); }catch(e){} try{ fixRender(); }catch(e){} try{ dupRender(); }catch(e){} try{ askRender(); }catch(e){} try{ csvDays(); }catch(e){} try{ lcRender(); }catch(e){ console.error(e); } try{ storageUseRender(); }catch(e){} },0);   /* v5.25: + storage used */   // v4.16: the CSV day list follows the log   // v4.36: and the bet calendar
+function renderLog(){ try{ daySysWrite(); }catch(e){}   /* v5.133 */ setTimeout(()=>{ try{ jrRender(); }catch(e){} try{ fixRender(); }catch(e){} try{ dupRender(); }catch(e){} try{ askRender(); }catch(e){} try{ csvDays(); }catch(e){} try{ lcRender(); }catch(e){ console.error(e); } try{ storageUseRender(); }catch(e){} },0);   /* v5.25: + storage used */   // v4.16: the CSV day list follows the log   // v4.36: and the bet calendar
   if(logEditorOpen()){ logRenderLater=true; return; }   // v3.86
   const tb=document.getElementById('logBody'), empty=document.getElementById('logEmpty');
   tb.innerHTML='';
