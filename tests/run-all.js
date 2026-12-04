@@ -277,6 +277,18 @@ const runs = [
   ['v5.131: Paper money is a closed drop down; the extra Novig % note', 'v5131-paper-dropdown-test.js', []],
   ['v5.131: Reports Automated only (Autopilot and Hands-free blocks, wins, losses, progress to 1,000)', 'v5131-automated-only-test.js', []],
   ['v5.132: new bets save which source the market chance is from; Automated only cuts by the gap to Pinnacle', 'v5132-pinnacle-gap-test.js', []],
+  ['v5.133: Bet all approved now', 'v5133-bet-all-test.js', []],
+  ['v5.133: Bet calendar: missing days, week totals, Sunday weeks', 'v5133-calendar-weeks-test.js', []],
+  ['v5.133: Reports: against Pinnacle close', 'v5133-closing-test.js', []],
+  ['v5.133: control page: By hand box and day total', 'v5133-control-by-hand-test.js', []],
+  ['v5.133: duplicate-row notice', 'v5133-dup-notice-test.js', []],
+  ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
+  ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
+  ['v5.133: Removed / cancelled drop-down', 'v5133-removed-dropdown-test.js', []],
+  ['v5.133: Bet log result letters', 'v5133-result-letters-test.js', []],
+  ['v5.133: Settled bets drop-down', 'v5133-settled-dropdown-test.js', []],
+  ['v5.133: Reports: who placed it, period and ongoing', 'v5133-who-daily-test.js', []],
+  ['v5.133: who-placed-it tag', 'v5133-who-placed-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
