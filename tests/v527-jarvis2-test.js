@@ -29,8 +29,9 @@ const { chromium, html, check, open, ev, safe, pop, tick, click, fresh, cardSave
     const nk=await ev(X.p,K=>K.map(k=>lastRows.find(r=>pxKey(r)===k).name), near.map(x=>x.key));
     check('near-misses: at most 2 a day, only those whose news check gives no warning (Marchand is questionable: never shown)', near.length===2 && !nk.includes('Brad Marchand'), nk);
     check('a near-miss says “Just missed · not approved · the app gives it no stake” and has no stake line (its news line is there)', near.length>0 && near.every(x=>x.head==='🤖 Jarvis · 🍀 Just missed' && x.nm==='Just missed · not approved · the app gives it no stake' && !('Stake' in x.kv) && !x.tkt && /^📰 Available: Expected to play\./.test(x.ai||'')), near);
-    const inp=X.S.ai.map(x=>x.job+':'+Object.keys(x.input||{}).sort().join(','));
-    check('AI calls only through aiCall, job news, with only what it needs (game, sport, market, start, player, team)', X.S.ai.length>0 && X.S.ai.every(x=>x.job==='news') && inp.every(s=>/^news:(game,market,player,sport,startISO,team|game,market,player,sport,startISO)$/.test(s)), inp);
+    const AI1=X.S.ai.filter(x=>x.job!=='pickcheck');   // v5.134 (J3): the pop-up also asks the pickcheck job (a warning label, with only the picks); it is checked on its own below
+    const inp=AI1.map(x=>x.job+':'+Object.keys(x.input||{}).sort().join(','));
+    check('AI calls only through aiCall, job news, with only what it needs (game, sport, market, start, player, team)', AI1.length>0 && AI1.every(x=>x.job==='news') && X.S.ai.filter(x=>x.job==='pickcheck').every(x=>Object.keys(x.input).join()==='picks') && inp.every(s=>/^news:(game,market,player,sport,startISO,team|game,market,player,sport,startISO)$/.test(s)), inp);
     const nNews=X.S.ai.length;
     // the spend line
     await ev(X.p,()=>{ document.querySelector('.tab[data-view="v-settings"]').click(); document.getElementById('jarvisPanel').open=true; jvPaint(true); });

@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.133</title>
+<title>0xBeta Screener v5.134</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2339,6 +2339,10 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 #jvPop .jv-h .jv-x{margin-left:auto; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; line-height:1; color:var(--soft)}
 /* v5.133 (owner 2026-12-03: "i want a button to AUTOBET those"): the confirm panel of Bet all approved now scrolls inside itself so both buttons stay reachable */
 #batBtn[hidden]{display:none} @media (max-width:520px){ #batBtn .bat-l{display:none} } #batBox{max-height:70vh; overflow:auto; margin:8px 0} #batBox[hidden]{display:none} #batBox h3{margin:0 0 6px} #batBox .bat-tw{overflow-x:auto} #batBox .bat-b{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; position:sticky; bottom:0; background:var(--panel); padding:6px 0}
+/* v5.134 (J3 + J4): the small warning labels on an approved pick (⚠ check, ℹ news). A label is text: it never hides a pick, blocks a button or changes a stake. */
+.pck{display:inline-block; font-size:12px; font-weight:700; border-radius:10px; padding:1px 8px; margin:2px 0 0 6px; border:1px solid var(--warn); color:var(--warn)} .pck.news{border-color:var(--soft); color:var(--ink)} .pck-why{display:block; font-size:12px; color:var(--soft); margin:2px 0 0} .jv-pck{margin:6px 0 0; padding:0 4px}
+/* v5.134 (J1): the report lists in Reports > AI */
+.ai-rep{margin:4px 0 8px; padding-left:18px}
 </style>
 </head>
 <body>
@@ -2347,7 +2351,7 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.133</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.134</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3331,6 +3335,9 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
   <h3 class="rp-h">This week in plain words</h3>
   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn-sm" id="aiWeekGo">This week in plain words</button><span class="meta">The app adds up your last 7 game days (the Bet log’s Last 7 days line) and sends only those totals.</span></div>
   <div id="aiWeekOut" role="status" aria-live="polite"></div>
+  <h3 class="rp-h">What happened <span class="sub">a short report from your own numbers: who placed each bet, what won and lost, one thing that looks off. It never advises a bet.</span></h3>
+  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn-sm" id="aiDayGo">Today’s report</button><button type="button" class="btn-sm" id="aiWkRepGo">This week, by who placed it</button><button type="button" class="btn-sm" id="aiRevGo">Deep weekly review</button><span class="meta">Today’s report also runs once by itself the first time you open the app after 10 PM Central; the deep review once on Sundays. Each uses its own small monthly budget on the Worker.</span></div>
+  <div id="aiDayOut" role="status" aria-live="polite"></div><div id="aiRevOut" role="status" aria-live="polite"></div>
 </div>
 </div>
 
@@ -3343,7 +3350,7 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.133';
+const SCREENER_VERSION='v5.134';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -15074,7 +15081,7 @@ function jvRecheck(){ const c=window._jvCur; if(!c || c.digest) return; if(!jvAc
   if(jvSig(r, c.near)===c.sig) return;
   jvShow(r, c.near); const m=document.querySelector('#jvPop .jv-msg'); if(m) m.textContent=ed?'The numbers changed, so the bet form was closed: check them and press I bet this again.':'The numbers changed: these are the new ones.'; }
 function jvMoreN(){ const R=jvRun(), now=Date.now(), c=window._jvCur; let nn=R.near; return (window._jvQ||[]).filter(it=>{ if(c && it.k===c.k) return false; if(!jvRowFor(it.k, it.near) || !jvFree(it.k, R, now)) return false; if(it.near){ if(nn>=2) return false; nn++; } return true; }).length; }   /* J9: only what will show */
-function jvShow(r, near){ jvKeep(()=>jvShow0(r, near)); }
+function jvShow(r, near){ jvKeep(()=>jvShow0(r, near)); pcheckJv(r); }   /* v5.134 (J3): a warning label under the pop-up, never a change to it */
 function jvShow0(r, near){ const el=jvEl(), mx=jvMax(r), st=+r.stake||0, bk=bookLabel(r.book)||String(r.book||'the book'), at=rowSeenAt(r), more=jvMoreN();
   { const c=window._jvCur; if(c){ c.book=r.book; c.raw=r.offeredRaw; c.stake=st; c.sig=jvSig(r, near); c.t=jvPickTxt(r); } }
   const slip=!!(LIVE_BOOK(r.book) || /draftkings|prizepicks/i.test(r.book||'')), hl=slip?slipLinkFor(r, st):null;   /* the card’s own book link rule (slipLinkFor on a phone, else the book-open handler) */
@@ -15206,8 +15213,18 @@ function pcloseApply(list){ let n=0; try{ (list||[]).forEach(c=>{ if(!c || !c.cl
     const v=cl.unread?{unread:String(cl.unread),at:cl.at||null}:{fair:+cl.fair,lineType:cl.lineType||'main',push:!!cl.push,at:cl.at||null,minToStart:cl.minToStart==null?null:cl.minToStart};
     if(JSON.stringify(b.pclose||null)!==JSON.stringify(v)){ b.pclose=v; n++; } }); }catch(e){ console.error(e); } return n; }
 async function pcloseLoad(){ try{ if(!(typeof SY!=='undefined' && SY.on && SY.key) || Date.now()-_pcTry<600000) return 0; _pcTry=Date.now(); const r=await apFetch('/close/list?since='+(Date.now()-14*864e5)); if(!(r && r.j && r.j.ok && Array.isArray(r.j.closes))) return 0; const n=pcloseApply(r.j.closes); if(n){ saveLog(); try{ rpRender(); }catch(e){} } return n; }catch(e){ return 0; } }
-async function pcloseWatch(){ try{ if(!(typeof SY!=='undefined' && SY.on && SY.key)) return 0; const now=Date.now(), L=logged.filter(b=>b && !b.pclose && /^(moneyline|spread|total)$/.test(String(b.kind||'')) && !_pcWatchSent.has(b.id) && Date.parse(b.start)>now).slice(0,50); if(!L.length) return 0;
-    const r=await apFetch('/close/watch','POST',{watch:L.map(b=>({id:b.id, who:(betSysOf(b)==='fill'?'fill':'hand'), game:b.game||null, team:b.team||null, side:b.side||null, kind:b.kind, odds:b.odds||null, startMs:Date.parse(b.start)}))}); if(r && r.j && r.j.ok){ L.forEach(b=>_pcWatchSent.add(b.id)); return L.length; } }catch(e){} return 0; }   /* an old Worker answers 404: nothing is marked sent, nothing changes */
+/* v5.134 (queue item 22): the Worker's own shape. One watch for one game-line bet: {id, who, league, home, away, startMs, kind: h2h|spreads|totals, line, side: home|away|over|under, orderId?}. A spread's line is the HOME point (an away bet at +3.5 sends line -3.5, side away). Null when the game, the side or the line cannot be told: nothing is guessed. */
+function pcloseWatchOf(b){ try{ if(!b || !b.id || !/^(moneyline|spread|total)$/.test(String(b.kind||''))) return null; const startMs=Date.parse(b.start); if(!isFinite(startMs)) return null;
+  const gm=String(b.game||'').split(/\s+@\s+/); if(gm.length!==2) return null; const away=gm[0].trim(), home=gm[1].trim(); if(!away||!home) return null;
+  const lc=x=>String(x==null?'':x).trim().toLowerCase(), lw=x=>lc(x).split(/\s+/).pop(), same=(t,g)=>!!t && (lc(t)===lc(g) || lw(t)===lw(g));
+  const o={id:String(b.id), who:(betSysOf(b)==='fill'?'fill':'hand'), league:String(b.sport||''), home, away, startMs};
+  if(b.wsysBy!=null && String(b.wsysBy)!=='') o.orderId=String(b.wsysBy);
+  if(b.kind==='total'){ const m=String(b.market||'').match(/^(\d+(?:\.\d+)?)\s+Total$/i); if(!m) return null; const sd=String(b.side||'').toUpperCase(); if(sd!=='O' && sd!=='U') return null; o.kind='totals'; o.line=parseFloat(m[1]); o.side=sd==='O'?'over':'under'; return o; }
+  const th=same(b.team,home), ta=same(b.team,away); if(th===ta) return null; o.side=th?'home':'away';
+  if(b.kind==='moneyline'){ o.kind='h2h'; return o; }
+  const m=String(b.market||'').match(/^([+-]?\d+(?:\.\d+)?)\s+Spread$/i); if(!m) return null; const pt=parseFloat(m[1]); if(!(pt!==0)) return null; o.kind='spreads'; o.line=th?pt:-pt; return o; }catch(e){ return null; } }
+async function pcloseWatch(){ try{ if(!(typeof SY!=='undefined' && SY.on && SY.key)) return 0; const now=Date.now(), L=logged.filter(b=>b && !b.pclose && /^(moneyline|spread|total)$/.test(String(b.kind||'')) && !_pcWatchSent.has(b.id) && Date.parse(b.start)>now).slice(0,50), W=[], ids=[]; L.forEach(b=>{ const w=pcloseWatchOf(b); if(w){ W.push(w); ids.push(b.id); } }); if(!W.length) return 0;
+    const r=await apFetch('/close/watch','POST',{watches:W}); if(r && r.j && r.j.ok){ ids.forEach(id=>_pcWatchSent.add(id)); return W.length; } }catch(e){} return 0; }   /* an old Worker answers 404: nothing is marked sent, nothing changes */
 function pcloseEdge(b){ const p=b&&b.pclose, m=toProb(b&&b.odds); if(!p || !(p.fair>0) || m===null || !(m>0)) return null; return p.fair/m-1; }
 /* v5.133 A11: Reports, under "Who placed it": the bets Pinnacle's price just before the start can be set against. Before fees. Bets with no reading are counted with their reason, never guessed and never averaged in. */
 function pcloseHtml(Sp){
@@ -15251,10 +15268,11 @@ async function batOpen(){ if(window._apBusy){ batShow('<p class="meta">The Autop
   const inC=new Set(c.map(pxKey)), out=(lastRows||[]).filter(r=>r && scApproved(r) && LIVE_BOOK(r.book)==='novig' && !inC.has(pxKey(r))).map(r=>[r, batWhyOut(r, sent, now)]).concat(over.map(r=>[r,'over today’s limit ($'+L.toFixed(2)+' left)']));
   window._bat={keys:take.map(pxKey), sig:Object.fromEntries(take.map(r=>[pxKey(r),batSig(r)]))};   /* v5.133 (A5 review): what he confirms is frozen per pick: stake, price and limit */
   if(!take.length) return batShow('<h3>Bet all approved now</h3><p>0 approved picks can be sent right now.</p>'+(out.length?'<div class="meta"><b>Left out, with the reason</b><ul>'+out.map(([r,w])=>'<li>'+esc(jvPickTxt(r))+' · '+esc(w)+'</li>').join('')+'</ul></div>':'')+'<div class="bat-b"><button type="button" class="ghost sm" id="batClose">Close</button></div>');
-  batShow('<h3>Bet all approved now</h3><div class="bat-tw"><table class="rp-t"><thead><tr><th>Pick</th><th>Type at the book</th><th class="num">Price now</th><th class="num">Fair</th><th class="num">Stake</th></tr></thead><tbody>'+take.map(r=>'<tr><td class="rp-bet" data-l="Pick">'+esc(jvPickTxt(r))+'</td><td data-l="Type at the book">'+esc(scContractTxt(r)||'—')+'</td><td class="num" data-l="Price now">'+esc(r.offeredRaw||'—')+'</td><td class="num" data-l="Fair">'+esc(r.fairRaw||'—')+'</td><td class="num" data-l="Stake">$'+(+r.stake||0).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div>'+
+  batShow('<h3>Bet all approved now</h3><div class="bat-tw"><table class="rp-t"><thead><tr><th>Pick</th><th>Type at the book</th><th class="num">Price now</th><th class="num">Fair</th><th class="num">Stake</th></tr></thead><tbody>'+take.map(r=>'<tr><td class="rp-bet" data-l="Pick">'+esc(jvPickTxt(r))+'<span data-pck="'+esc(pxKey(r))+'"></span></td><td data-l="Type at the book">'+esc(scContractTxt(r)||'—')+'</td><td class="num" data-l="Price now">'+esc(r.offeredRaw||'—')+'</td><td class="num" data-l="Fair">'+esc(r.fairRaw||'—')+'</td><td class="num" data-l="Stake">$'+(+r.stake||0).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div>'+
     '<p class="meta">Total <b>$'+sum.toFixed(2)+'</b> · today’s limit has <b>$'+L.toFixed(2)+'</b> left. Each order goes through the same Worker checks as the Autopilot, one after the other; nothing is retried.</p>'+
     (out.length?'<div class="meta"><b>Left out, with the reason</b><ul>'+out.map(([r,w])=>'<li>'+esc(jvPickTxt(r))+' · '+esc(w)+'</li>').join('')+'</ul></div>':'')+
-    '<div class="bat-b"><button type="button" class="act" id="batGo">Place '+take.length+' bet'+(take.length===1?'':'s')+' · $'+sum.toFixed(2)+'</button> <button type="button" class="ghost sm" id="batClose">Cancel</button></div><div class="meta" id="batMsg" role="status"></div>'); }
+    '<div class="bat-b"><button type="button" class="act" id="batGo">Place '+take.length+' bet'+(take.length===1?'':'s')+' · $'+sum.toFixed(2)+'</button> <button type="button" class="ghost sm" id="batClose">Cancel</button></div><div class="meta" id="batMsg" role="status"></div>');
+  pcheckPaint(take, document.getElementById('batBox')); }   /* v5.134 (J3): warning labels beside the picks, filled in when the check answers; the Place button is never held back by them */
 async function batPlace(){ const keys=(window._bat&&window._bat.keys)||[]; if(!keys.length) return; const say=t=>{ const m=document.getElementById('batMsg'); if(m) m.textContent=t; };
   if(window._apBusy){ say('The Autopilot is looking right now. Try again in a few seconds.'); return; } window._apBusy=true;
   const go=document.getElementById('batGo'); if(go) go.disabled=true;
@@ -16332,7 +16350,7 @@ async function syncFills(force){
         window._rcpt.settlements.forEach(x=>{ const k=x.book+':'+x.ref+':'+(x.side||x.oid||'')+(x.pid?':'+x.pid:''); if(!hs.has(k)){ j.settlements.push(x); hs.add(k); } }); } }catch(e){ console.warn('receipts', e); }   /* v5.77: + oid (a Novig result is per outcome) */
     (j.fills||[]).forEach(normFillBet);   // v3.01
     try{ await apOrdersNeed(j.fills||[]); }catch(e){}
-    try{ pcloseLoad(); pcloseWatch(); }catch(e){}   /* v5.133 A11: Pinnacle close readings, only when the Worker has /close/list and /close/watch */   /* v5.133: the Worker's order list, so a fill can be matched by its order number */
+    try{ pcloseLoad(); pcloseWatch(); }catch(e){}   try{ aiAutoReports(); }catch(e){}   /* v5.134 (J1, J6): the 10 PM report and the Sunday review, once a day each, only with the AI helper on */   /* v5.133 A11: Pinnacle close readings, only when the Worker has /close/list and /close/watch */   /* v5.133: the Worker's order list, so a fill can be matched by its order number */
     let changed=false;
     window._fillErrors=j.errors||{};
     fillPending=fillPending.filter(p=>!(j.fills||[]).some(f=>f.book===p.book && f.id===p.id));   // refreshed below
@@ -17667,7 +17685,7 @@ function aiDomain(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }cat
 function aiLink(s){ const u=String(s&&s.url||''), t=String(s&&s.title||'')||aiDomain(u)||'source'; if(!/^https?:\/\//i.test(u)) return esc(t);
   if(s.seen===false) return esc(t)+' <span class="meta">'+esc(aiDomain(u))+' (not from its search)</span>'; /* v5.15 (La Guardia): a page the search never returned is text, not a link */
   return '<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(t)+'</a> <span class="meta">'+esc(aiDomain(u))+'</span>'; }
-function aiJobWord(j){ return ({slip:'Read slip', slips:'Read screenshots (Bet log › Import)' /* v5.28 */, prices:'Prices from a screenshot', news:'Check news', match:'Suggest the match', grade:'Find the result', settle:'Check the book’s grade', market:'Market names', ask:'Ask my log', weekly:'This week in plain words', bug:'Bug note', compa:'El Compa' /* v5.19 */})[j]||String(j||''); }
+function aiJobWord(j){ return ({slip:'Read slip', slips:'Read screenshots (Bet log › Import)' /* v5.28 */, prices:'Prices from a screenshot', news:'Check news', match:'Suggest the match', grade:'Find the result', settle:'Check the book’s grade', market:'Market names', ask:'Ask my log', weekly:'This week in plain words', bug:'Bug note', compa:'El Compa' /* v5.19 */, daily:'Report: what happened' /* v5.134 */, pickcheck:'Pick check' /* v5.134 */, suggest:'Suggest the match' /* v5.134 */, review:'Deep weekly review' /* v5.134 */})[j]||String(j||''); }
 /* Plain words for every answer that is not a result (the Worker's error codes, ai.js): never raw JSON. */
 function aiErrText(code, j){ j=j||{};
   if(code==='cap'){ const day=j.which!=='month', sp=day?j.spentToday:j.spentMonth, cp=day?j.capDay:j.capMonth; /* v5.15 (La Guardia): new wording; the Worker keeps a little in reserve for the largest job */
@@ -17682,6 +17700,8 @@ function aiErrText(code, j){ j=j||{};
     max_tokens:'The answer was too long and was cut off. Nothing was changed. Try again with less.', bad_output:'The answer could not be read. Nothing was changed. Try again.',
     unfinished:'The search did not finish. Nothing was changed. Try again in a minute.', busy:'Anthropic is busy right now. Try again in a minute.',
     bad_key:'The Anthropic key on your Worker was not accepted. Check the key on the Worker.', rejected:'Anthropic did not accept this request. Try a different picture or question.',
+    job_cap:'This job has used its own monthly AI budget'+(j.spentJob!=null&&j.capJob!=null?' ('+aiUsd(j.spentJob)+' of '+aiUsd(j.capJob)+')':'')+'. Nothing was sent. It starts again '+aiWhen(j.resets)+'.', /* v5.134 (J0): each job has its own cap on top of the day and month limits */
+    totals_mismatch:'The report was thrown away because a dollar amount in it did not match your numbers. Nothing was changed. Try again.', no_price:'The Worker has no price for this job’s model, so it does not run.',
     network:'Could not reach your Worker. Check your connection and try again.', off:'The AI helper is off. Turn it on in Settings › AI helper.'})[code]
     || 'The AI helper could not answer'+(j.status?' (error '+(+j.status||'')+')':'')+'. Nothing was changed.'; }
 /* v5.29: the Worker sends Anthropic's own short error message as detail (with error:'rejected' and others): shown after the app's words, plain text (every place shows err escaped or as textContent), cut to 200 characters */
@@ -18141,7 +18161,9 @@ async function aiMatchAsk(k){ const f=fillPending.find(x=>x.book+':'+x.id===k); 
   const C=aiMatchCands(f); if(!C.length){ window._aiMatch[k]={html:'<div class="ai-prop"><span class="meta">Nothing in your log or on the board to compare it with (same book, within two days). Use Add instead.</span> <button type="button" class="ghost sm ai-match-ign" data-k="'+esc(k)+'">Close</button></div>'}; renderFromBooks(); return; }
   window._aiMatch[k]={html:'<span class="meta">Looking for the match…</span>'}; renderFromBooks();
   const L=fillLabel(f), b=f.bet||{}, fill={book:FILL_NAME[f.book], what:L.bet, title:String(f.title||'').slice(0,160), game:L.game, start:b.start||null, placed:f.ts?new Date(f.ts).toISOString():null, price:f.price!=null?+f.price:null, kind:b.kind||null, player:b.player||null, stat:b.statText||null, line:b.line!=null?b.line:null, side:b.side||null, team:b.team||b.teamName||null};
-  const r=await aiCall('match', {fill, candidates:C.map(c=>({i:c.i, label:c.label, game:c.game, start:c.start}))});
+  const cands=C.map(c=>({i:c.i, label:c.label, game:c.game, start:c.start}));
+  let r=await aiCall('suggest', {kind:'fill', item:fill, candidates:cands});   /* v5.134 (J5): the cheap helper with its own monthly budget; an older Worker without it is asked the old way */
+  if(!r.ok && r.code==='unknown_job') r=await aiCall('match', {fill, candidates:cands});
   if(!r.ok){ window._aiMatch[k]={html:'<div class="ai-prop"><span class="ai-err">'+esc(r.err)+'</span> <button type="button" class="ghost sm ai-match-ign" data-k="'+esc(k)+'">Close</button></div>'}; renderFromBooks(); return; }
   const o=r.out, c=C.find(x=>x.i===o.i)||null;
   window._aiMatch[k]={cand:c, html:'<div class="ai-prop"><div class="ai-h">'+(c?'Suggested match: <b>'+esc(c.label)+'</b> <span class="meta">('+esc(o.confidence||'?')+' confidence)</span>':'No match suggested')+'</div><p>'+esc(o.why||'')+'</p>'+
@@ -18258,6 +18280,58 @@ async function aiWeekly(){ const out=document.getElementById('aiWeekOut'), b=doc
   if(!r.ok){ out.innerHTML='<span class="ai-err">'+esc(r.err)+'</span>'; return; }
   out.innerHTML='<div class="ai-prop"><p class="ai-ans">'+esc(r.out.text||'')+'</p><p class="meta">From the numbers the app added up for '+esc(S.from)+' to '+esc(S.to)+': '+S.bets+' bets, '+(S.won+S.lost+S.pushed)+' settled, '+money(S.profit,true)+'.</p></div>'; }
 
+/* ---- v5.134 (J1 + J6, brief CC-2026-12-04-AI1): "What happened" (the day's or week's report) and the deep weekly review. TEXT ONLY: nothing here reaches a bet, a stake, a limit or a grade. The app builds every row and every total; the Worker throws a report away when a dollar in it is not one of ours. ---- */
+function aiRepWho(b){ const y=betSysOf(b); return y==='handsfree'?'Hands-free':y==='autopilot'?'Autopilot':'by hand'; }
+function aiRepRow(b){ const p=betProfit(b), r=b.sold?'sold':(b.result==='win'||b.result==='loss'||b.result==='push')?b.result:'open', e=pcloseEdge(b);
+  return {day:gameDayOf(b)||b.date||'', by:aiRepWho(b), book:String(bookLabel(b.book)||b.book||'').slice(0,30), sport:String(b.sport||'').slice(0,12), kind:String(b.kind||'').slice(0,12), odds:aiNum(b.odds), stake:+(+b.stake||0).toFixed(2), result:r, profit:(r==='open'||p==null)?null:+(+p).toFixed(2), closeEdgePct:e==null?null:+(e*100).toFixed(1)}; }
+/* the day's (or week's) rows and totals, from the Bet log; the same profit the Bet log shows (betProfit) */
+function aiRepData(days){ const L=logged.filter(b=>b && days.includes(gameDayOf(b)||'')), R=L.map(aiRepRow), f2=x=>+(+x||0).toFixed(2);
+  const set=R.filter(x=>x.result!=='open');
+  return {rows:R.slice(0,200), totals:{bets:R.length, settled:set.length, wins:R.filter(x=>x.result==='win').length, losses:R.filter(x=>x.result==='loss').length, pushes:R.filter(x=>x.result==='push').length, open:R.length-set.length, staked:f2(R.reduce((t,x)=>t+x.stake,0)), profit:f2(set.reduce((t,x)=>t+(x.profit||0),0))}, cut:R.length>200}; }
+function aiRepDays(period){ const today=ctDay(Date.now()); if(period!=='week') return [today]; const shift=n=>ctDay(Date.parse(today+'T12:00:00Z')+n*86400e3), d=[]; for(let i=6;i>=0;i--) d.push(shift(-i)); return d; }
+function aiRepHtml(S){ if(!S||!S.out) return ''; const o=S.out, t=S.totals||{};
+  return '<div class="ai-prop"><p class="ai-ans"><b>'+esc(o.headline||'')+'</b></p>'+((o.lines||[]).length?'<ul class="ai-rep">'+o.lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+((o.watch||[]).length?'<p class="meta"><b>Look at</b></p><ul class="ai-rep">'+o.watch.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+    '<p class="meta">'+esc(S.period==='week'?'Last 7 game days':'Today')+' ('+esc(S.label||'')+'): '+(+t.bets||0)+' bets, '+(+t.settled||0)+' settled. Written by the AI from the numbers above; the dollar amounts were checked against your Bet log. '+esc(aiWhen(S.at))+'. It is a report, never advice to bet.</p></div>'; }
+function aiRepPaint(){ try{ const d=document.getElementById('aiDayOut'), r=document.getElementById('aiRevOut'); const S=JSON.parse(localStorage.getItem('mbev.aiDaily')||'null'), W=JSON.parse(localStorage.getItem('mbev.aiWeekly')||'null');
+  if(d && S && !d.dataset.busy) d.innerHTML=aiRepHtml(S); if(r && W && !r.dataset.busy) r.innerHTML=aiRevHtml(W); }catch(e){} }
+async function aiReport(period, auto){ const out=document.getElementById('aiDayOut'), b=document.getElementById(period==='week'?'aiWkRepGo':'aiDayGo'), days=aiRepDays(period), D=aiRepData(days);
+  if(out && !auto){ out.dataset.busy='1'; out.innerHTML='<span class="meta">Writing it…</span>'; } if(b) b.disabled=true;
+  const r=await aiCall('daily', {period:period==='week'?'week':'day', label:period==='week'?days[0]+' to '+days[days.length-1]:days[0], totals:D.totals, rows:D.rows}); if(b) b.disabled=false; if(out) delete out.dataset.busy;
+  if(!r.ok){ if(out && !auto) out.innerHTML='<span class="ai-err">'+esc(r.err)+'</span>'; return r; }
+  const S={period:period==='week'?'week':'day', label:period==='week'?days[0]+' to '+days[days.length-1]:days[0], at:new Date().toISOString(), totals:D.totals, out:r.out};
+  lsSafeSet('mbev.aiDaily', JSON.stringify(S)); aiRepPaint(); return r; }
+/* the one automatic run: the first open after 10 PM Central, once for that game day, only with the AI helper on; an empty day costs nothing (the Worker answers it by itself) */
+function aiCtParts(ms){ const d=new Date(ms||Date.now()), h=+d.toLocaleString('en-US',{timeZone:'America/Chicago',hour:'numeric',hour12:false})%24, w=d.toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'short'}); return {h, w, day:ctDay(d.getTime())}; }
+function aiDailyDue(ms){ try{ const c=aiCtParts(ms); if(c.h<22) return false; const S=JSON.parse(localStorage.getItem('mbev.aiDaily')||'null'); return !(S && S.period==='day' && S.label===c.day); }catch(e){ return false; } }
+function aiRevData(){ const days=aiRepDays('week'), D=aiRepData(days), all=logged.filter(b=>b), SY_=['handsfree','autopilot'], who=y=>all.filter(b=>(y==='hand'?!SY_.includes(betSysOf(b)):betSysOf(b)===y)), f2=x=>+(+x||0).toFixed(2), g=rpAgg(all, []);
+  const by={}; ['handsfree','autopilot','hand'].forEach(y=>{ const L=who(y), set=L.filter(b=>b.result==='win'||b.result==='loss'||b.result==='push'), ed=L.map(pcloseEdge).filter(v=>v!==null); by[y]={bets:L.length, settled:set.length, wins:set.filter(b=>b.result==='win').length, losses:set.filter(b=>b.result==='loss').length, profit:f2(set.reduce((t,b)=>t+(+betProfit(b)||0),0)), closeReadings:ed.length, closeBeat:ed.filter(v=>v>0).length, closeAvgEdgePct:ed.length?+(100*ed.reduce((t,v)=>t+v,0)/ed.length).toFixed(1):null}; });
+  return {week:{from:days[0], to:days[days.length-1]}, weekTotals:D.totals, rows:D.rows.filter(x=>x.result!=='open'), bySystemOngoing:by, scorecard:{settledAllTime:all.filter(b=>b.result==='win'||b.result==='loss'||b.result==='push').length, hitRatePct:g.hit==null?null:+(g.hit*100).toFixed(1), roiOnSettledPct:g.roi==null?null:+(g.roi*100).toFixed(1)}, note:'closeAvgEdgePct is Pinnacle’s price just before the start against the price taken, before fees; bets with no reading are not in it'}; }
+function aiRevHtml(W){ if(!W||!W.out) return ''; const o=W.out, li=a=>(a||[]).length?'<ul class="ai-rep">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="meta">Nothing to add.</p>';
+  return '<div class="ai-prop"><h4 class="rp-h">Deep weekly review</h4><p class="ai-ans"><b>'+esc(o.headline||'')+'</b></p><p class="meta"><b>What changed</b></p>'+li(o.changed)+'<p class="meta"><b>What looks like luck</b></p>'+li(o.luck)+'<p class="meta"><b>What to look at next week</b></p>'+li(o.next)+'<p class="meta">'+esc(o.rule||'')+' '+esc(aiWhen(W.at))+'. It is a review, never advice to bet.</p></div>'; }
+async function aiReview(auto){ const out=document.getElementById('aiRevOut'), b=document.getElementById('aiRevGo'); if(out && !auto){ out.dataset.busy='1'; out.innerHTML='<span class="meta">Writing it (this one uses the strongest model and takes a minute)…</span>'; } if(b) b.disabled=true;
+  const r=await aiCall('review', aiRevData()); if(b) b.disabled=false; if(out) delete out.dataset.busy;
+  if(!r.ok){ if(out && !auto) out.innerHTML='<span class="ai-err">'+esc(r.err)+'</span>'; return r; }
+  lsSafeSet('mbev.aiWeekly', JSON.stringify({sunday:aiCtParts().day, at:new Date().toISOString(), out:r.out})); aiRepPaint(); return r; }
+function aiReviewDue(ms){ try{ const c=aiCtParts(ms); if(c.w!=='Sun') return false; const W=JSON.parse(localStorage.getItem('mbev.aiWeekly')||'null'); return !(W && W.sunday===c.day); }catch(e){ return false; } }
+/* called when the app opens: at most one report and one review per day, each marked at once so a second open (or a failed run) does not repeat it in a loop */
+function aiAutoReports(){ try{ if(!aiOn() || window._aiAutoDone) return; window._aiAutoDone=true;
+  if(aiDailyDue()){ aiReport('day', true); }
+  if(aiReviewDue()){ const c=aiCtParts(); const W=JSON.parse(localStorage.getItem('mbev.aiWeekly')||'null')||{}; if(W.tried!==c.day){ W.tried=c.day; lsSafeSet('mbev.aiWeekly', JSON.stringify(W)); aiReview(true); } } }catch(e){} }
+
+/* ---- v5.134 (J3 + J4, brief CC-2026-12-04-AI1): the pick check. For the approved picks on the Bet-all list and in the Jarvis pop-up, the pickcheck job says "⚠ check" (the name could be another player, the game may be moved, the market may not be what it looks) or "ℹ news" (out, doubtful, minutes limit, lineup change, with the page and its time). A WARNING LABEL ONLY: it never hides a pick, blocks the button, changes the stake or touches the Autopilot. One answer per pick key is kept for 30 minutes; a failed call is not repeated for 10. Needs the AI helper on. ---- */
+var _pck={}, _pckFail=0;
+function pcheckPick(r){ const gi=r.gameInfo||{}; return {key:pxKey(r), name:String(r.name||'').slice(0,60), market:String(r.market||'').slice(0,40), side:r.side||'', game:String(r.game||r.matchup||'').slice(0,80), start:gi.startISO||null, book:String(bookLabel(r.book)||r.book||'').slice(0,30)}; }
+async function pcheckRun(rows){ const res={}; if(!aiOn()) return res; const now=Date.now(), need=[], seen=new Set();
+  (rows||[]).forEach(r=>{ if(!r) return; const k=pxKey(r), c=_pck[k]; if(c && now-c.t<30*60e3){ res[k]=c.e; return; } if(!seen.has(k)){ seen.add(k); need.push(r); } });
+  if(need.length && now-_pckFail>10*60e3){ const r=await aiCall('pickcheck', {picks:need.slice(0,30).map(pcheckPick)});
+    if(r.ok && Array.isArray(r.out.picks)){ r.out.picks.forEach(e=>{ if(e && e.key){ _pck[e.key]={t:Date.now(), e}; res[e.key]=e; } }); } else _pckFail=Date.now(); }
+  return res; }
+function pcheckLabel(e){ if(!e || (e.flag!=='check' && e.flag!=='news')) return ''; const news=e.flag==='news', lead=news?'ℹ news':'⚠ check';
+  const src=(news && /^https?:\/\//i.test(String(e.url||'')))?' '+aiLink({url:e.url, title:'source'})+(e.at?' <span class="meta">'+esc(e.at)+'</span>':''):'';
+  return '<span class="pck'+(news?' news':'')+'" title="A warning from the AI helper. The pick is still yours to judge: nothing was hidden or changed.">'+lead+'</span>'+(e.why?'<span class="pck-why">'+esc(e.why)+src+'</span>':''); }
+async function pcheckPaint(rows, root){ try{ const R=await pcheckRun(rows); if(!root) return; root.querySelectorAll('[data-pck]').forEach(el=>{ el.innerHTML=pcheckLabel(R[el.getAttribute('data-pck')]); }); }catch(e){} }
+function pcheckJv(r){ try{ const cur=window._jvCur; pcheckRun([r]).then(R=>{ const e=R[pxKey(r)], el=jvEl(); if(!el || el.hidden || window._jvCur!==cur) return; const old=el.querySelector('.jv-pck'); if(old) old.remove(); const h=pcheckLabel(e); if(h) el.insertAdjacentHTML('beforeend','<div class="jv-pck">'+h+'</div>'); }).catch(()=>{}); }catch(e){} }
+
 /* ---- 10. bug: a page error caught here offers "Send a bug note": version, the error and stack (each cut to 1,000 characters, amounts and emails blanked), the screen name, and the last 20 taps as element ids and data-attribute names only (v5.15 La Guardia: no visible text, no bets, no keys, no typing). ---- */
 function aiScrub(x,n){ return String(x==null?'':x).replace(/\$\s?\d[\d.,]*/g,'$…').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'…').slice(0,n||1000); }
 function aiActNote(e){ try{ const el=e.target&&e.target.closest&&e.target.closest('button,a,summary,select,[role=tab]'); if(!el || el.closest('#aiBugBar')) return;
@@ -18301,6 +18375,9 @@ document.addEventListener('click', e=>{ aiActNote(e);
     x.dataset.sure=''; x.textContent='Clear AI data'; aiClearData(); const m=document.getElementById('aiClearMsg'); if(m) m.textContent='Cleared: slips, names, sources, markets, news and the jobs list on this device.'; return; }
   if((x=c('#aiAskGo'))){ aiAsk(); return; }
   if((x=c('#aiWeekGo'))){ aiWeekly(); return; }
+  if((x=c('#aiDayGo'))){ aiReport('day'); return; }
+  if((x=c('#aiWkRepGo'))){ aiReport('week'); return; }
+  if((x=c('#aiRevGo'))){ aiReview(); return; }   /* v5.134 */
   if((x=c('#aiBugSend'))){ aiBugSend(); return; }
   if((x=c('#aiBugX'))){ const el=document.getElementById('aiBugBar'); if(el) el.hidden=true; return; }
 }, true);

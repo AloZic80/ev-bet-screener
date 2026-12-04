@@ -1,0 +1,28 @@
+# The review robot (J2): on a pull request from this repository's own branches it sends the diff (cut to 150 KB, money files first) and the rules to the API and posts ONE comment.
+# It only comments: it never approves, merges, pushes or blocks. The key is the repository secret ANTHROPIC_API_KEY; without it the job exits quietly. A fork's pull request is skipped (a fork must never reach the secret).
+# The script and CLAUDE.md are read from the BASE branch, so a pull request cannot change the code that holds the key.
+name: Claude review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  review:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/claude-review.mjs
