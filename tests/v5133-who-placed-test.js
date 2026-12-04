@@ -1,0 +1,31 @@
+// node tests/v5133-who-placed-test.js — v5.133 (owner 2026-12-03: "its not showing for Todays reports"): who placed a fill is read from the Worker's own order record by Novig's order number; a saved bet is marked beside its snapshot (never inside it); every report reads betSysOf.
+const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,500))); };
+(async()=>{ const b=await chromium.launch(); try{ const A=await openPractice(b,{html,width:1280,height:900,settleMs:2000}); const P=A.page;
+  const r=await P.evaluate(()=>{ const out={};
+    apStatus={orders:[{result:'placed',orderId:'A1',system:'handsfree',key:'hf:m:o',t:1,name:'Dawson Mercer to win (Worker pick)'},{result:'placed',orderId:'A2',key:'hf:m2:o2',t:2},{result:'placed',orderId:'A3',system:'autopilot',t:3}]};
+    out.exact=workerSysOfFill({book:'novig',order:'A1'},null);
+    out.noSys=workerSysOfFill({book:'novig',order:'A2'},null);
+    out.ap=workerSysOfFill({book:'novig',order:'A3'},null);
+    out.zz=workerSysOfFill({book:'novig',order:'ZZ'},{name:'Dawson Mercer'});
+    const mk=(order,player)=>({id:'F'+order, book:'novig', order, action:'buy', price:0.5, cost:1, fee:0, qty:2, ts:Date.now(), bet:{kind:'prop', player, line:1.5, statText:'shots', side:'over', sport:'nhl', start:new Date(Date.now()+5*3600e3).toISOString()}});
+    const n0=logged.length; autoAddFromDesc(mk('A1','Dawson Mercer')); const b1=logged[logged.length-1];
+    out.descHf=[logged.length-n0, b1.snap&&b1.snap.cap&&b1.snap.cap.system, b1.snap&&b1.snap.cap&&b1.snap.cap.via];
+    autoAddFromDesc(mk('NOPE','Other Guy')); const b2=logged[logged.length-1]; out.descFill=b2.snap.cap.system;
+    /* fillSysMark on a saved bet tagged hand */
+    const b3=Object.assign({}, b2); b3.snap=JSON.parse(JSON.stringify(b2.snap)); b3.snap.cap.system='hand'; b3.wsys=undefined; const before=JSON.stringify(b3.snap);
+    out.mark=fillSysMark(b3,{book:'novig',order:'A1'}); out.snapSame=JSON.stringify(b3.snap)===before; out.wsys=b3.wsys; out.by=betSysOf(b3); out.mark2=fillSysMark(b3,{book:'novig',order:'A1'});
+    out.bs1=betSysOf({snap:{cap:{system:'hand'}},autoFrom:'novig'}); out.bs2=betSysOf({snap:{cap:{system:'hand'}},autoFrom:'novig',made:true}); out.bs3=betSysOf({});
+    out.pass=[typeof rpGroupKey, rpGroupKey(b3,'sys',{})];
+    return out; });
+  check('an exact order number gives the Worker system', r.exact==='handsfree' && r.ap==='autopilot', r);
+  check('an order row with no system and an hf: key reads handsfree', r.noSys==='handsfree', r);
+  check('an unknown Novig order number is NOT guessed by name', r.zz===null, r);
+  check('Desc path with a matching order saves handsfree and via fill-desc', r.descHf && r.descHf[0]===1 && r.descHf[1]==='handsfree' && r.descHf[2]==='fill-desc', r.descHf);
+  check('Desc path with no match saves fill, not hand', r.descFill==='fill', r);
+  check('fillSysMark sets wsys, leaves snap byte for byte, betSysOf reads it; a second call changes nothing', r.mark===true && r.snapSame && r.wsys==='handsfree' && r.by==='handsfree' && r.mark2===false, r);
+  check('betSysOf: hand + autoFrom reads fill; made reads hand; empty reads empty', r.bs1==='fill' && r.bs2==='hand' && r.bs3==='', r);
+  check('Reports group "System that placed it" reads the mark', /Hands-free/.test(r.pass[1]), r.pass);
+  check('the by-system day view and autoOnlyHtml read betSysOf', /const sysOfB=b=>betSysOf\(b\)/.test(html) && /const sysOf=b=>betSysOf\(b\)/.test(html), 0);
+ } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();

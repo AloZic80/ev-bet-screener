@@ -5466,7 +5466,7 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
       ms.hidden=!(T.n||M.n||A.n);
       document.getElementById('msSum').innerHTML='<span class="car"></span><span class="i"><small>Today</small><b>'+T.n+' bet'+(T.n===1?'':'s')+'</b></span><span class="i"><small>Wagered</small><b>'+lostT(T.lost)+'</b></span><span class="i"><small>Won back</small><b>'+backT(T.back)+'</b></span><span class="i"><small>Net</small><b>'+netT(T.net)+'</b></span><span class="i ms-poss">possible: '+(T.open?T.open+' open':'none open')+'</span>';
       /* v5.129: Today by who placed it (the tag on each NEW bet since 11/30; older bets are untagged). The same money math as the rows above. */
-      const sysOfB=b=>{ const c=b.snap&&b.snap.cap; return c&&c.system?c.system:'untagged'; }, dayList=logged.filter(inDay), SYS=[['hand','By hand (from a card)'],['autopilot','Autopilot'],['handsfree','Hands-free'],['fill','Book fill (no card)'],['untagged','Untagged (before 11/30)']];
+      const sysOfB=b=>betSysOf(b)||'untagged' /* v5.133 */, dayList=logged.filter(inDay), SYS=[['hand','By hand (from a card)'],['autopilot','Autopilot'],['handsfree','Hands-free'],['fill','Book fill (no card)'],['untagged','Untagged (before 11/30)']];
       const bySys='<div class="ms-poss" style="margin:10px 0 2px"><b>Today, by who placed it</b> (tagged since 11/30)</div>'+SYS.map(([k,lab])=>{ const g=dayList.filter(b=>sysOfB(b)===k); if(!g.length) return ''; const x=lcMoney(g,[]); return '<div class="ms-r"><b>'+lab+'</b><span>'+x.n+' · '+x.w+'–'+x.l+'–'+x.p+'</span><span>'+lostT(x.lost)+'</span><span>'+backT(x.back)+'</span><b>'+netT(x.net)+'</b><span class="ms-poss">'+poss(x)+'</span></div>'; }).join('')||'<div class="ms-poss">No bets today.</div>';
       const row=(lab,x)=>'<div class="ms-r"><b>'+lab+'</b><span>'+x.n+' · '+x.w+'–'+x.l+'–'+x.p+'</span><span>'+lostT(x.lost)+'</span><span>'+backT(x.back)+'</span><b>'+netT(x.net)+'</b><span class="ms-poss">'+poss(x)+'</span></div>';
       document.getElementById('msBody').innerHTML='<div class="ms-r ms-h"><span></span><span>Bets</span><span>Wagered</span><span>Won back</span><span>Net</span><span class="ms-poss">Possible (not counted)</span></div>'+row('Today',T)+row(first.toLocaleDateString('en-US',{month:'long',timeZone:'UTC'}).replace(/^/,'')+(lcMonth===mo?'':' (this month)'),M)+row('All time',A)+bySys+'<div class="ms-poss" style="margin-top:6px">Wagered is every dollar you have put on the line, open bets included. It is not a loss until a bet settles. Won back is what has been paid out so far. Net is won back minus wagered.</div>'; } }catch(e){ console.error(e); }
@@ -8273,9 +8273,19 @@ function saidOf(r){
 /* v5.129 (owner 2026-12-03: "how much we've made when we do Manual Bets ... with Autopilot and the same with Hands-free"): which Worker system placed this fill, read from the Worker's own order record (Worker v3.153 stamps each placed Novig order with its system). Null when there is no match, so the old tag (fill) stays. Display only; fails to null. Hoisted. */
 function workerSysOf(r){ try{ const st=(typeof apStatus!=='undefined')?apStatus:null, os=(st&&st.orders)||[], nm=String((r&&(r.name||r.player||r.team))||''); if(!nm) return null; const t=Date.now();
   const o=os.find(x=>x && /placed|filled|open/i.test(String(x.result||'')) && (x.system==='handsfree'||x.system==='autopilot') && samsonMatchText(nm, x.name||x.key||'') && x.t>0 && t-x.t<6*3600e3 && x.t<=t+10*60e3); return o?o.system:null; }catch(e){ return null; } }
+/* v5.133 (owner 2026-12-03: "its not showing for Todays reports"): who placed a fill, from the Worker's own order record. Exact: Novig's order number. A Novig fill that has an order number and no match is NOT guessed by name. Read only. */
+function workerSysOfFill(f, r){ try{ const st=(typeof apStatus!=='undefined')?apStatus:null, os=((st&&st.orders)||[]).concat((typeof apOrdersAll!=='undefined'&&apOrdersAll)||[]);
+  const placed=x=>x && /placed|filled|open/i.test(String(x.result||'placed')), sy=x=>(x.system==='handsfree'||x.system==='autopilot')?x.system:(/^hf:/.test(String(x.key||''))?'handsfree':null);
+  if(f && f.order){ const o=os.find(x=>placed(x) && x.orderId!=null && String(x.orderId)===String(f.order)); if(o) return sy(o); if(f.book==='novig' && os.length) return null; }
+  if(f && f.book==='novig' && !f.order && f.ref && f.outcome){ const k='hf:'+f.ref+':'+f.outcome; if(os.some(x=>placed(x) && String(x.key||'')===k)) return 'handsfree'; }
+  return r?workerSysOf(r):null; }catch(e){ return null; } }
+/* v5.133: the system the Worker's order record proves for a saved bet, kept beside the snapshot (the snapshot is never rewritten). Set only on an exact order-number match. */
+function fillSysMark(b, f){ try{ if(!b || !f || !f.order) return false; const y=workerSysOfFill(f, null); if(y!=='handsfree' && y!=='autopilot') return false; if(b.wsys===y) return false; b.wsys=y; b.wsysBy=String(f.order); return true; }catch(e){ return false; } }
+/* v5.133: who placed a saved bet, for display. 1) the Worker's order record (wsys); 2) the tag saved with the bet; 3) a bet the app logged from a book fill with no card reads "fill", not "hand" (the old Desc path stamped hand). Display only. */
+function betSysOf(b){ const c=b&&b.snap&&b.snap.cap, s=c&&c.system?c.system:''; if(b && (b.wsys==='handsfree'||b.wsys==='autopilot')) return b.wsys; if(s==='hand' && b.autoFrom && !b.made) return 'fill'; return s; }
 function capSnap(r){ try{ const st=Date.parse((r.gameInfo&&r.gameInfo.startISO)||r.gameStart||''), as=autoSentGet(), k=pxKey(r);
-  const sys=(as&&as.keys&&as.keys[k])?'autopilot':(r._fill?(workerSysOf(r)||'fill'):'hand');   /* v5.129: a fill that matches a placed Worker order takes that order's system (handsfree or autopilot) */
-  return {system:sys, minToKick:isNaN(st)?null:Math.round((st-Date.now())/60000), sugPrice:(r.offeredProb>0&&r.offeredProb<1)?+(+r.offeredProb).toFixed(4):null, tab:(()=>{ try{ return passFam(r); }catch(e){ return null; } })(),
+  const f=r._fillOf||null, sys=(as&&as.keys&&as.keys[k])?'autopilot':((f||r._fill)?(workerSysOfFill(f,r)||'fill'):'hand');   /* v5.133: asks the order number first (workerSysOfFill); v5.129: a fill that matches a placed Worker order takes that order's system (handsfree or autopilot) */
+  return {system:sys, via:r._via||undefined /* v5.133: which path saved the bet */, minToKick:isNaN(st)?null:Math.round((st-Date.now())/60000), sugPrice:(r.offeredProb>0&&r.offeredProb<1)?+(+r.offeredProb).toFixed(4):null, tab:(()=>{ try{ return passFam(r); }catch(e){ return null; } })(),
     /* v5.104 (queue N21, the rest of the cheap fields): the book the bet was first listed at when a Sentinel swap moved it, the stake the board suggested, and the size that was available at the price (when a live price was read) */
     swap:(()=>{ try{ return r.swap&&r.swap.orig?{from:bookLabel(r.swap.orig.book)||String(r.swap.orig.book||''), price:r.swap.orig.offeredRaw||null}:null; }catch(e){ return null; } })(), sugStake:(r.stake>0)?+(+r.stake).toFixed(2):null, size:(()=>{ try{ const q=r._altQ&&r.book?r._altQ[r.book]:null; return q&&q.size>0?+(+q.size).toFixed(2):null; }catch(e){ return null; } })()}; }catch(e){ return undefined; } }
 function addToLog(r){
@@ -12697,7 +12707,7 @@ function rpGroupKey(b, by, sp){
   if(by==='tab'){ const t=rpTabOf(b); return t?tabWord(t):'No tab'; }
   if(by==='band'){ if(b.kind==='parlay') return 'No band (parlays)'; const k=rpBandOf(b); return k===''||k==='0'?'Unknown':cvRowTxt(+k)+' · '+cvRowName(+k); }   // v5.17
   if(by==='price') return RP.px==='american' ? (rpOddsBucket(b) ? RP_ODDS[rpOddsBucket(b)] : RP_PX.u) : RP_PX[rpPxBand(b)];
-  if(by==='sys'){ const c=b.snap&&b.snap.cap; return c&&c.system?({autopilot:'Autopilot (the screener sent it)', handsfree:'Hands-free (the Worker, tab closed)', fill:'Book fill (no card)', hand:'By hand (from a card)'})[c.system]||c.system:'Untagged (saved before v5.96)'; }   /* v5.96 */
+  if(by==='sys'){ const y=betSysOf(b); return y?({autopilot:'Autopilot (the screener sent it)', handsfree:'Hands-free (the Worker, tab closed)', fill:'Book fill (no card)', hand:'By hand (from a card)'})[y]||y:'Untagged (saved before v5.96)'; }   /* v5.96; v5.133: reads betSysOf */
   if(by==='market') return marketFamilyOf(b, sp).label;   // v5.07
   if(by==='stm') return rpStmOf(b, sp);   // v5.07
   if(by==='band25'){ const k=rpBand25Of(b); return k==null?'No La Contadora chance':rpBand25Txt(k); }   // v5.10 (scope P4): exploratory 2.5-point steps of La Contadora’s chance saved before the game
@@ -12851,7 +12861,7 @@ function sfUp(r){ return !!r.boot && (r.read==='Holding up so far' || r.read==='
 function sfDown(r){ return !!r.boot && (r.read==='Struggling so far' || r.read==='Leaning down' || (r.read===SF_UNADJ && r.boot.hi95<0)); }
 /* v5.131 (owner 2026-12-03: "I want that report for the Automated ones only ... separate so we can do a 1000 bet trial"): the bets the screener (Autopilot) or the Worker (Hands-free) placed on their own, all time (not the period above), three blocks. They are still inside the whole-picture numbers above. Display only: reads saved bets, changes nothing. Only bets tagged with their system count (Hands-free tags start with Worker v3.153; older ones read "Book fill"). */
 function autoOnlyHtml(){
-  const sysOf=b=>{ const c=b.snap&&b.snap.cap; return c&&c.system?c.system:''; };
+  const sysOf=b=>betSysOf(b);   /* v5.133 */
   const L=logged.filter(b=>{ const y=sysOf(b); return y==='autopilot'||y==='handsfree'; });
   if(!L.length) return '<p class="meta">No bets placed on their own yet. When Autopilot or Hands-free places one, it shows here with its result. Bets saved before the system tag (11/30) cannot be told apart and are not counted.</p>';
   const S={R:{lo:'0000-00-00',hi:'9999-99-99',lab:'all time'}, L, Rm:[], noDay:0, noDayRm:0}, M1=sfModel(S,'sys'), M2=sfModel(S,'auto2');
@@ -15113,11 +15123,16 @@ document.addEventListener('click', async e=>{ const b=e.target && e.target.close
   await pxPlaceOrder(r, cur.k, m=>jvSaid(cur, m), b); });   // v5.84, v5.85: shared
 /* v5.33 (owner 2026-11-25: "make it AUTOMATIC"; "after each day, it needs to ask me... Proceed?"): the Autopilot card, the daily Proceed, the kill switch, and AUTOMATIC sending: while the Worker is armed for today and the switch is on, each approved Novig pick the app is showing
    is sent to the Worker (POST /autobet) once, one pick a minute, by the same code the Auto bet button uses. The Worker still enforces $1 an order, the day's total, the exact limit and the kill switch. This tab must stay open. The app logs the fills by itself; nothing is added to the Bet log here. */
-var apStatus=null, apAt=0;
+var apStatus=null, apAt=0, apOrdersAll=null;   /* v5.133: apOrdersAll = the longer order list from Worker v3.156 (stays null with an older Worker) */
 function autoOn(){ try{ return localStorage.getItem('mbev.autoSend')==='1'; }catch(e){ return false; } }
 function autoSentGet(){ const d=todayCT(); let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.autoSent')||'{}')||{}; }catch(e){} if(o.day!==d) o={day:d, keys:{}}; if(!o.keys) o.keys={}; return o; }
 async function apFetch(path, method, body){ const res=await fetch(API_BASE+path, {method:method||'GET', headers:syncHeaders(body?{'Content-Type':'application/json'}:{}), body:body?JSON.stringify(body):undefined, cache:'no-store'}); let j=null; try{ j=await res.json(); }catch(e){} return {status:res.status, j:j}; }
 async function apStatusLoad(force){ if(!force && apStatus && Date.now()-apAt<45000) return apStatus; if(!(typeof SY!=='undefined' && SY.on && SY.key)) return null; let r=null; try{ r=await apFetch('/autobet/status'); }catch(e){ return null; } if(r && r.j && r.j.ok){ apStatus=r.j; apAt=Date.now(); return r.j; } return null; }
+/* v5.133: the Worker's order list is read only when a Novig fill still has no proven system, at most once per 10 minutes, and each order number is looked up once per page load. */
+var _apOrdSeen=new Set(), _apOrdTry=0;
+async function apOrdersLoad(){ try{ if(!(typeof SY!=='undefined' && SY.on && SY.key)) return false; const r=await apFetch('/autobet/orders'); if(r && r.j && r.j.ok && Array.isArray(r.j.orders)){ apOrdersAll=r.j.orders; return true; } }catch(e){} return false; }   /* an old Worker answers 404: apOrdersAll stays null and the status list alone is used */
+async function apOrdersNeed(fills){ const need=(fills||[]).filter(f=>f && f.book==='novig' && f.order && !_apOrdSeen.has(String(f.order)) && !((linkedTo(f)||{}).wsys)); if(!need.length || Date.now()-_apOrdTry<600000) return; _apOrdTry=Date.now();
+  const st=await apStatusLoad(false); await apOrdersLoad(); if(st && st.orders) need.forEach(f=>_apOrdSeen.add(String(f.order))); }   /* marked as looked up only when the Worker answered */
 function apPaint(st){ const el=document.getElementById('apBody'); if(!el) return; const cb=document.getElementById('apAuto'); if(cb) cb.checked=autoOn(); const cbp=document.getElementById('apAutoPx'); if(cbp) cbp.checked=autoPxOn();
   if(!st){ el.textContent='No answer from the Worker: turn on sync (Settings, Your bets on every device) and check the screener passphrase.'; return; }
   const apOnly=(st.orders||[]).filter(o=>!/^hf:/.test(String(o.key||''))), hfN=(st.orders||[]).length-apOnly.length, apWhy=r=>({same_game_axis:'already bet on this game',already_at_novig:'already holding it at Novig',duplicate:'already sent today'}[r]||r);   /* v5.107 (owner 2026-11-30: "its under AUTOPILOT, but it has the bets that Hands-free did. Isnt that supposed to be separate?"): only the Autopilot's own orders are listed here; the Hands-free orders (keys that start hf:) are counted on a line and live in the control page Hands-free tab */
@@ -15825,7 +15840,7 @@ function autoAddFromDesc(f){ const b=f.bet, book=FILL_NAME[f.book], prob=+f.pric
   const name=b.kind==='prop'?b.player:b.kind==='total'?(game||'Total'):(side1||normAbbr(b.team));
   addToLog({name, sport:String(b.sport||(side1?(b.league||b.sportName):fillLeague(b))||'').toUpperCase(), kind:b.kind, market, side:b.side||'', team:b.team?normAbbr(b.team):null, game, matchup:game, book,   /* v5.77: + the book's league (a Novig bet was logged with no sport, so nothing could grade it) */
     offeredRaw:fmtOdds(Math.round(americanOf(prob))), offeredProb:prob, stake, fee, gameDay:isNaN(st)?undefined:ctDay(st), dateSet:!isNaN(st)||undefined,
-    gameInfo:isNaN(st)?null:{state:'pre', startISO:new Date(st).toISOString(), teams:[]}});
+    gameInfo:isNaN(st)?null:{state:'pre', startISO:new Date(st).toISOString(), teams:[]}, _fillOf:f, _via:'fill-desc' /* v5.133 */});
   const L=logged[logged.length-1]; L.autoFrom=f.book; L.fills=[f.id]; L.fillQty=+f.qty||0; L.fillCost=stake; L.fillFee=+(+f.fee||0).toFixed(4) /* v5.12 (bug): the fee in fillCost, so a later order adds to it (linkFill) */; L.fillBy={[f.id]:{q:L.fillQty, cost:stake, fee:L.fillFee}} /* v5.26 round 2 (B2) */; noteFillRef(L,f);
   if(f.soldFor!=null){ if((+f.soldQty||0)>=(+f.qty||0)-1e-6) L.sold={price:+(+f.soldFor).toFixed(2), at:new Date(f.soldAt||Date.now()).toISOString(), auto:true}; else if((+f.soldQty||0)>1e-9) soldAdd(L, 'n:'+f.id, +f.soldQty, +f.soldFor, f.soldAt); }   // v5.26 (PROFIT-2): a Novig hedge of part of it is a part sale, not SOLD
   notePlaced(L,f); saveLog(); }
@@ -15833,7 +15848,7 @@ function autoAddFromRow(r,f){   // a bet on your board — log it for you, at th
   const book=FILL_NAME[f.book], prob=f.price, stake=+((+f.cost||0)+(+f.fee||0)).toFixed(2);
   const fee=f.fee!=null&&f.cost?(+f.fee)/(+f.cost):(f.book==='novig'?0 /* v5.130: Novig leaves the fee out of a fill that paid none (a resting order that someone took) */:feeRate(book,prob,cfgRead().fees));
   const gross=r.fairProb!=null?r.fairProb/prob-1:null;
-  addToLog(Object.assign({}, r, {book, offeredRaw:fmtOdds(Math.round(americanOf(prob))), offeredProb:prob, stake, fee, gross, net:gross==null?null:(gross-fee)/(1+fee), said:saidOf(r), _fill:true /* v4.86: a fill is your own bet in its record */}));
+  addToLog(Object.assign({}, r, {book, offeredRaw:fmtOdds(Math.round(americanOf(prob))), offeredProb:prob, stake, fee, gross, net:gross==null?null:(gross-fee)/(1+fee), said:saidOf(r), _fill:true /* v4.86: a fill is your own bet in its record */, _fillOf:f, _via:'fill-row' /* v5.133 */}));
   const L=logged[logged.length-1]; L.autoFrom=f.book; L.fills=[f.id]; L.fillQty=+f.qty||0; L.fillCost=stake; L.fillFee=+(+f.fee||0).toFixed(4) /* v5.12 (bug): the fee in fillCost, so a later order adds to it (linkFill) */; L.fillBy={[f.id]:{q:L.fillQty, cost:stake, fee:L.fillFee}} /* v5.26 round 2 (B2) */; noteFillRef(L,f);
   if(f.soldFor!=null){ if((+f.soldQty||0)>=(+f.qty||0)-1e-6) L.sold={price:+f.soldFor.toFixed(2), at:new Date(f.soldAt||Date.now()).toISOString(), auto:true}; else if((+f.soldQty||0)>1e-9) soldAdd(L, 'n:'+f.id, +f.soldQty, +f.soldFor, f.soldAt); }   // v5.26 (PROFIT-2): a Novig hedge of part of it is a part sale, not SOLD
   notePlaced(L,f); saveLog();   // v3.96
@@ -16184,6 +16199,7 @@ async function syncFills(force){
         window._rcpt.fills.forEach(f=>{ if(!hf.has(f.book+':'+f.id)){ j.fills.push(JSON.parse(JSON.stringify(f))); hf.add(f.book+':'+f.id); } });
         window._rcpt.settlements.forEach(x=>{ const k=x.book+':'+x.ref+':'+(x.side||x.oid||'')+(x.pid?':'+x.pid:''); if(!hs.has(k)){ j.settlements.push(x); hs.add(k); } }); } }catch(e){ console.warn('receipts', e); }   /* v5.77: + oid (a Novig result is per outcome) */
     (j.fills||[]).forEach(normFillBet);   // v3.01
+    try{ await apOrdersNeed(j.fills||[]); }catch(e){}   /* v5.133: the Worker's order list, so a fill can be matched by its order number */
     let changed=false;
     window._fillErrors=j.errors||{};
     fillPending=fillPending.filter(p=>!(j.fills||[]).some(f=>f.book===p.book && f.id===p.id));   // refreshed below
@@ -16200,7 +16216,7 @@ async function syncFills(force){
     try{ const sig0=myFillsGet().map(x=>x.id+(x.sold?'s':'')).join(','); myFillsSet(myFillsKeep(j.fills));   /* v5.37: the kept fill also names its market, side and order (the v5.36 part-match message needs them) */ if(myFillsGet().map(x=>x.id+(x.sold?'s':'')).join(',')!==sig0) changed=true; }catch(e){}   // v4.40: a new fill redraws the board
     (j.fills||[]).slice().reverse().forEach(f=>{ try{   // oldest first; v3.90: one fill that fails cannot stop the others
       const key=f.book+':'+f.id, seen=fillSeen[key];
-      { const LB=linkedTo(f); if(LB && notePlaced(LB,f)) changed=true; if(LB && fillEnrich(LB,f)) changed=true; }   // v3.96: when it was placed   // v5.77: + the game, league and start of a bet logged by name
+      { const LB=linkedTo(f); if(LB && notePlaced(LB,f)) changed=true; if(LB && fillEnrich(LB,f)) changed=true; if(LB && fillSysMark(LB,f)) changed=true; /* v5.133: the Worker's order record proves who placed it */ }   // v3.96: when it was placed   // v5.77: + the game, league and start of a bet logged by name
       if(seen && seen.s==='ignored') return;
       if(f.isSale){ fillSeen[key]={s:'sale',q:+f.qty||0}; return; }   // handled with the bet it closes
       if(seen && seen.s!=='pending' && Math.abs((seen.q||0)-(+f.qty||0))<1e-6 && !fillLost(f,seen)) return;   // nothing new on this order   // v3.91: unless its bet went missing
@@ -16219,6 +16235,7 @@ async function syncFills(force){
       if(fillDescOk(f) && !fillIsIgnored(f)){ autoAddFromDesc(f); fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }   // v3.89: logged on its own
       fillPending.push(f); fillSeen[key]={s:'pending',q:+f.qty||0};
     }catch(e){ console.warn('fill', f&&f.id, e); f._why=String(e&&e.message||e).slice(0,140); if(!fillPending.some(x=>x.book===f.book && x.id===f.id)) fillPending.push(f); } });
+    try{ (j.fills||[]).forEach(f=>{ const LB=linkedTo(f); if(LB && fillSysMark(LB,f)) changed=true; }); }catch(e){}   /* v5.133: a bet saved in this very read is marked too */
     if(fingerprintPending()) changed=true;   // v2.98: cost to the cent + price + day
     if(pendingAutoAdd()) changed=true;   // v3.90
     // a Novig sale closes the bet it offsets: whole position → SOLD with the cash back
@@ -16717,7 +16734,7 @@ function autoAddFromPost(P,f){
   const rung=(P.rungs||[]).slice().sort((a,b)=>Math.abs(a.p-prob)-Math.abs(b.p-prob))[0];
   const r={name:P.name, sport:P.sport, market:P.market, side:P.side, team:P.team, game:P.game, matchup:P.game, kind:P.kind, book, offeredRaw:fmtOdds(Math.round(americanOf(prob))), offeredProb:prob,
     fairProb:P.fair, fairRaw:fmtOdds(Math.round(americanOf(P.fair))), mktProb:P.mkt, stake, fee, gross, net:(gross-fee)/(1+fee), gameInfo:{startISO:P.start}, src:'manual', pass:true,
-    said:{decision:'MADE', stake, onList:false}};
+    said:{decision:'MADE', stake, onList:false}, _via:'fill-post' /* v5.133 */};
   addToLog(r);
   const L=logged[logged.length-1]; L.autoFrom=f.book; L.made=true; L.rung=rung&&Math.abs(rung.p-prob)<0.011?rung.k:null; L.fills=[f.id]; L.fillQty=+f.qty||0; L.fillCost=stake; L.fillFee=+(+f.fee||0).toFixed(4); /* v5.12 (bug): the fee in fillCost, so a later order adds to it (linkFill) */
   L.manual=true; L.srcType='manual'; L.start=P.start||L.start; if(P.proj!=null) L.proj=P.proj; L.postId=P.id; if(P.parole) L.parole=true; if(P.research) L.research=true; noteFillRef(L,f);
