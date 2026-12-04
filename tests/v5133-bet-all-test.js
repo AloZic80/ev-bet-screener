@@ -49,6 +49,12 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe,pop,
     check('(i) a plb- row and a ProphetX row are never in the list', !pl.includes('plb-1-x-0-novig') && !pl.includes('px1'), pl);
     const wy=await ev(X.p,()=>{ const now=Date.now(); return [batWhyOut({apiKey:'plb-1'},{keys:{}},now), batWhyOut(lastRows.find(r=>r.apiKey==='a'),{keys:{[pxKey(lastRows.find(r=>r.apiKey==='a'))]:1}},now)]; });
     check('...and the Left out reasons say PropLine rows are by hand only, and already sent today', wy[0]==='PropLine row: by hand only' && wy[1]==='already sent today', wy);
+    // (j) review fix: a stake that changes after he confirmed is never sent
+    await reset(); await press(); await ev(X.p,()=>{ const k=window._bat.keys[0]; lastRows.forEach(r=>{ if(pxKey(r)===k) r.stake=(+r.stake||1)+5; }); }); await go();
+    check('(j) a pick whose stake changed after he confirmed is skipped, the others go', posts.length===n-1 && /changed since you confirmed/.test(await box()), [posts.length, await box()]);
+    // (k) review fix: an error partway is reported, nothing is lost, the rest are listed
+    await reset(); await press(); await ev(X.p,()=>{ let c=0; window._apFetchOrig=window.apFetch; window.apFetch=function(){ if(++c===2) throw new Error('boom'); return window._apFetchOrig.apply(this,arguments); }; }); await go(); await ev(X.p,()=>{ window.apFetch=window._apFetchOrig; });
+    const kb=await box(); check('(k) an error on the second send: the first is reported as placed, the error says check Novig, the rest are listed as not sent, the button is free again', posts.length===1 && /1 placed/.test(kb) && /check Novig/.test(kb) && (n<3 || /Not sent/.test(kb)) && !(await ev(X.p,()=>window._apBusy)), [posts.length, kb]);
     // button at zero
     await ev(X.p,()=>{ lastRows.forEach(r=>{ r.prior=true; }); batPaint(); }); const z=await ev(X.p,()=>({t:document.getElementById('batBtn').textContent, d:document.getElementById('batBtn').disabled}));
     check('with nothing approved the button is grey and says 0 approved', z.d && /0 approved/.test(z.t), z);
