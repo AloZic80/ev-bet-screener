@@ -23,7 +23,7 @@ async function control(b, withBooks, state){ const calls=[]; const ctx=await b.n
   await X.p.route(/api\.0xbeta\.dev\/mine\/prophetx\/slip/,r=>{ slips.push(r.request().url()); r.fulfill({contentType:'application/json',body:JSON.stringify(slip)}); });
   await X.p.route(/api\.0xbeta\.dev\/autobet/,r=>{ const q=r.request(); const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, GET, OPTIONS'}; if(q.method()==='OPTIONS') return r.fulfill({status:204,headers:cors});
     posts.push({path:new URL(q.url()).pathname, headers:q.headers(), body:JSON.parse(q.postData()||'{}')}); r.fulfill({status:answer.status, headers:cors, contentType:'application/json', body:JSON.stringify(answer.body)}); });
-  const msg=()=>ev(X.p,()=>(document.querySelector('#jvPop .jv-msg')||{}).textContent||''), click=async()=>{ await ev(X.p,()=>{ document.querySelector('#jvPop .jv-px').click(); }); await X.p.waitForTimeout(600); };
+  const msg=()=>ev(X.p,()=>(document.querySelector('#jvPop .jv-msg')||{}).textContent||''), click=async()=>{ await ev(X.p,()=>{ window.jvNext=function(){}; /* v5.133 A4: the pop-up moves on 2.5 s after a placed order; this test keeps it open to try the next answers */ document.querySelector('#jvPop .jv-px').click(); }); await X.p.waitForTimeout(600); };
   await safe('button', async()=>{
     await ev(X.p,()=>{ localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; }); await tick(X.p); const P=await pop(X.p);
     check('an approved NOVIG pick never shows the ProphetX button', P && !P.btns.some(b=>/at ProphetX/.test(b)), P && P.btns);
