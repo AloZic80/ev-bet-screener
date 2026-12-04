@@ -6695,7 +6695,7 @@ function placeCardHtml(r,cfg,o){
       '<div class="sc-dec">'+decisionHtml(r,cfg)+'</div>'+
       (X?'<div class="sc-ringl"><div class="sc-h">'+(X==='lucky'?'🍀 Why it just missed':'🔮 What the math thinks')+'</div><ul><li>'+esc(XL.t)+'</li><li>'+esc(XL.short)+'</li><li>'+(X==='lucky'?'Not a best bet: the smallest bet, up to '+EXTRAS.luckyDay+' a day.':'A Hail Mary is your call, not the math’s: $'+EXTRAS.hailEach+', up to '+EXTRAS.hailDay+' a day.')+'</li></ul></div>'
         :r.ring?'<div class="sc-ringl"><div class="sc-h">◎ Perfecta checks: '+r.ring.n+' of '+r.ring.of+'</div><ul>'+r.ring.checks.map(c=>'<li class="'+(c.ok?'ok':'no')+'">'+(c.ok?'✓ ':'✗ ')+esc(c.t)+'</li>').join('')+'</ul></div>':'')+   // v4.50
-      shHow(r) /* v4.84 */+(kalshiHowHtml(r)||(LIVE_BOOK(r.book)==='kalshi'?kalshiFeeLineHtml():'')) /* v5.05 (K7; Los Desconfiados): the fee line sits in the strip when there is one (on its own it took the strip's place in the two columns on a computer) */+polyHowHtml(r)+   // v4.79: Polymarket US, what to type
+      shHow(r) /* v4.84 */+(kalshiHowHtml(r)||(LIVE_BOOK(r.book)==='kalshi'?kalshiFeeLineHtml():'')) /* v5.05 (K7; Los Desconfiados): the fee line sits in the strip when there is one (on its own it took the strip's place in the two columns on a computer) */+polyHowHtml(r)+plSizeHtml(r) /* v5.133: how much rests at this price (PropLine), a label only */+   // v4.79: Polymarket US, what to type
       (o.nTags?'<div class="sc-notes"><div class="sc-h">Notes</div><div class="tags">'+o.tags+'</div></div>':'')+
       '<div class="sc-more"><button class="log sm share-btn" data-idx="'+r.idx+'" title="Send this bet to someone, with the same link the logo opens: the slip with the side, line and the screener stake filled in (they can change it). Your bankroll, EV and log do not go with it.">📤 Share</button>'+aiNewsBtnHtml(r) /* v5.15: Check news (AI helper) */+'</div>'+
     '</div></details>';
@@ -11332,6 +11332,8 @@ const PLB_ON_BY_DEFAULT=['bovada','heritage','betus','kalshi','polymarket_us'];
 function plbBookName(k){ const x=PLB_BOOKS.find(b=>b[0]===k); return x?x[1]:String(k||''); }
 function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); return n&&n.rows!=null?n.rows+' rows':'load'; }
 function lsGetJSON(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+/* v5.133 (owner 2026-12-03, PropLine): the dollars resting at the book's price, from PropLine's liquidity (the Worker passes it as size when it has it). A label only: it never changes the stake, the order or the edge. Absent (an older Worker, or a book that does not say) = nothing shown. */
+function plSizeHtml(r){ try{ const s=r && r.plSize; if(!(s>0)) return ''; return '<div class="meta pl-size">'+(s<25?'Thin: only about $'+Math.round(s)+' at this price.':'About $'+Math.round(s)+' offered at this price.')+'</div>'; }catch(e){ return ''; } }
 function plbToRows(j){
   const rows=[], now=Date.now(), sp=String((j&&j.sport)||'').replace(/^(soccer|basketball|football|baseball|hockey|mma)_/,'').toUpperCase();
   for(const g of ((j&&j.games)||[])){
@@ -11343,7 +11345,7 @@ function plbToRows(j){
         for(let i=0;i<2;i++){
           const dec=b.dec[i], fair=m.fair[i]; if(!(dec>1)||!(fair>0&&fair<1)) continue;
           const offeredProb=1/dec, nm=i?g.away:g.home, opp=i?g.home:g.away;
-          const row=baseRow({ game, sport:sp, book:plbBookName(key), priceAt:b.at||'unknown', offeredRaw:fmtOdds(americanOf(offeredProb)), offeredProb, fairProb:fair, fairRaw:fmtOdds(americanOf(fair)), mktProb:fair, mktConsensus:fair, mktSharp:true,
+          const row=baseRow({ game, sport:sp, book:plbBookName(key), priceAt:b.at||'unknown', offeredRaw:fmtOdds(americanOf(offeredProb)), offeredProb, fairProb:fair, fairRaw:fmtOdds(americanOf(fair)), mktProb:fair, mktConsensus:fair, mktSharp:true, plSize:(Array.isArray(b.size) && isFinite(+b.size[i]) && +b.size[i]>0)?+(+b.size[i]).toFixed(2):undefined /* v5.133: dollars resting at this price, when the Worker sends them */,
             screenerEV:Math.round((fair*dec-1)*1000)/10, sbHow:'PropLine: Pinnacle no-vig, '+plbBookName(key), gameInfo:si, apiKey:'plb-'+g.id+'-'+m.kind+'-'+i+'-'+key, plLink:b.link||null });
           if(m.kind==='totals') rows.push(Object.assign(row,{ name:game, matchup:'Game total', side:i?'U':'O', market:m.line+' Total', kind:'total' }));
           else { const ln=i?-m.line:m.line; rows.push(Object.assign(row,{ name:nm, team:nm, matchup:nm+' vs '+opp, side:'', market:m.kind==='spreads'?((ln>0?'+':'')+ln+' Spread'):'Moneyline', kind:m.kind==='spreads'?'spread':'moneyline' })); }
@@ -11371,7 +11373,10 @@ async function loadPlBoard(){
   for(let i=0;i<PLB_SPORTS.length;i++){
     const sp=PLB_SPORTS[i]; if(msg) msg.textContent='loading '+sp.replace(/_/g,' ')+' ('+(i+1)+' of '+PLB_SPORTS.length+')…';
     try{
-      const r=await fetch(API_BASE+'/propline/board?sport='+encodeURIComponent(sp)+'&books='+encodeURIComponent(books.join(',')),{headers:syncHeaders()}); const j=await r.json();
+      let r=await fetch(API_BASE+'/propline/board?sport='+encodeURIComponent(sp)+'&books='+encodeURIComponent(books.join(',')),{headers:syncHeaders()}); let j=await r.json();   /* v5.133: let, so a burst retry can replace them */
+      if(!j.ok && j.code==='burst'){ await new Promise(res=>setTimeout(res, Math.min(5, +j.retryAfter||1)*1000)); try{ const r2=await fetch(API_BASE+'/propline/board?sport='+encodeURIComponent(sp)+'&books='+encodeURIComponent(books.join(',')),{headers:syncHeaders()}); const j2=await r2.json(); if(j2 && (j2.ok || j2.code)){ j=j2; r=r2; } }catch(e){} }   /* v5.133: a burst limit: wait the seconds PropLine says (at most 5) and try that sport ONCE more */
+      if(!j.ok && j.code==='daily'){ notes.push('PropLine’s daily limit is used up. It starts again at 6:00 PM Central.'); break; }   /* v5.133: their day ends at 00:00 UTC */
+      if(j && j.ok && j.idle){ notes.push(sp.replace(/_/g,' ')+': no games listed (no request spent)'); mergeRows('api:propline:'+sp, []); continue; }   /* v5.133: the Worker skipped an idle sport for free; its old rows clear as an empty reply did before */
       if(!j.ok){ notes.push(sp+': '+(j.error||j.note||('HTTP '+r.status))); if(j.code==='cap'||j.code==='low'||j.code==='bad_key'||j.code==='no_key'||r.status===401) break; continue; }
       const rows=plbToRows(j), srcKey='api:propline:'+sp; mergeRows(srcKey, rows); total+=rows.length;
     }catch(e){ notes.push(sp+': can’t reach the Worker'); break; }
@@ -11929,7 +11934,7 @@ function gameRowsToInternal(data, kind, sport){
    NBA doesn't wipe the NFL rows you loaded earlier. */
 const BOARD_KEY='mbev.board';
 const KEEP_FIELDS=['mktSharp','mktConsensus','name','game','side','matchup','matchupAlt','noMatchup','sport','market','kind','book','offeredRaw','fairRaw',
-  'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt'];   // v4.61: priceAt
+  'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt','plSize'];   // v4.61: priceAt; v5.133: plSize
 function slimRow(r){ const o={}; KEEP_FIELDS.forEach(k=>{ if(r[k]!==undefined) o[k]=r[k]; }); return o; }
 function boardPayload(){ return {v:1, savedAt:new Date().toISOString(), slate:document.getElementById('slate').value, rows:lastRows.map(slimRow)}; }
 function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, lsPack(JSON.stringify(boardPayload()))); }catch(e){}   /* v5.129: compressed once big */ if(SY && SY.on && !SY.applying) syncSoon(8000); }
