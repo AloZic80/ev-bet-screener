@@ -31,5 +31,5 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('the review is due on a Sunday only, once', out.t.sun===true && out.t.mon===false && out.t.sunAgain===false, out.t);
   check('making a report or a review changes nothing in the bet log', out.same, null);
   check('new answers in plain words: job_cap shows its own spend and reset; totals_mismatch says the report was thrown away', /\$4\.90 of \$5\.00/.test(out.errs[0]) && /thrown away/.test(out.errs[1]), out.errs);
-  check('the four new jobs have plain names', out.words.join('|')==='Report: what happened|Pick check|Suggest a match|Deep weekly review', out.words);
+  check('the four new jobs have plain names', out.words.join('|')==='Report: what happened|Pick check|Suggest the match|Deep weekly review', out.words);
  } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();

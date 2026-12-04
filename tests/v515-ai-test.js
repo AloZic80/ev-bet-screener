@@ -27,6 +27,7 @@ const OUT={
   prices:{book:'FanDuel', rows:[{player:'Nikola Jokic', market:'Rebounds', line:11.5, side:'Over', odds:-105},{player:'Somebody Else', market:'Points', line:20.5, side:'Over', odds:110}], unclear:['Somebody Else points under odds']},
   news:{status:'questionable', summary:'Listed questionable with a sore ankle on Sunday.', checkedAt:iso(NOW), sources:[{title:'NBA injury report', url:'https://www.espn.com/nba/injuries', seen:true}]},
   match:{i:1, confidence:'high', why:'Same player (Joker is Nikola Jokic), rebounds, 11.5, over, same game.'},
+  suggest:{i:1, confidence:'high', why:'Same player (Joker is Nikola Jokic), rebounds, 11.5, over, same game.'},   // v5.134 (J5): the cheap helper answers the same
   grade:{result:'win', stat:'14', source:{title:'Nuggets vs Lakers box score', url:'https://www.espn.com/nba/boxscore/_/gameId/401', seen:true}, why:'He had 14 rebounds; the line was 11.5 over.'},
   settle:{agrees:false, ourResult:'loss', stat:'9', source:{title:'Box score', url:'https://www.nba.com/game/den-lal', seen:true}, why:'He had 9 rebounds, under 11.5.'},
   market:{map:[{name:'Triples Made', key:'threes', why:'three-pointers made'},{name:'Double Double', key:null, why:'no known market'}]},
@@ -217,7 +218,7 @@ const waitFor=async(p,fn,arg,ms)=>{ try{ await p.waitForFunction(fn,arg,{timeout
   st=await ev(S.p,()=>({t:(document.getElementById('fromBooks')||{}).innerText||'', btn:!!document.querySelector('.ai-match'), bf:betForFill(fillPending[0])?'found':'none'}));
   check('6. a fill the app could not match (From your books) has "✨ Suggest the match"; the app’s own matcher finds nothing for it', st.btn && /Suggest the match/.test(st.t) && st.bf==='none', st);
   await ev(S.p,()=>document.querySelector('.ai-match').click()); await waitFor(S.p,()=>!!document.querySelector('.ai-match-use'));
-  c=lastAi('match');
+  c=lastAi('suggest'); if(c) c.input.fill=c.input.item;   // v5.134 (J5): the button now asks the suggest job first (item = the fill)
   st=await ev(S.p,()=>({t:document.getElementById('fromBooks').innerText.replace(/\s+/g,' '), fills:(logged.find(b=>b.id==='b-novig')||{}).fills||null, n:fillPending.length}));
   check('6. the fill and the candidates go (no ids); the proposal "Suggested match: Your logged bet: Nikola Jokic …" with why; nothing linked before Use', !!c && c.input.fill.book==='Novig' && Array.isArray(c.input.candidates) && c.input.candidates[0].i===1 && /Nikola Jokic/.test(c.input.candidates[0].label) && !/b-novig|f1/.test(JSON.stringify(c.input)) && /Suggested match: Your logged bet: Nikola Jokic/.test(st.t) && /Joker is Nikola Jokic/.test(st.t) && !st.fills && st.n===1, {cand:c&&c.input.candidates, st});
   await ev(S.p,()=>document.querySelector('.ai-match-use').click()); await S.p.waitForTimeout(400);
