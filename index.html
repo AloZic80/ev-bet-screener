@@ -2335,6 +2335,8 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 .lc-wk small.pl-up{color:var(--gain)} .lc-wk small.pl-down{color:var(--loss)}
 .lc-wk0{opacity:.55}
 @media (max-width:640px){ .lc-g{grid-template-columns:repeat(7,minmax(0,1fr))} .lc-wkh{display:none} .lc-wk{grid-column:1 / -1; flex-direction:row; justify-content:flex-end; align-items:baseline; gap:10px; border-left:0; border-bottom:1px solid var(--rule); padding:1px 4px 6px} .lc-wk.lc-wk0{display:none} }
+/* v5.133 (owner 2026-12-03: "after i Autobet, i cant even X it"): an X on the Jarvis pick, 44 px to tap on a phone */
+#jvPop .jv-h .jv-x{margin-left:auto; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; line-height:1; color:var(--soft)}
 </style>
 </head>
 <body>
@@ -15065,7 +15067,7 @@ function jvShow0(r, near){ const el=jvEl(), mx=jvMax(r), st=+r.stake||0, bk=book
   const mv=pxMove(r), mvTxt=(mv && Math.abs(mv.dp)>=0.01)?'Price '+(mv.dp<0?'fell':'rose')+' '+(Math.abs(mv.dp)*100).toFixed(1)+' pts in '+mv.mins+' min (the app’s own reading)':'';
   const nx=aiOn()?jvNewsOf(r):null, ai=!aiOn()?'':nx?esc(jvNewsLine(nx)):(near || wkPaused() || jvRun().asked[aiNewsKey(r)])?'':'📰 Checking the news…';
   el.classList.toggle('near', near); el.classList.remove('dg');
-  el.innerHTML='<div class="jv-h"><b class="jv-t">'+(near?'🤖 Jarvis · 🍀 Just missed':'🤖 Jarvis · Bet this')+'</b>'+(more?'<span class="jv-n">'+more+' more after this</span>':'')+'</div>'+
+  el.innerHTML='<div class="jv-h"><b class="jv-t">'+(near?'🤖 Jarvis · 🍀 Just missed':'🤖 Jarvis · Bet this')+'</b>'+(more?'<span class="jv-n">'+more+' more after this</span>':'')+'<button type="button" class="linkbtn jv-x" aria-label="Close this pick" title="Close this pick (it comes back in 30 minutes unless it was placed)">✕</button></div>'+   /* v5.133: an X on every pick */
     '<div class="jv-pick">'+esc(jvPickTxt(r))+'</div><div class="jv-game">'+esc(jvGameTxt(r))+'</div>'+
     (near?'<div class="jv-nm">Just missed · not approved · the app gives it no stake</div>':'<div class="jv-ok">La Contadora approves it</div>')+
     '<div class="jv-g">'+jvKv('Book', esc(bk))+(near?'':jvKv('Stake', '$'+st.toFixed(2)))+(mx!=null?jvKv(near?'Approved only at':'Price must be', esc(jvOkTxt(r, mx))+' or better'):'')+jvKv('Price read', at?esc(ageLong(Date.now()-at))+' ago':'time unknown')+'</div>'+
@@ -15110,7 +15112,9 @@ document.addEventListener('click', async e=>{ const b=e.target && e.target.close
     if(j && j.reason==='not_armed_today' && confirm('Proceed for today? Your Worker may then place real orders of about $1 each at Novig, inside your limits, until midnight (Central). It asks again tomorrow.')){ await apFetch('/autobet/arm','POST',{on:true}); apStatus=null; res=await post(); j=null; try{ j=await res.json(); }catch(_){} }   // v5.33
     const ok=!!(j && j.ok && j.placed);
     try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); L.push({t:new Date().toISOString(), pick:body.name, game:r.game||null, kind:r.kind||null, ok, mode:(j&&j.mode)||null, reason:ok?null:((j&&(j.reason||j.error))||('HTTP '+res.status)), qty:(j&&j.qty)||null, price:(j&&j.price)||null, cost:(j&&j.cost)||null}); while(L.length>60) L.shift(); localStorage.setItem('mbev.autobet', JSON.stringify(L)); }catch(_){}
-    if(ok) jvSaid(cur, '✓ Order placed at Novig ('+(j.mode||'?')+'): '+((+j.qty||0)/100).toFixed(2)+' contracts at up to '+(+j.price*100).toFixed(1)+'% for about $'+(+j.cost).toFixed(2)+'. Nothing else to press; the fill shows up in your Bet log by itself.');
+    if(ok){ jvSaid(cur, '✓ Order placed at Novig ('+(j.mode||'?')+'): '+((+j.qty||0)/100).toFixed(2)+' contracts at up to '+(+j.price*100).toFixed(1)+'% for about $'+(+j.cost).toFixed(2)+'. Nothing else to press; the fill shows up in your Bet log by itself.');
+      /* v5.133 (owner 2026-12-03: "after i Autobet, i cant even X it, and have to wait"): a placed order marks the pick done and the next pick shows after 2.5 seconds */
+      { const R=jvRun(); R.done[cur.k]=1; jvRunSet(R); try{ jvNote('🤖 Jarvis: order placed for '+(cur.t||'that pick')+'.'); }catch(_){} setTimeout(()=>{ if(window._jvCur===cur) jvNext(); }, 2500); } }
     else jvSaid(cur, 'Not placed: '+jvAutoWords(j||{error:'HTTP '+res.status})+(j&&j.killed?' (the kill switch is now ON)':'')+'.');
   }catch(err){ jvSaid(cur, 'Not placed: '+String((err&&err.message)||err).slice(0,120)+'.'); }
   finally{ b.disabled=false; } });   // v5.32
@@ -15163,7 +15167,9 @@ function pxProved(){ try{ const x=JSON.parse(localStorage.getItem('mbev.pxProof'
 async function apSendPx(r){ const out=await pxPlaceOrder(r, pxKey(r), ()=>{}, null, true)||{}; const j=out.j||{}; return {ok:!!out.ok, j:{...j, reason:j.reason||j.error||(out.said||'no answer')}, said:out.said||'', notSent:!!out.notSent}; }
 document.addEventListener('click', async e=>{ const b=e.target && e.target.closest && e.target.closest('#jvPop .jv-px'); if(!b || !window._jvCur) return; const cur=window._jvCur, r=jvCurRow(cur);
   if(!r || jvSig(r, cur.near)!==cur.sig){ jvRecheck(); jvSaid(cur, 'The board changed: check the pick and press Place again.'); return; }
-  await pxPlaceOrder(r, cur.k, m=>jvSaid(cur, m), b); });   // v5.84, v5.85: shared
+  const pxo=await pxPlaceOrder(r, cur.k, m=>jvSaid(cur, m), b);   // v5.84, v5.85: shared
+  /* v5.133: a ProphetX order that filled marks the pick done and moves on; an order of unknown fate, a warning or a refusal stays (he must check ProphetX) */
+  try{ if(pxo && pxo.ok && pxo.j && pxo.j.placed && !pxo.j.warning && !pxo.j.killed){ const R=jvRun(); R.done[cur.k]=1; jvRunSet(R); try{ jvNote('🤖 Jarvis: ProphetX order placed for '+(cur.t||'that pick')+'.'); }catch(_){} setTimeout(()=>{ if(window._jvCur===cur) jvNext(); }, 2500); } }catch(_){} });
 /* v5.33 (owner 2026-11-25: "make it AUTOMATIC"; "after each day, it needs to ask me... Proceed?"): the Autopilot card, the daily Proceed, the kill switch, and AUTOMATIC sending: while the Worker is armed for today and the switch is on, each approved Novig pick the app is showing
    is sent to the Worker (POST /autobet) once, one pick a minute, by the same code the Auto bet button uses. The Worker still enforces $1 an order, the day's total, the exact limit and the kill switch. This tab must stay open. The app logs the fills by itself; nothing is added to the Bet log here. */
 var apStatus=null, apAt=0, apOrdersAll=null;   /* v5.133: apOrdersAll = the longer order list from Worker v3.156 (stays null with an older Worker) */
@@ -15429,6 +15435,7 @@ document.addEventListener('click', e=>{ const t=e.target; if(!t || !t.closest) r
 document.addEventListener('click', e=>{ const t=e.target; if(!t || !t.closest || !t.closest('#jvPop')) return; const cur=window._jvCur;
   if(t.closest('.jv-dg-go')){ window._jvDigest=null; jvNext(); return; }
   if(!cur || cur.digest) return;
+  if(t.closest('.jv-x')){ const R=jvRun(); if(!R.done[cur.k]) R.snooze[cur.k]=Date.now()+30*60e3; jvRunSet(R); jvNext(); return; }   /* v5.133: the X closes the pick shown (a placed one stays done, the others come back in 30 minutes) */
   if(t.closest('.jv-later')){ const R=jvRun(); R.snooze[cur.k]=Date.now()+30*60e3; jvRunSet(R); jvNext(); return; }
   if(t.closest('.jv-skip')){ const R=jvRun(); R.skip[cur.k]=1; jvRunSet(R); jvNext(); return; }
   if(t.closest('.jv-why')){ jvWhy(cur.k); return; }
