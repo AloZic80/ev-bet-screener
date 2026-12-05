@@ -301,6 +301,7 @@ const runs = [
   ['v5.138: all-day load cycle (ldcDue: caps, gaps, dead windows, rotation, dry-run, Stop all, alTick off)', 'v5138-load-cycle-test.js', []],
   ['v5.138: daily and monthly numbers (allowanceOf), manual button grey rule, Loads tab on Control', 'v5138-allowance-test.js', []],
   ['v5.138: page writes to /loads/log and /outliers/shadow match the Worker validators', 'v5138-page-writes-test.js', []],
+  ['v5.138: review fixes (calls not presses, PropLine requests, hand number, dry-run alTick, shadow dedupe, UTC day)', 'v5138-review-fixes-test.js', []],
   ['v5.133: duplicate-row notice', 'v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],

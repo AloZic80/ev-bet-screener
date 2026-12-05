@@ -9,29 +9,33 @@ const rx=/\/\* ldc-pure:start[\s\S]*?\/\* ldc-pure:end \*\//, a=idx.match(rx), b
 if(!a || !b){ check('both pages carry the ldc-pure code', false, [!!a,!!b]); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(1); }
 check('the screener and the Control page carry exactly the same pure code (one set of numbers)', a[0]===b[0]);
 const P=new Function(a[0]+'; return {allowanceOf, ldcManualGrey, ldcClamp, ldcDaysLeft, ldcDeadMinutes};')();
-const DAY=86400e3, at=s=>Date.parse(s);
+var g; const DAY=86400e3, at=s=>Date.parse(s);
 const noon=at('2026-12-05T18:00:00Z');   // 12:00 PM Central
-let r=P.allowanceOf('bettingpros',{now:noon});
-check('BettingPros starts the day at 90 a day, said as "90 a day"', r.n===90 && r.text==='90 a day' && r.kind==='daily', r);
-r=P.allowanceOf('bettingpros',{now:noon, cfg:{on:true,dry:false}, state:{day:'2026-12-05', n:{bettingpros:30}, last:{}, pos:0}});
+const day0=at('2026-12-05T00:00:00Z'), BP={bettingpros:2};
+let r=P.allowanceOf('bettingpros',{now:day0, cost:2});
+check('BettingPros starts the day at 90 a day (2 calls a press), said as "90 a day"', r.n===90 && r.text==='90 a day' && r.kind==='daily', r);
+r=P.allowanceOf('bettingpros',{now:day0, cost:2, cfg:{on:true,dry:false}, state:{day:'2026-12-05', n:{bettingpros:30}, last:{}, pos:0}});
 check('30 used today: 60 a day left', r.n===60 && r.used===30, r);
-r=P.allowanceOf('sbapi',{now:noon, state:{day:'2026-12-05', n:{sbapi:140}}});
+r=P.allowanceOf('bettingpros',{now:noon, cost:2});
+check('(review 6) the number is what the cycle can really spend: at noon Central only 360 minutes are left, 18 presses of 2 calls at 20 minutes apart = 36, not 90', r.n===36, r);
+r=P.allowanceOf('sbapi',{now:day0, state:{day:'2026-12-05', n:{sbapi:140}}});
 check('Sportsbook API all 140 used: 0 a day', r.n===0 && r.text==='0 a day', r);
-r=P.allowanceOf('propline',{now:noon});
-check('PropLine Books 100 a day; Pinnapi 100 a day', r.n===100 && P.allowanceOf('pinnapi',{now:noon}).n===100 && P.allowanceOf('pinnapi',{now:noon}).text==='100 a day');
-// no carry-over: yesterday's unused does not add; a new UTC day is fresh
-r=P.allowanceOf('bettingpros',{now:at('2026-12-06T00:00:00Z'), state:{day:'2026-12-05', n:{bettingpros:5}}});
+r=P.allowanceOf('propline',{now:day0, cost:15});
+check('PropLine Books is counted in requests: 100 a day at most; Pinnapi 100 a day', r.n===100 && P.allowanceOf('propline',{now:day0, cost:15, left:300}).n===100 && P.allowanceOf('pinnapi',{now:noon}).n===100 && P.allowanceOf('pinnapi',{now:noon}).text==='100 a day', r);
+check('(review 3) PropLine Books stops at the Worker\'s requests left minus the reserve of 40: 90 left is 50', P.allowanceOf('propline',{now:day0, cost:15, left:90}).n===50 && P.allowanceOf('propline',{now:day0, cost:15, left:30}).n===0);
+r=P.allowanceOf('bettingpros',{now:at('2026-12-06T00:00:00Z'), cost:2, state:{day:'2026-12-05', n:{bettingpros:5}}});
 check('no carry-over for a daily source: at 00:00 UTC the next day starts at the full 90 (yesterday used 5, 85 unused, none added)', r.n===90, r);
 r=P.allowanceOf('bettingpros',{now:at('2026-12-05T23:59:00Z'), state:{day:'2026-12-05', n:{bettingpros:90}}});
 check('and one minute before 00:00 UTC all used is 0', r.n===0, r);
-// break extras: a break window of 12:00 to 18:00 Central (6 hours = 360 minutes); the gap is 20 minutes: 18 calls kept
+// break windows add nothing to the cycle's number; the calls they keep free are "hand" (your own presses)
 const cfg={on:true,dry:false,dead:[{from:0,to:6}]};   // 0 to 6 AM Central = 06:00 to 12:00 UTC
-let nowA=at('2026-12-05T13:00:00Z');   // by 13:00 UTC, 6 whole hours of the UTC day (06:00-12:00 UTC) fell inside the window
+let nowA=at('2026-12-05T13:00:00Z');
 r=P.allowanceOf('bettingpros',{now:nowA, cfg, state:{day:'2026-12-05', n:{bettingpros:10}}});
-check('break extras: a 6-hour window and a 20-minute gap keep 18 calls: 90 - 10 used + 18 = 98', r.extra===18 && r.n===98, r);
+const r0=P.allowanceOf('bettingpros',{now:nowA, cfg:{on:true,dry:false}, state:{day:'2026-12-05', n:{bettingpros:10}}});
+check('(review 6) a break window adds NOTHING to the cycle\'s number; its 6 hours at 20 minutes apart (18 calls) show apart as "hand"', r.n===r0.n && r.hand===18 && r0.hand===0, [r,r0]);
 r=P.allowanceOf('bettingpros',{now:at('2026-12-05T23:00:00Z'), cfg:{on:true,dead:[{from:0,to:24}],src:{bettingpros:{perDay:90,gap:10}}}, state:{day:'2026-12-05', n:{bettingpros:0}}});
-check('the extras are never more than the day\'s number: a window that covers the whole day adds at most 90', r.extra===90 && r.n===180, r);
-check('with no break window there are no extras', P.allowanceOf('bettingpros',{now:nowA,cfg:{on:true}}).extra===0);
+check('the hand number is never more than the day\'s number (90)', r.hand===90, r);
+check('with no break window there is no hand number', P.allowanceOf('bettingpros',{now:nowA,cfg:{on:true}}).hand===0);
 check('the break minutes are counted for the UTC day so far and only inside the window', P.ldcDeadMinutes([{from:0,to:6}], nowA)===360 && P.ldcDeadMinutes([], nowA)===0 && P.ldcDeadMinutes([{from:12,to:13}], at('2026-12-05T10:00:00Z'))===0, P.ldcDeadMinutes([{from:0,to:6}], nowA));
 // monthly: oddspapi 250 a month reserve 10, oddsapi 500 reserve 20, SportsGameOdds 2,500 reserve 10
 const dec29=at('2026-12-30T12:00:00Z');   // two whole days left: the 30th and the 31st
@@ -48,11 +52,11 @@ check('a monthly source whose left is not known says "not tracked yet" (SportsGa
 check('with 2,500 games left the SportsGameOdds number would hold the 10 reserve', P.allowanceOf('sportsgameodds',{now:at('2026-12-01T00:00:00Z'), left:2500}).n===Math.floor(2490/31));
 check('a month with less left than the reserve says 0 a day, never a negative', P.allowanceOf('oddsapi',{now:noon, left:5}).n===0);
 // the manual button
-const off=P.ldcManualGrey({on:false}, {day:'2026-12-05', n:{bettingpros:90}}, noon), onFull=P.ldcManualGrey({on:true}, {day:'2026-12-05', n:{bettingpros:90}}, noon), onSome=P.ldcManualGrey({on:true}, {day:'2026-12-05', n:{bettingpros:89}}, noon);
-check('the manual Load button: cycle OFF is never greyed (even with 90 of 90 used)', off.grey===false, off);
-check('cycle ON and today\'s number 0: greyed, with a plain reason that says when it comes back', onFull.grey===true && /00:00 UTC/.test(onFull.why) && /no calls left/.test(onFull.why), onFull);
-check('cycle ON with 1 left in the number: not greyed', onSome.grey===false, onSome);
-check('a corrupt saved state counts as used up, so the button greys rather than lets calls through', P.ldcManualGrey({on:true}, 'unreadable', noon).grey===true);
+const full={day:'2026-12-05', n:{bettingpros:90}};
+check('(review 2) the manual Load button: cycle OFF is never greyed, even with the Worker saying 0', P.ldcManualGrey({on:false}, full, noon, 0).grey===false);
+check('(review 2) the cycle\'s own count of 90 of 90 does NOT grey it (the owner\'s 10 are kept for his hand); a plain warning line says so instead', (g=>g.grey===false && /used its 90 BettingPros calls/.test(g.warn||''))(P.ldcManualGrey({on:true}, full, noon, 10)));
+check('(review 2) cycle on and the Worker says 0 calls left: greyed, with a plain reason that says when it comes back', (g=>g.grey===true && /00:00 UTC/.test(g.why) && /Worker says 0/.test(g.why))(P.ldcManualGrey({on:true}, {day:'2026-12-05',n:{}}, noon, 0)));
+check('an unknown calls-left never greys it, and a corrupt saved state warns but does not grey', P.ldcManualGrey({on:true}, {}, noon, null).grey===false && P.ldcManualGrey({on:true}, 'unreadable', noon, 12).grey===false);
 
 // ---- the Control page: the Loads tab
 const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
@@ -68,7 +72,7 @@ const { chromium } = require('playwright'); const FILE='file://'+path.join(__dir
     check(W+' px: the Loads tab opens, the cycle starts OFF and in dry-run, four source rows', t.tabSel==='true' && t.paneHidden===false && t.on===false && t.dry===true && t.srcRows===4, t);
     check(W+' px: no sideways scroll (page '+t.sw+' of '+t.cw+')', t.sw<=t.cw+1 && t.paneSw<=t.cw+1, [t.sw,t.cw,t.paneSw]);
     if(W===390){
-      check('today\'s numbers: BettingPros 90 a day, Sportsbook API 140, PropLine 100, Pinnapi 100, SportsGameOdds not tracked yet, OddsPapi and The Odds API as "N a day" from the Worker', /BettingPros 90 a day/.test(t.nums) && /Sportsbook API 140 a day/.test(t.nums) && /PropLine Books 100 a day/.test(t.nums) && /Pinnapi 100 a day/.test(t.nums) && /SportsGameOdds not tracked yet/.test(t.nums) && /OddsPapi \d+ a day/.test(t.nums) && /The Odds API \d+ a day/.test(t.nums), t.nums);
+      check('today\'s numbers: BettingPros 90 a day, Sportsbook API 140, PropLine 100, Pinnapi 100, SportsGameOdds not tracked yet, OddsPapi and The Odds API as "N a day" from the Worker', /BettingPros \d+ a day/.test(t.nums) && /Sportsbook API \d+ a day/.test(t.nums) && /PropLine Books \d+ a day/.test(t.nums) && /Pinnapi 100 a day/.test(t.nums) && /SportsGameOdds not tracked yet/.test(t.nums) && /OddsPapi \d+ a day/.test(t.nums) && /The Odds API \d+ a day/.test(t.nums), t.nums);
       check('last ran lists the four sources and says it only happens while the screener tab is open', /BettingPros not yet today/.test(t.last) && /the Sentinels not yet today/.test(t.last) && /only happen while the screener tab is open/.test(t.last), t.last);
       check('the graph draws two charts of 24 bars (loads, approved rows) from /loads/log', t.svgs===2 && t.bars===48, [t.svgs,t.bars]);
       check('the version on the Control page is v5.138', t.ver==='v5.138', t.ver);
