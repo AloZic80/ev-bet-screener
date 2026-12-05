@@ -289,6 +289,8 @@ const runs = [
   ['v5.135: control page: Autopilot chance window and bet mix', 'v5135-autopilot-chance-window-test.js', []],
   ['v5.135: control page: Approved for today, starts at', 'v5135-approved-starts-at-test.js', []],
   ['v5.135: control page: Schedule per system (item 26)', 'v5135-schedule-test.js', []],
+  ['v5.136: control page: Autopilot results per chance band (queue A)', 'v5136-autopilot-results-test.js', []],
+  ['v5.136: Bet log: Suggest a match for the Kalshi double row (queue B)', 'v5136-kalshi-twin-test.js', []],
   ['v5.133: duplicate-row notice', 'v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],

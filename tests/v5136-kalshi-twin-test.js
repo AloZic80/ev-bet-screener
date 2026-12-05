@@ -1,0 +1,28 @@
+// node tests/v5136-kalshi-twin-test.js — v5.136 (queue B, the Kalshi double row): when the book's own fill row and another row of the same bet are in DIFFERENT words (so the exact duplicate check misses them), the Bet log shows "Suggest a match"; pressing it lists the pair; "Link them" keeps the book's row and moves the other to Removed ($0). Read only until pressed; two possible twins = nothing shown.
+const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,500))); };
+(async()=>{ const b=await chromium.launch(); try{ const A=await openPractice(b,{html,width:1280,height:900,settleMs:2000}); const P=A.page;
+  const r=await P.evaluate(()=>{ const T=Date.parse('2026-12-02T23:47:00Z'), mk=(id,o)=>Object.assign({id, name:'Pyotr Kochetkov', sport:'NHL', market:'20.5 Saves', side:'O', book:'Kalshi', odds:'+108', stake:2.4, kind:'prop', date:'2026-12-03', placedAt:new Date(T).toISOString(), start:'2026-12-03T01:00:00Z', snap:{at:new Date(T).toISOString()}}, o||{});
+    const save=logged.slice(), rm=removedBets.slice(), out={}; window._twOpen=false;
+    const look=()=>{ dupRender(); const el=document.getElementById('logDup'); return {hidden:el.hidden, txt:el.textContent, sug:!!el.querySelector('.tw-suggest'), rows:el.querySelectorAll('.tw-row').length, listHidden:(el.querySelector('.tw-row')||{parentNode:{hidden:true}}).parentNode.hidden}; };
+    const fillRow=o=>mk('fill',Object.assign({name:'Kochetkov', market:'Over 20.5 saves', side:'', stake:2.49, fills:['k1'], placedAt:new Date(T+3*60e3).toISOString()},o||{}));
+    logged.length=0; logged.push(mk('api',{}), fillRow()); out.exact=(dupList().length); out.one=look();
+    document.querySelector('#logDup .tw-suggest').click(); out.open=look();
+    logged.length=0; logged.push(mk('api',{}), fillRow({market:'Over 21.5 saves'})); out.otherLine=look();
+    logged.length=0; logged.push(mk('api',{}), fillRow({placedAt:new Date(T+25*60e3).toISOString()})); out.late=look();
+    logged.length=0; logged.push(mk('api',{}), fillRow({book:'Novig'})); out.otherBook=look();
+    logged.length=0; logged.push(mk('api',{}), fillRow(), fillRow({id:'fill2', fills:['k2']})); out.two=look();
+    logged.length=0; logged.push(mk('api',{}), fillRow({market:'Under 20.5 saves'})); out.otherSide=look();
+    logged.length=0; logged.push(mk('api',{}), fillRow()); window._twOpen=true; dupRender(); document.querySelector('#logDup .tw-link').click();
+    out.after={ids:logged.map(x=>x.id), rm:removedBets.slice(-1).map(x=>[x.id,x.removedWhy,x.lost]), stake:logged.reduce((t,x)=>t+(+x.stake||0),0)};
+    logged.length=0; logged.push(mk('api',{}), fillRow()); dupRender(); document.querySelector('#logDup .tw-two').click(); out.twoBets=look();
+    logged.length=0; save.forEach(x=>logged.push(x)); removedBets.length=0; rm.forEach(x=>removedBets.push(x)); window._twOpen=false; return out; });
+  check('the exact duplicate check misses the pair (different words)', r.exact===0, r.exact);
+  check('(fails without the fix) the Bet log shows "Suggest a match", the pair hidden until pressed', !r.one.hidden && r.one.sug && r.one.listHidden, r.one);
+  check('pressing it lists the pair: the book row and the other row', r.open.rows===1 && !r.open.listHidden && /The book’s row/.test(r.open.txt), r.open);
+  check('another line, side, book, or 25 minutes apart: nothing shown', r.otherLine.hidden && r.otherSide.hidden && r.otherBook.hidden && r.late.hidden, [r.otherLine, r.otherSide, r.otherBook, r.late]);
+  check('two possible book twins: no Suggest a match (never guessed)', !r.two.sug && r.two.rows===0, r.two);
+  check('Link them removes only the other row ($0, noted), the book row stays untouched', r.after.ids.join()==='fill' && r.after.rm[0][0]==='api' && /linked to the book/.test(r.after.rm[0][1]) && r.after.rm[0][2]===0 && Math.abs(r.after.stake-2.49)<1e-9, r.after);
+  check('They are two bets stops asking', r.twoBets.hidden, r.twoBets);
+ } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();
