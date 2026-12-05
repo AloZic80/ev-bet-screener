@@ -135,6 +135,15 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     { let loads=0; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{}; W.apFetch=async()=>({status:200, j:{ok:true}}); const kL=W.apStatusLoad; W.apStatusLoad=async()=>{ loads++; return null; };
       clean(); W._acW=null; apStatus=null; apAt=0; W._caPSig=null; await caPicksPush(true); W._caPSig=null; await caPicksPush(true); W._caPSig=null; await caPicksPush(true); R.tryStamp=loads;
       W.apStatusLoad=kL; W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
+    /* re-review 4: P1 (3) hangs past the 2-minute release, the box goes to 4, P2 answers ok, then P1 answers ok: Worker, box and flag end at 4 */
+    { const wk={v:{autoCap:{cap:1, ap:true, hf:true}}}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); let rel=null; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{};
+      W.apFetch=async(p,m,body)=>{ if(p==='/ca/settings' && body && body.autoCap){ const b=JSON.parse(JSON.stringify(body)); if(b.autoCap.cap===3 && !rel){ await new Promise(r=>{ rel=r; }); } wk.v=Object.assign({}, wk.v, b); } return {status:200, j:{ok:true}}; };
+      clean(); cap(1); acPaint(); const bx=document.getElementById('acCap');
+      bx.value='3'; bx.dispatchEvent(new Event('change',{bubbles:true})); await sleep(50); W._acInFlight=Date.now()-130000;   /* two minutes pass */
+      bx.value='4'; bx.dispatchEvent(new Event('change',{bubbles:true})); await sleep(150); await (W._acP||null); R.hang1={wk:wk.v.autoCap.cap, dirty:localStorage.getItem('mbev.autoCapDirty')};
+      if(rel) rel(); await sleep(150); await (W._acP||null); await sleep(50); acPaint();
+      R.hang={wk:wk.v.autoCap.cap, box:String(bx.value), cfg:acCfg().cap, dirty:localStorage.getItem('mbev.autoCapDirty'), pushed:(W._acPushed&&W._acPushed.v||{}).cap};
+      W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; try{ wkState().pause=0; }catch(e){} }   /* a background call made with the test key during the waits can get a 429 and pause the Worker checks; the fixtures after this one need them on */
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -209,6 +218,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('re-review 3 blocker (b): cap 2 with both unticked is refused in the box: nothing saved or sent, the ticks are put back, the line has the Worker words', R.bBoth.saved==='{"cap":2,"ap":true,"hf":true}' && R.bBoth.dirty===null && R.bBoth.calls.length===0 && R.bBoth.ap===true && R.bBoth.hf===true && /neither the Autopilot nor the Hands-free ticked counts nothing/.test(R.bBoth.line), R.bBoth);
   check('re-review 3 lost update: 3 (slow) then 4 (fast): one cap request at a time, the Worker ends at 4, the box shows 4, the flag is cleared', R.lost.wk===4 && R.lost.box==='4' && R.lost.cfg===4 && R.lost.dirty===null && R.lost.most===1, R.lost);
   check('re-review 3 nit: a failed status read is tried once, not on each pick push (3 pushes: 1 read)', R.tryStamp===1, R.tryStamp);
+  check('re-review 4: P1 (3) hangs past the 2-minute release, 4 is sent and taken, then P1 answers: the old answer changes nothing here and 4 is sent again, so Worker, box and flag end at 4', R.hang1.wk===4 && R.hang1.dirty===null && R.hang.wk===4 && R.hang.box==='4' && R.hang.cfg===4 && R.hang.dirty===null && R.hang.pushed===4, [R.hang1,R.hang]);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
