@@ -306,6 +306,7 @@ const runs = [
   ['v5.140: Restore from a backup file (asks first, safety copy, no secret keys)', 'v5140-restore-test.js', []],
   ['v5.140: Bet log calendar Month | Week toggle (display only)', 'v5140-week-view-test.js', []],
   ['v5.140: Data health shows the Worker backup age and the stale line', 'v5140-backup-age-test.js', []],
+  ['v5.140: daily cap of automatic bets (default = today, extras held lowest score last)', 'v5140-auto-switches-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
