@@ -147,6 +147,8 @@ table.tape td.c-m .m1{font-weight:700}
 .daytot{border:1px solid var(--line,#2a2a30);border-radius:12px;background:#0f0f12;padding:8px 14px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;white-space:nowrap;font-size:13px}
 .daytot:empty{display:none}.daytot .dt-l{color:var(--acc,#e8863a);font-weight:700;letter-spacing:.04em}.daytot .dt-v{font-size:26px;font-weight:800}.daytot .dt-n{font-weight:700}.daytot .dt-up{color:#7e9;font-weight:700}.daytot .dt-dn{color:#f88;font-weight:700}
 @media(max-width:760px){.daytot{width:100%;box-sizing:border-box;white-space:normal}.daytot .dt-v{font-size:24px}}
+/* v5.138 the profit headline: fits a phone */
+#autoHeadT{min-width:0;width:100%}#autoHeadT th,#autoHeadT td{padding:6px 6px;font-size:12px}#autoHeadT th{font-size:10px;letter-spacing:.02em;white-space:normal}#autoHeadT td{white-space:normal!important}@media(max-width:560px){#autoHeadT th:nth-child(2),#autoHeadT td:nth-child(2){display:none}}
 </style>
 </head>
 <body><div class="wrap">
@@ -156,6 +158,7 @@ table.tape td.c-m .m1{font-weight:700}
 <div class="ticker" id="ticker" role="status" aria-label="Recent bets the Hands-free placed"><span class="tk-l">PLACED</span><span class="tk-b"><span class="tk-t" id="tkText">No bets placed yet</span></span></div>
 <div id="msg" class="hint" role="status" aria-live="polite"></div>
 <div class="hint" id="hfMsg" role="status"></div>
+<div class="card" id="autoHeadCard"><h2>Are they profitable?</h2><div id="autoHead" class="hint">Open the screener on this device once and this fills in.</div></div>   <!-- v5.138 (owner 2026-12-05: "i need to know if my AUTOPILOT and HANDS-FREE are profitable") -->
 <div class="card" id="siCard" hidden><h2>Sign in on this device</h2>
 <div class="hint">An installed page keeps its own saved sign-in, so type it once here. It stays on this device only, is sent only to your own Worker, and is never shown back. The sync password is turned into a one-way code before it is saved.</div>
 <div class="ask" style="margin-top:8px"><input id="siPass" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Screener passphrase" aria-label="Screener passphrase"></div>
@@ -412,6 +415,7 @@ table.tape td.c-m .m1{font-weight:700}
     try{ var hl=document.getElementById('handList'), hn=document.getElementById('handN'); if(hl){ var rl=readBetLog(), rows=rl.rows, note=rl.note; var day=st.day, names={}; os.forEach(function(o){ names[String(o.name||'').toLowerCase()]=1; }); var chi=function(iso){ try{ return new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Chicago'}); }catch(e){ return ''; } }; var mineH=(Array.isArray(rows)?rows:[]).filter(function(r){ return r&&r.snap&&r.snap.at&&chi(r.snap.at)===day&&!names[String(r.name||'').toLowerCase()]&&!r.pxOrder; }); hl.innerHTML=note?esc(note):(mineH.length?'<table>'+'<tr><th>Time</th><th>Pick</th><th>Sport</th><th>Book</th><th>Stake</th></tr>'+mineH.slice().reverse().map(function(r){ return '<tr><td>'+esc(clock(r.snap.at))+'</td><td>'+esc(r.name||'')+(r.market?' '+esc(r.market):'')+(r.game?'<div class="dim">'+esc(r.game)+'</div>':'')+'</td><td>'+esc(r.sport||'\u2014')+'</td><td>'+esc(r.book||'\u2014')+'</td><td>'+(r.stake!=null?esc('$'+(+r.stake).toFixed(2)):'')+'</td></tr>'; }).join('')+'</table><div class="dim" id="handTot">'+esc(handTotals(mineH))+'</div>':'None saved by hand yet today.'); if(hn) hn.textContent=note?'':'('+mineH.length+')'; } }catch(e){}   /* v5.120 */
     try{ handPaint(st.day, (typeof mineH!=='undefined')?mineH:null); }catch(e){}   /* v5.133: the By hand box */
     try{ dayTotPaint(); }catch(e){}   /* v5.133: the total at the top right */
+    try{ autoHeadPaint(); }catch(e){}   /* v5.138 */
     document.getElementById('ordersNo').innerHTML=ordRows(os.filter(function(o){ return String(o.result||'')!=='placed'; }),'Nothing was refused or stopped today.'); try{ var nn=os.filter(function(o){ return String(o.result||'')!=='placed'; }).length, nb=document.getElementById('ordersNoN'); if(nb) nb.textContent='('+nn+')'; }catch(e){}
     document.getElementById('when').textContent='updated '+clock(Date.now());
     var lk=''; try{ var L=JSON.parse(ls('mbev.autoLook')||'{}'); if(L&&L.rows&&L.rows.length) lk='<ul style="margin:4px 0 0 16px">'+L.rows.slice(-8).reverse().map(function(x){ return '<li>'+esc(clock(x.t))+' · '+esc(x.w)+(x.n>1?' (×'+x.n+')':'')+'</li>'; }).join('')+'</ul>'; }catch(e){}
@@ -430,6 +434,14 @@ table.tape td.c-m .m1{font-weight:700}
     var gi=document.getElementById('handGuide'); if(gi && document.activeElement!==gi) gi.value=g;
     var nv=document.getElementById('sysHandNv'); if(nv){ var nh=S&&S.novig&&S.novig.hand; nv.textContent=(nh!=null&&isFinite(+nh))?'At Novig by hand today: '+money(nh)+' (Novig\u2019s own count)':''; } }
   (function(){ var gi=document.getElementById('handGuide'); if(gi) gi.addEventListener('change',function(){ var v=parseFloat(gi.value); try{ if(isFinite(v)&&v>=0) localStorage.setItem('mbev.handGuide',String(v)); }catch(e){} try{ paint(); }catch(e){} }); })();
+  /* v5.138: the profit headline. The screener works the numbers out (the same ones as Reports > Automated only) and saves them in mbev.autoHead; this page only shows them. Display only. */
+  function autoHeadPaint(){ var el=document.getElementById('autoHead'); if(!el) return; var o=null; try{ o=JSON.parse(ls('mbev.autoHead')||'null'); }catch(e){} if(!(o&&o.rows&&o.rows.length)){ return; }
+    function usd(v){ v=+v; return (v>0.005?'+':v<-0.005?'\u2212':'')+'$'+Math.abs(v).toFixed(2); } function pct(x){ return x==null?'\u2014':(x>=0?'+':'\u2212')+Math.abs(x*100).toFixed(1)+'%'; }
+    var both=o.rows[2]||{done:0,open:0,profit:0}, left=Math.max(0,1000-both.done);
+    var rows=o.rows.map(function(r){ return '<tr><td>'+(r.k==='both'?'<b>'+esc(r.lab)+'</b>':esc(r.lab))+'</td><td class="num">'+r.done+'</td><td class="num">'+r.w+'\u2013'+r.l+'\u2013'+r.p+'</td><td class="num">'+usd(r.profit)+'</td><td class="num">'+pct(r.roi)+'</td><td class="num">'+r.done+' of 1,000</td></tr>'; }).join('');
+    var sent=both.done?('So far '+usd(both.profit)+' over '+both.done+' settled bet'+(both.done===1?'':'s')+(left?'; '+left+' more settled bet'+(left===1?'':'s')+' before the 1,000-bet test can say whether the edge is real or luck.':'; the 1,000-bet test can now be read.')+' One bet can lose; only many bets tell.'):('No settled automatic bets yet: '+both.open+' still open.');
+    el.className=''; el.innerHTML='<table class="tape clean" id="autoHeadT"><thead><tr><th></th><th class="num">Settled</th><th class="num">W\u2013L\u2013P</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Of the first 1,000</th></tr></thead><tbody>'+rows+'</tbody></table><div class="hint" id="autoHeadS">'+esc(sent)+' Settled bets only. Last updated by the screener at '+esc(clock(o.at))+'.</div>'; }
+  autoHeadPaint(); window.addEventListener('storage',function(e){ if(e.key==='mbev.autoHead'){ try{ autoHeadPaint(); }catch(x){} } });
   /* v5.133 (owner 2026-12-03): the day total. The bets MADE today (the Central day of when each was placed) by all three boxes, from the screener's summary (mbev.daySys). It is not the screener's TODAY strip, which counts bets on games played today: both are right and they are not meant to be equal. Display only. */
   function ctlLeftSet(k,v){ (window._ctlLeft=window._ctlLeft||{})[k]=v; return v; }
   function dayTotPaint(){ var el=document.getElementById('dayTot'); if(!el) return; if(!S){ el.innerHTML=''; return; }
