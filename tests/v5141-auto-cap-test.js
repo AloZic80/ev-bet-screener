@@ -14,8 +14,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     const mk=(i,net,o)=>Object.assign(JSON.parse(JSON.stringify(base)),{name:'Pick '+i, market:'Over '+i+'.5 Points', side:'O', sport:'NBA', book:'Novig', apiKey:'', src:'', stake:2, actNet:net, net:net, actProb:0.55, offeredProb:0.5, outlier:false, noMkt:false, mktProb:0.5, pass:true, gameInfo:{startISO:new Date(now+6*3600000).toISOString()}, _apQ:{ref:'ref'+i,outcome:'out'+i}, _apQAt:now}, o||{});
     const rows=[mk(1,0.05),mk(2,0.12),mk(3,0.08),mk(4,0.02)]; lastRows=rows;
     W.scApproved=()=>true; W.autoTabOk=()=>true; W.autoSportOk=()=>true; localStorage.setItem('mbev.autoSend','1'); localStorage.removeItem('mbev.autoSendPx');
-    const clean=()=>{ localStorage.removeItem('mbev.autoCap'); localStorage.removeItem('mbev.autobet'); localStorage.removeItem('mbev.autoSent'); logged.length=0; apStatus=null; apAt=0; apOrdersAll=null; W._acW=null; W._apOrdAt=0; W._acHeld=null; };
-    const cap=(c,a,h)=>localStorage.setItem('mbev.autoCap',JSON.stringify({cap:c,ap:a!==false,hf:h!==false}));
+    const clean=()=>{ localStorage.removeItem('mbev.autoCap'); localStorage.removeItem('mbev.autoCapDirty'); W._acPushed=null; localStorage.removeItem('mbev.autobet'); localStorage.removeItem('mbev.autoSent'); logged.length=0; apStatus=null; apAt=0; apOrdersAll=null; W._acW=null; W._apOrdAt=0; W._acHeld=null; };
+    const cap=(c,a,h)=>localStorage.setItem('mbev.autoCap',JSON.stringify({cap:c,ap:a!==false,hf:h!==false})); const dirty=()=>localStorage.setItem('mbev.autoCapDirty','1');
     const apNames=()=>caPicksBody().picks.filter(p=>p.ap).map(p=>String(p.name).split(' ').slice(0,2).join(' ')).sort();
     const bet=(id,sys,o)=>Object.assign({id, name:'X'+id, date:t, placedAt:new Date().toISOString(), wsys:sys, stake:1, kind:'prop'}, o||{});
     const wOrd=(id,sys,o)=>Object.assign({t:Date.now()-600000, orderId:id, key:(sys==='handsfree'?'hf:':'')+'key-'+id, system:sys, name:'W'+id, result:'placed'}, o||{});
@@ -27,7 +27,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     clean(); R.apN=JSON.parse(JSON.stringify(caPicksBodyOld())).picks.filter(p=>p.ap).length;
     R.cfgDef=JSON.stringify(acCfg()); R.planSame=(function(){ const c=apNovigCands(autoSentGet(),Date.now()); const pl=acApplyCands(c); return pl.keep===c && pl.held.length===0; })();
     /* B1: the settings for the Worker carry autoCap */
-    clean(); R.b1def=('autoCap' in caSettingsBody())?JSON.stringify(caSettingsBody().autoCap):'omitted'; cap(5,true,false); R.b1set=JSON.stringify(caSettingsBody().autoCap); localStorage.setItem('mbev.autoCap','{"cap":500}'); R.b1max=caSettingsBody().autoCap.cap; localStorage.setItem('mbev.autoCap','{"cap":"9"}'); R.b1str=('autoCap' in caSettingsBody())?caSettingsBody().autoCap.cap:'omitted'; R.b1len=JSON.stringify(caSettingsBody()).length;
+    clean(); R.b1def=('autoCap' in caSettingsBody())?JSON.stringify(caSettingsBody().autoCap):'omitted'; cap(5,true,false); dirty(); R.b1set=JSON.stringify(caSettingsBody().autoCap); localStorage.setItem('mbev.autoCap','{"cap":500}'); R.b1max=caSettingsBody().autoCap.cap; localStorage.setItem('mbev.autoCap','{"cap":"9"}'); R.b1str=('autoCap' in caSettingsBody())?caSettingsBody().autoCap.cap:'omitted'; R.b1len=JSON.stringify(caSettingsBody()).length;
     /* the old v5.140 picks behaviour with a cap still holds */
     clean(); cap(2); R.cap2=apNames(); R.heldMsg=acLineHtml().replace(/<[^>]+>/g,'');
     logged.push(bet('a1','autopilot')); R.afterOne=apNames(); logged.push(bet('h1','handsfree')); R.afterTwo=apNames(); cap(2,true,false); R.hfOff=apNames();
@@ -65,12 +65,12 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     localStorage.setItem('mbev.autoSend','1'); localStorage.removeItem('mbev.autoSendPx'); lastRows=rows; W.apStatusLoad=async()=>ST();
     /* re-review N1: two devices, one Worker (the Worker merges each settings body over the last: v={...cur.v,...out}); prefs are not synced between devices */
     { const wk={v:{}}, merge=()=>{ wk.v=Object.assign({}, wk.v, JSON.parse(JSON.stringify(caSettingsBody()))); };
-      clean(); cap(5,true,false); merge(); R.n1a=JSON.stringify(wk.v.autoCap);   /* device A: the owner set 5 there */
+      clean(); cap(5,true,false); dirty(); merge(); R.n1a=JSON.stringify(wk.v.autoCap);   /* device A: the owner set 5 there */
       clean(); merge(); merge(); merge(); R.n1b=JSON.stringify(wk.v.autoCap); R.n1bHas=('autoCap' in caSettingsBody());   /* device B: nothing saved, three minutes of pushes */
       apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:false, countedToday:0, atCap:false, heldCount:0}}; apAt=Date.now(); acPaint();
       R.n1adopt=JSON.stringify(acCfg()); R.n1box=String((document.getElementById('acCap')||{}).value); R.n1saved=localStorage.getItem('mbev.autoCap'); merge(); R.n1after=JSON.stringify(wk.v.autoCap); R.n1line=acLineHtml().replace(/<[^>]+>/g,'');
       SY={on:true, key:'test-only-not-a-real-key'}; W.apFetch=async()=>({status:200, j:{ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:0}}}); apStatus=null; await keep.apStatusLoad(true); apStatus=null; R.n1cache=acCfg().cap; R.n1cacheBody=('autoCap' in caSettingsBody()); W.apFetch=keep.apFetch; SY=save.SY;
-      clean(); cap(3,true,false); apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:false}}; apAt=Date.now(); R.n1differ=acLineHtml().replace(/<[^>]+>/g,''); R.n1aCfg=acCfg().cap;
+      clean(); cap(3,true,false); dirty(); apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:false}}; apAt=Date.now(); R.n1differ=acLineHtml().replace(/<[^>]+>/g,''); R.n1aCfg=acCfg().cap;
       clean(); R.n1none=acLineHtml().replace(/<[^>]+>/g,''); }
     /* re-review S1: a pick the Worker already placed today (its key in today's orders) does not take a place under the cap */
     clean(); setW([wOrd('x1','autopilot',{key:pxKey(rows[1])})]); cap(3); R.s1picks=apNames(); R.s1plan=acApplyCands(apNovigCands(autoSentGet(),Date.now())).keep.map(r=>r.name).sort(); sent.length=0; o=await autoTick0(); R.s1send={o, sent:sent.slice()};
@@ -92,6 +92,24 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     clean(); cap(1); logged.push(bet('v1','autopilot')); logged.push(bet('v2','autopilot')); R.nOver=acLineHtml().replace(/<[^>]+>/g,'');
     clean(); lastRows=[mk(1,0.05),mk(2,0.12,{gameInfo:{startISO:new Date(Date.now()+2*60000).toISOString()}}),mk(3,0.08),mk(4,0.02)]; cap(2); R.nSoon=apNames(); R.nSoonLocal=acApplyCands(apNovigCands(autoSentGet(),Date.now())).keep.map(r=>r.name).sort(); lastRows=rows;
     R.nBox=(document.getElementById('acBox')||{}).textContent||'';
+    /* re-review 2, N1-b: a cap saved here days ago is never sent again by the periodic push; only a change made here is, until the Worker confirms it */
+    { const wk={v:{autoCap:{cap:5, ap:true, hf:true}}}, bodies=[]; let fail=false; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{};
+      W.apFetch=async(p,m,body)=>{ if(p==='/ca/settings'){ const b=JSON.parse(JSON.stringify(body||{})); bodies.push(b); if(fail) return {status:500, j:{ok:false, error:'test'}}; wk.v=Object.assign({}, wk.v, b); } return {status:200, j:{ok:true}}; };
+      const push=async()=>{ W._caSig=null; await caSettingsPush(); };
+      clean(); cap(3,true,true); apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:true, countedToday:0}}; apAt=Date.now(); acPaint();
+      await push(); await push(); await push(); R.nb_periodic={wk:JSON.stringify(wk.v.autoCap), carried:bodies.filter(b=>'autoCap' in b).length, n:bodies.length, box:String(document.getElementById('acCap').value), cfg:acCfg().cap, line:acLineHtml().replace(/<[^>]+>/g,'')};
+      bodies.length=0; fail=true; const el=document.getElementById('acCap'); el.value='4'; el.dispatchEvent(new Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,100)); R.nb_fail={carried:bodies.filter(b=>'autoCap' in b).map(b=>b.autoCap.cap), dirty:localStorage.getItem('mbev.autoCapDirty'), wk:wk.v.autoCap.cap, line:acLineHtml().replace(/<[^>]+>/g,'')};
+      bodies.length=0; fail=false; await push(); R.nb_ok={carried:bodies.filter(b=>'autoCap' in b).map(b=>b.autoCap.cap), dirty:localStorage.getItem('mbev.autoCapDirty'), wk:wk.v.autoCap.cap, cfg:acCfg().cap};
+      bodies.length=0; await push(); await push(); R.nb_after={carried:bodies.filter(b=>'autoCap' in b).length, n:bodies.length, wk:wk.v.autoCap.cap, cfg:acCfg().cap};
+      bodies.length=0; el.value='0'; el.dispatchEvent(new Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,100)); R.nb_zero={carried:bodies.filter(b=>'autoCap' in b).map(b=>b.autoCap.cap), wk:JSON.stringify(wk.v.autoCap), dirty:localStorage.getItem('mbev.autoCapDirty')};
+      W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
+    /* re-review 2, S1: a Worker cap read more than 5 minutes ago is not used (the Worker alone enforces); the pick push reads the status again first */
+    clean(); apStatus={ok:true, orders:[], autoCap:{cap:1, ap:true, hf:true, countedToday:0}}; apAt=Date.now()-6*60000; R.s1old={cfg:acCfg().cap, picks:apNames().length, w:acWorkerCap()};
+    { let loads=0; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{}; W.apFetch=async()=>({status:200, j:{ok:true}}); const kL=W.apStatusLoad; W.apStatusLoad=async()=>{ loads++; apStatus={ok:true, orders:[], autoCap:{cap:1, ap:true, hf:true}}; apAt=Date.now(); W._acW={orders:[], at:apAt, autoCap:apStatus.autoCap}; return apStatus; };
+      clean(); W._acW=null; apAt=Date.now()-6*60000; W._caPSig=null; await caPicksPush(true); const l1=loads; W._caPSig=null; await caPicksPush(true); R.s1load={l1, l2:loads, cfg:acCfg().cap};
+      W.apStatusLoad=kL; W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
+    /* re-review 2, nit 2: countedToday is judged by the Worker day when it sends one */
+    clean(); apStatus={ok:true, day:'2000-01-01', orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:3}}; apAt=Date.now(); R.nd_old=apNames().length; apStatus.day=todayCT(); R.nd_today=apNames().length;
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -119,7 +137,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   const bad=R.vals.filter(x=>!x.same || x.cap!==0); check('the 13 saved values from the review (missing, 0, -3, abc, bad JSON, null, "5", 7, 0.9, {cap:null}, [], Infinity, -Infinity) and the object forms of bad caps give no cap and a pick list byte-for-byte the old code', R.vals.length===21 && bad.length===0, bad);
   check('the fixture is not vacuous: at least 3 picks are marked for the Autopilot by the old code', R.apN>=3, R.apN);
   check('DEFAULT: cap 0, both types counted; the candidate list is returned untouched (same array)', R.cfgDef==='{"cap":0,"ap":true,"hf":true}' && R.planSame, [R.cfgDef,R.planSame]);
-  check('B1 (re-review N1): the settings for the Worker carry autoCap {cap, ap, hf} only when this device saved a cap: nothing saved = omitted; a set cap is sent; at most 200; a string cap is not a saved cap = omitted; the body stays small', R.b1def==='omitted' && R.b1set==='{"cap":5,"ap":true,"hf":false}' && R.b1max===200 && R.b1str==='omitted' && R.b1len<4000, [R.b1def,R.b1set,R.b1max,R.b1str,R.b1len]);
+  check('B1 (re-review N1, N1-b): the settings for the Worker carry autoCap {cap, ap, hf} only when a cap changed on this device is waiting for the Worker: nothing saved = omitted; a set cap is sent; at most 200; a string cap is not a saved cap = omitted; the body stays small', R.b1def==='omitted' && R.b1set==='{"cap":5,"ap":true,"hf":false}' && R.b1max===200 && R.b1str==='omitted' && R.b1len<4000, [R.b1def,R.b1set,R.b1max,R.b1str,R.b1len]);
   check('cap 2, nothing placed: the two best scores are marked', R.cap2.join()==='Pick 2,Pick 3', R.cap2);
   check('cap 2 with one Autopilot bet logged today: only the best is marked; with one Hands-free too: none; Hands-free not counted: one', R.afterOne.join()==='Pick 2' && R.afterTwo.length===0 && R.hfOff.join()==='Pick 2', [R.afterOne,R.afterTwo,R.hfOff]);
   check('a bet placed yesterday does not count', R.yday===2, R.yday);
@@ -137,10 +155,10 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('Autopilot send with the cap used up: sends nothing, skip is cap, the words say your daily cap', R.fullSend.sent.length===0 && R.fullSend.o.skip==='cap' && /daily cap/.test(R.fullSend.words), R.fullSend);
   check('Autopilot send with room left: sends the best pick', /^Pick 2/.test(R.roomSend.sent[0]||''), R.roomSend);
   check('B1 on screen: the line says the Worker enforces it once it has v3.164, the lowest-scored picks are held first, Hands-free is held by the Worker only', /The Worker enforces this cap on every automatic order once it has v3\.164; this screen also holds picks back\./.test(R.line) && /the lowest-scored picks are held first/.test(R.line) && /only the Worker can hold those back/.test(R.line) && /Held back by your daily cap/.test(R.report), [R.line,R.report]);
-  check('N1: device A (cap 5 saved) sets the Worker cap; device B (nothing saved) never changes it, minute after minute', R.n1a==='{"cap":5,"ap":true,"hf":false}' && R.n1b===R.n1a && R.n1bHas===false, [R.n1a,R.n1b,R.n1bHas]);
-  check('N1: device B adopts the Worker cap (5, Hands-free not counted) into the box without saving it, and still sends no autoCap', R.n1adopt==='{"cap":5,"ap":true,"hf":false}' && R.n1box==='5' && R.n1saved===null && R.n1after===R.n1a && /The Worker’s own cap: 5 a day/.test(R.n1line) && /has not set a cap/.test(R.n1line), [R.n1adopt,R.n1box,R.n1saved,R.n1after,R.n1line]);
+  check('N1: device A (cap 5 changed there) sets the Worker cap; device B (nothing saved) never changes it, minute after minute', R.n1a==='{"cap":5,"ap":true,"hf":false}' && R.n1b===R.n1a && R.n1bHas===false, [R.n1a,R.n1b,R.n1bHas]);
+  check('N1: device B adopts the Worker cap (5, Hands-free not counted) into the box without saving it, and still sends no autoCap', R.n1adopt==='{"cap":5,"ap":true,"hf":false}' && R.n1box==='5' && R.n1saved===null && R.n1after===R.n1a && /The Worker’s own cap: 5 a day/.test(R.n1line) && /sends a cap only when you change it here/.test(R.n1line), [R.n1adopt,R.n1box,R.n1saved,R.n1after,R.n1line]);
   check('N1: the Worker cap read by a status load is kept after the status is cleared (cap 4), and is still not sent back', R.n1cache===4 && R.n1cacheBody===false, [R.n1cache,R.n1cacheBody]);
-  check('N1: a device that saved its own cap keeps it (3) and the line says plainly that the Worker’s (5) differs; no Worker cap read yet is said too', R.n1aCfg===3 && /They differ: this device says 3 a day/.test(R.n1differ) && /the Worker’s own cap says 5 a day/.test(R.n1differ) && /The Worker’s own cap: not read yet/.test(R.n1none), [R.n1aCfg,R.n1differ,R.n1none]);
+  check('N1: a device whose own change (3) is waiting for the Worker keeps it and the line says plainly that the Worker’s (5) differs; no Worker cap read yet is said too', R.n1aCfg===3 && /They differ: this device says 3 a day/.test(R.n1differ) && /the Worker’s own cap says 5 a day/.test(R.n1differ) && /The Worker’s own cap: not read in the last 5 minutes/.test(R.n1none), [R.n1aCfg,R.n1differ,R.n1none]);
   check('S1: Pick 2 already placed today by the Worker (cap 3, 1 used): it takes no place; Pick 3 and Pick 1 fill the 2 left, and the Autopilot sends Pick 3', R.s1picks.join()==='Pick 1,Pick 3' && R.s1plan.join()==='Pick 1,Pick 3' && /^Pick 3/.test(R.s1send.sent[0]||''), [R.s1picks,R.s1plan,R.s1send]);
   check('S1: the same with a Hands-free order key (hf:...): Pick 2 takes no place', R.s1hf.join()==='Pick 1,Pick 3', R.s1hf);
   check('S2: the Worker counts 3 today but lists none (cap 4): one place left (Pick 2), and the line says the Worker counts 3', R.s2picks.join()==='Pick 2' && /3 of 4 counted bets used today/.test(R.s2line) && /the Worker counts 3/.test(R.s2line), [R.s2picks,R.s2line]);
@@ -153,6 +171,13 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('nit: over the cap the line says over the cap: 2 placed, cap 1 (never 2 of 1)', /over the cap: 2 placed, cap 1/.test(R.nOver) && !/2 of 1/.test(R.nOver), R.nOver);
   check('nit: a pick starting in 2 minutes takes no place in the Worker list, and both lists choose the same picks (Pick 1, Pick 3)', R.nSoon.join()==='Pick 1,Pick 3' && R.nSoonLocal.join()==='Pick 1,Pick 3', [R.nSoon,R.nSoonLocal]);
   check('nit: the cap box says Auto bet $1 and Bet all approved count as automatic bets', /Auto bet \$1 and Bet all approved count as automatic bets/.test(R.nBox), R.nBox);
+  check('N1-b: phone saved cap 3 earlier, Worker now 5 (set on the Mac): three periodic pushes never carry autoCap and the Worker stays 5; the phone box shows 5', R.nb_periodic.wk==='{"cap":5,"ap":true,"hf":true}' && R.nb_periodic.carried===0 && R.nb_periodic.n===3 && R.nb_periodic.box==='5' && R.nb_periodic.cfg===5, R.nb_periodic);
+  check('N1-b: the owner edits the box on the phone (4): that push carries it; it fails, so the flag stays and the Worker is still 5', R.nb_fail.carried.join()==='4' && R.nb_fail.dirty==='1' && R.nb_fail.wk===5, R.nb_fail);
+  check('N1-b: the retry carries it, the Worker answers ok, the Worker is 4 and the flag is cleared; later pushes carry no autoCap and the box stays 4', R.nb_ok.carried.join()==='4' && R.nb_ok.dirty===null && R.nb_ok.wk===4 && R.nb_ok.cfg===4 && R.nb_after.carried===0 && R.nb_after.n===2 && R.nb_after.wk===4 && R.nb_after.cfg===4, [R.nb_ok,R.nb_after]);
+  check('N1-b: 0 typed on purpose reaches the Worker as {cap:0}', R.nb_zero.carried.join()==='0' && /"cap":0/.test(R.nb_zero.wk) && R.nb_zero.dirty===null, R.nb_zero);
+  check('S1 (re-review 2): a Worker cap read 6 minutes ago is not used (no cap here, nothing held, the Worker alone enforces)', R.s1old.cfg===0 && R.s1old.picks===4 && R.s1old.w===null, R.s1old);
+  check('S1 (re-review 2): the pick push reads the status again when the last read is older than 5 minutes, once (then it is fresh)', R.s1load.l1===1 && R.s1load.l2===1 && R.s1load.cfg===1, R.s1load);
+  check('nit 2 (re-review 2): countedToday from a Worker day that is not today is not used (4 places); on the Worker day of today it is (3 counted: 1 place)', R.nd_old===4 && R.nd_today===1, [R.nd_old,R.nd_today]);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
