@@ -11387,11 +11387,11 @@ function paintSources(){
   const left=window._bpLeft;
   el.innerHTML='<span class="k">SOURCES</span>'+(srcInfo||[]).map(x=>{
     const sb = x.id==='sbapi' && sbLeft();
-    const oq = x.id==='oddsapi' && oaLeft();
+    const oq = x.id==='oddsapi' && chipMonthDay('oddsapi',oaLeftN());   /* v5.142 (owner 2026-12-05: "only leaving the amounts that should be left per day ... only Monthly will Carry Over"): a monthly pool shows what it gives for TODAY, (left - reserve) / days left, the same number as the Loads tab; a daily pool shows what is left today and nothing carries */
     const pn5=/pinn/i.test(String(x.id||'')+String(x.name||'')), pl5=pn5?LE_PINN_DAY-lePinnUse().n:null;   /* v5.92 */
-    const sub = x.id==='bettingpros' ? (left!=null?left+'/Day':'') : sb ? sb : oq ? oq : pn5 ? (x.key?pl5+'/Day':'add key') : x.key ? (x.id==='sgo'?sgoUse().left+'/Mo':(x.loads?'–':'key set · test it')) : 'add key';   /* v5.92; v5.97 (owner: "connected doesnt tell me shit"): the number left, from what this browser counted; a dash when nothing has been read yet */
+    const sub = x.id==='bettingpros' ? (left!=null?left+'/Day':'') : sb ? sb : oq ? oq : pn5 ? (x.key?pl5+'/Day':'add key') : x.key ? (x.id==='sgo'?chipMonthDay('sportsgameodds',sgoUse().left):(x.loads?'–':'key set · test it')) : 'add key';   /* v5.92; v5.97 (owner: "connected doesnt tell me shit"): the number left, from what this browser counted; a dash when nothing has been read yet */
     return '<button type="button" class="src-chip '+(x.key?'on':'off')+'" data-src="'+esc(x.id)+'">'+esc(pn5?'pinnapi':x.name)+(sub?' <small>'+esc(sub)+'</small>':'')+'</button>'; }).join('');
-  const ou=window._opUsage; const opSub = ou && ou.limit ? ou.left+'/Mo' : 'usage ?'   /* v5.97 (owner: "just say 19/month") */;
+  const ou=window._opUsage; const opSub = ou && ou.limit ? chipMonthDay('oddspapi',ou.left) : 'usage ?'   /* v5.97 (owner: "just say 19/month") */;
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="oddspapi">OddsPapi <small>'+esc(opSub)+'</small></button>');
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="plboard">PropLine books <small>'+esc(plbSub())+'</small></button>');   /* v5.114 */
   el.insertAdjacentHTML('beforeend', wkChipHtml());   // v4.24: calls to your Worker today
@@ -11428,7 +11428,10 @@ const PLB_SPORTS=['basketball_nba','hockey_nhl','football_nfl','baseball_mlb','b
 const PLB_BOOKS=[['bovada','Bovada'],['heritage','Heritage'],['betus','BetUS'],['kalshi','Kalshi'],['polymarket_us','Polymarket US'],['betonlineag','BetOnline'],['fliff','Fliff'],['underdog','Underdog'],['novig','Novig'],['prophetx','ProphetX']];   /* v5.128 (owner 2026-12-03: "not sure why you have Hard Rock if i dont have that. And, also add Novig and ProphetX"): Hard Rock out, Novig and ProphetX in (their cards are for hand betting, never sent by the Autopilot) */
 const PLB_ON_BY_DEFAULT=['bovada','heritage','betus','kalshi','polymarket_us'];
 function plbBookName(k){ const x=PLB_BOOKS.find(b=>b[0]===k); return x?x[1]:String(k||''); }
-function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); return n&&n.rows!=null?n.rows+' rows':'load'; }
+function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); let d=''; try{ const l=ldcLeft().propline; if(l!=null && isFinite(+l)) d=' · '+l+'/Day'; }catch(e){} return n&&n.rows!=null?n.rows+' rows'+d:'load'+d; }   /* v5.142: and what is left of its day (no carry-over) */
+/* v5.142: the chip helpers (declarations, so a render can reach them) */
+function oaLeftN(){ try{ const q=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); if(q && q.left!=null && isFinite(+q.left)) return +q.left; }catch(e){} return null; }
+function chipMonthDay(src,left){ try{ const a=allowanceOf(src,{left}); return (a && a.kind==='monthly' && a.n!=null)?a.n+'/Day':''; }catch(e){ return ''; } }
 function lsGetJSON(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 /* v5.133 (owner 2026-12-03, PropLine): the dollars resting at the book's price, from PropLine's liquidity (the Worker passes it as size when it has it). A label only: it never changes the stake, the order or the edge. Absent (an older Worker, or a book that does not say) = nothing shown. */
 function plSizeHtml(r){ try{ const s=r && r.plSize; if(!(s>0)) return ''; return '<div class="meta pl-size">'+(s<25?'Thin: only about $'+Math.round(s)+' at this price.':'About $'+Math.round(s)+' offered at this price.')+'</div>'; }catch(e){ return ''; } }
@@ -12265,9 +12268,9 @@ function apiUnused(){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.ski
 function apiSpare(){ const out=[], B=(typeof lastBudget!=='undefined'&&lastBudget)||null, bl=B?(B.limit||50)-(B.used||0):window._bpLeft;
   if(bl>0) out.push('BettingPros: '+bl+' calls left; load another sport or league on the board bar.');
   const g=sgoUse(), dm=new Date(); const dl=Math.max(1,new Date(dm.getFullYear(),dm.getMonth()+1,0).getDate()-+todayCT().slice(8,10)+1);
-  if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+Math.floor(g.left/dl)+' a day; pick a league in Sources and press Load.');
+  if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+(allowanceOf('sportsgameodds',{left:g.left}).n||0)+' a day (the same number as the Loads tab); pick a league in Sources and press Load.');
   const ou=window._opUsage; if(ou && ou.limit && ou.left>0) out.push('OddsPapi: '+ou.left+' calls left this month'+(ou.per_day?', about '+ou.per_day+' a day':'')+'; one call loads one NFL game.');
-  let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left; each market in each league costs credits (exchanges cost double).');
+  let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left, about '+(allowanceOf('oddsapi',{left:oq.left}).n||0)+' a day; each market in each league costs credits (exchanges cost double).');
   let sq=null; try{ sq=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); }catch(e){} if(sq && sq.day===todayCT() && sq.left>0) out.push('Sportsbook API: '+sq.left+' loads left today; one call per load.');
   return out; }
 function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; const J=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
@@ -12279,7 +12282,7 @@ function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; 
     card('BettingPros', bl!=null?bl+' left':'?', B?'of '+(B.limit||50)+' calls '+(B.window==='24h'?'in any 24 hours':'today')+' (Worker count)':'press Refresh', B&&B.used!=null?[B.used+' used']:[], bl!=null&&bl<=10?(bl<=0?'out':'low'):'')+
     card('The Odds API', oq&&oq.left!=null?oq.left.toLocaleString()+' left':'?', oq&&oq.at?'credits, reported '+crAgo(oq.at):'shows after your first Odds API load', [keyOf('oddsapi')], oq&&oq.left!=null&&oq.left<50?'low':'')+
     card('Sportsbook API', sq&&sq.left!=null&&sq.day===todayCT()?sq.left+' left':'?', sq&&sq.day===todayCT()?'of '+(sq.limit||150)+' today':'shows after your first load today', [keyOf('sbapi')], '')+
-    card('OddsPapi', ou&&ou.limit?ou.left+' left':'?', ou&&ou.limit?'of '+ou.limit+' this month':'press Refresh', ou&&ou.error?[String(ou.error)]:[], ou&&ou.limit&&ou.left<25?'low':'')+
+    card('OddsPapi', ou&&ou.limit?(chipMonthDay('oddspapi',ou.left)||ou.left+' left'):'?', ou&&ou.limit?ou.left+' left of '+ou.limit+' this month (monthly: carries over)':'press Refresh', ou&&ou.error?[String(ou.error)]:[], ou&&ou.limit&&ou.left<25?'low':'')+
     card('Pinnacle live (pinnapi)', (LE_PINN_DAY-lp.n)+' left', 'of '+LE_PINN_DAY+' Scan presses today on this device', ['trial: 100 requests a day in all'], LE_PINN_DAY-lp.n<=5?'low':'')+
     (()=>{ const g=sgoUse(); return card('SportsGameOdds', g.left+' left', 'of '+SGO_MONTH+' games this month, counted on this device ('+g.n+' used) · resets on the 1st', [keyOf('sgo')], g.left<=100?(g.left<=0?'out':'low'):''); })()+   /* v5.31 */
     (()=>{ const L=apiSpare(); return card('Spare calls (not used yet)', L.length+' source'+(L.length===1?'':'s'), 'what is left to spend today or this month; nothing runs by itself', L.length?L:['nothing spare right now: press Refresh first'], ''); })()+   /* v5.31 */

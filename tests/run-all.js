@@ -308,6 +308,7 @@ const runs = [
   ['v5.140: Data health shows the Worker backup age and the stale line', 'v5140-backup-age-test.js', []],
   ['v5.141: daily cap of automatic bets (default = today; Worker record count; ProphetX, Bet all and the Worker settings; fails closed and says so)', 'v5141-auto-cap-test.js', []],
   ['v5.142: player props at ProphetX (the query the Worker gets, automatic orders only on ProphetX\'s own player id and exact name and side)', 'v5142-px-props-test.js', []],
+  ['v5.142: source chips show what is left for TODAY (monthly pools as N/Day after the reserve, daily pools as left today; no raw monthly totals)', 'v5142-source-chips-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
