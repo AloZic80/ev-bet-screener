@@ -11431,6 +11431,7 @@ function plbBookName(k){ const x=PLB_BOOKS.find(b=>b[0]===k); return x?x[1]:Stri
 function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); let d=''; try{ const l=ldcLeft().propline; if(l!=null && isFinite(+l)) d=' · '+l+'/Day'; }catch(e){} return n&&n.rows!=null?n.rows+' rows'+d:'load'+d; }   /* v5.142: and what is left of its day (no carry-over) */
 /* v5.142: the chip helpers (declarations, so a render can reach them) */
 function oaLeftN(){ try{ const q=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); if(q && q.left!=null && isFinite(+q.left)) return +q.left; }catch(e){} return null; }
+function chipMonthN(src,left){ try{ const a=allowanceOf(src,{left}); return (a && a.n!=null)?a.n:0; }catch(e){ return 0; } }   /* never throws: the Loads constants are declared further down the file */
 function chipMonthDay(src,left){ try{ const a=allowanceOf(src,{left}); return (a && a.kind==='monthly' && a.n!=null)?a.n+'/Day':''; }catch(e){ return ''; } }
 function lsGetJSON(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 /* v5.133 (owner 2026-12-03, PropLine): the dollars resting at the book's price, from PropLine's liquidity (the Worker passes it as size when it has it). A label only: it never changes the stake, the order or the edge. Absent (an older Worker, or a book that does not say) = nothing shown. */
@@ -12268,9 +12269,9 @@ function apiUnused(){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.ski
 function apiSpare(){ const out=[], B=(typeof lastBudget!=='undefined'&&lastBudget)||null, bl=B?(B.limit||50)-(B.used||0):window._bpLeft;
   if(bl>0) out.push('BettingPros: '+bl+' calls left; load another sport or league on the board bar.');
   const g=sgoUse(), dm=new Date(); const dl=Math.max(1,new Date(dm.getFullYear(),dm.getMonth()+1,0).getDate()-+todayCT().slice(8,10)+1);
-  if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+(allowanceOf('sportsgameodds',{left:g.left}).n||0)+' a day (the same number as the Loads tab); pick a league in Sources and press Load.');
+  if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+chipMonthN('sportsgameodds',g.left)+' a day (the same number as the Loads tab); pick a league in Sources and press Load.');
   const ou=window._opUsage; if(ou && ou.limit && ou.left>0) out.push('OddsPapi: '+ou.left+' calls left this month'+(ou.per_day?', about '+ou.per_day+' a day':'')+'; one call loads one NFL game.');
-  let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left, about '+(allowanceOf('oddsapi',{left:oq.left}).n||0)+' a day; each market in each league costs credits (exchanges cost double).');
+  let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left, about '+chipMonthN('oddsapi',oq.left)+' a day; each market in each league costs credits (exchanges cost double).');
   let sq=null; try{ sq=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); }catch(e){} if(sq && sq.day===todayCT() && sq.left>0) out.push('Sportsbook API: '+sq.left+' loads left today; one call per load.');
   return out; }
 function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; const J=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
