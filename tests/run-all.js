@@ -294,6 +294,7 @@ const runs = [
   ['v5.137: Board: an outlier card says Not approved, by hand only (look only)', 'v5137-outlier-look-test.js', []],
   ['v5.137: Bet log: a saved bet keeps the outlier rule and limits (outlierRule, outlierCut)', 'v5137-outlier-snap-test.js', []],
   ['v5.138: Reports and control page: Autopilot and Hands-free profit headline equals Automated only', 'v5138-auto-headline-test.js', []],
+  ['v5.138: Bet calendar: Cover range breakdown shows results, a Who select, All days and Unknown by who', 'v5138-band-results-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
