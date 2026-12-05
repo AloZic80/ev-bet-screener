@@ -43,9 +43,9 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('fillPinMark keeps the order-record Pinnacle chance on an exact order number only (0.6), not a null one or another number; the band source says pin', out.m1===true && out.p1===0.6 && out.m2===false && out.m3===false && out.src==='pin', [out.m1,out.p1,out.m2,out.m3,out.src]);
   for(const w of [390,1000,1280,1960]){ const B2=await openPractice(b,{html,width:w,height:900,settleMs:1500}); const Q=B2.page;
     const m=await Q.evaluate(()=>{ const mk=(id,sys,res)=>({id, name:'Player '+id, sport:'NBA', market:'Over 20.5 Points', side:'O', book:'Novig', odds:'+100', price:0.5, stake:2, kind:'prop', date:'2026-12-01', placedAt:'2026-12-01T18:00:00Z', start:'2026-12-01T23:00:00Z', result:res, snap:{act:sys==='handsfree'?null:0.52, at:'2026-12-01T18:00:00Z', cap:{system:sys}}});
-      logged.length=0; logged.push(mk('1','autopilot','win'),mk('2','handsfree','loss'),mk('3','hand','win'),mk('4','handsfree',undefined)); lcDay='2026-12-01'; try{ tab&&0; }catch(e){}
+      logged.length=0; logged.push(mk('1','autopilot','win'),mk('2','handsfree','loss'),mk('3','hand','win'),mk('4','handsfree',undefined)); lcDay='2026-12-01'; try{ document.querySelector('.tab[data-view="v-log"]').click(); }catch(e){}
       document.getElementById('lcCovBox').open=true; lcRender(); const el=document.getElementById('lcBands'); const W=document.documentElement.clientWidth; return {sw:document.documentElement.scrollWidth<=W+1, over:[...el.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>W+1).length, h:el.getBoundingClientRect().height>0}; });
     check(w+' px: the band results fit, no sideways scroll', m.sw && m.over===0, m);
-    try{ await Q.evaluate(()=>{ document.getElementById('lcCovBox').scrollIntoView(); }); await Q.screenshot({path:'/tmp/claude-0/s/580766444162/scratchpad/v5138-bands-'+w+'.png'}); }catch(e){}
+    try{ await Q.waitForTimeout(300); await Q.locator('#lcCovBox').screenshot({path:'/tmp/claude-0/s/580766444162/scratchpad/v5138-bands-'+w+'.png'}); }catch(e){}
   }
  } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();
