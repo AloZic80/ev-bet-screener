@@ -9940,7 +9940,8 @@ function playedHtml(b){   // v2.84: "plays" before kickoff, "in progress" until 
   const t=Date.parse(b.start), d=gameDayOf(b), opt={timeZone:'America/Chicago'};
   const day=new Date(t).toLocaleDateString('en-US',{...opt,weekday:'short',month:'numeric',day:'numeric'});
   const tm=new Date(t).toLocaleTimeString('en-US',{...opt,hour:'numeric',minute:'2-digit'});
-  const txt = (Date.now()<t ? 'plays ' : done ? 'played ' : b.result==='?' ? 'final · can\'t auto-grade · ' : Date.now()>t+overAfterH(b)*3600e3 ? 'over · result pending · ' : 'in progress · ')+day+' · '+tm;   // v3.35: game time always; v3.57: over once it is surely finished
+  const sameDay=ctDay(t)===ctDay(Date.now());   /* v5.138 (owner 2026-12-02, queued; 12-05: a bet whose game has not started says so, not "in progress"): the start in Central time, English clock */
+  const txt = (Date.now()<t && !done ? (sameDay ? 'Waiting for the game, starts '+tm : 'Waiting for the game, starts '+day+' · '+tm) : Date.now()<t ? 'plays '+day+' · '+tm : done ? 'played ' : b.result==='?' ? 'final · can\'t auto-grade · ' : Date.now()>t+overAfterH(b)*3600e3 ? 'over · result pending · ' : 'in progress · ')+(Date.now()<t ? '' : day+' · '+tm);   // v3.35: game time always; v3.57: over once it is surely finished
   return '<div style="font-size:12px;'+(d!==b.date?'color:var(--warn)':'')+'" title="game day">'+esc(txt)+'</div>';   // v5.04: 12px floor (was 11.5px)
 }
 /* v3.36: when ESPN can't grade a bet that came from a book fill, use the book's own settlement (Kalshi, Polymarket, Novig) */
