@@ -79,6 +79,9 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     clean(); cap(4); apStatus={ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:3}}; apAt=Date.now(); R.s2picks=apNames(); R.s2line=acLineHtml().replace(/<[^>]+>/g,'');
     clean(); cap(4); apStatus={ok:true, orders:[wOrd('y1','autopilot'), wOrd('y2','autopilot')], autoCap:{cap:4, ap:true, hf:true, countedToday:1}}; apAt=Date.now(); R.s2low=apNames();
     clean(); cap(4); apStatus={ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:3}}; apAt=Date.now()-30*3600000; R.s2old=apNames();
+    /* re-review S4: a system that is not ticked is exempt: not counted and not held back */
+    clean(); cap(1,false,true); logged.push(bet('t1','handsfree')); logged.push(bet('t2','handsfree')); R.s4ap=apNames(); R.s4apLine=acLineHtml().replace(/<[^>]+>/g,'');
+    clean(); cap(1,true,false); logged.push(bet('t3','handsfree')); logged.push(bet('t4','handsfree')); R.s4hf=apNames(); R.s4hfLine=acLineHtml().replace(/<[^>]+>/g,''); R.s4box=(document.getElementById('acBox')||{}).textContent||'';
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -132,6 +135,9 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('S1: the same with a Hands-free order key (hf:...): Pick 2 takes no place', R.s1hf.join()==='Pick 1,Pick 3', R.s1hf);
   check('S2: the Worker counts 3 today but lists none (cap 4): one place left (Pick 2), and the line says the Worker counts 3', R.s2picks.join()==='Pick 2' && /3 of 4 counted bets used today/.test(R.s2line) && /the Worker counts 3/.test(R.s2line), [R.s2picks,R.s2line]);
   check('S2: the larger count wins (2 listed, Worker says 1: two places left); a countedToday read yesterday is not used', R.s2low.join()==='Pick 2,Pick 3' && R.s2old.length===4, [R.s2low,R.s2old]);
+  check('S4: Autopilot not ticked (cap 1, 2 Hands-free placed): every Autopilot pick is marked (not held), and the line says a system that is not ticked is not counted and not held back', R.s4ap.length===4 && /A system that is not ticked is not counted and not held back\./.test(R.s4apLine) && /Autopilot is not ticked: its bets are not counted and not held back/.test(R.s4apLine), [R.s4ap,R.s4apLine]);
+  check('S4: Hands-free not ticked (cap 1, 2 Hands-free placed): they are not counted, so 1 Autopilot pick is marked; the line and the box say not counted and not held back', R.s4hf.join()==='Pick 2' && /Hands-free is not ticked: its bets are not counted and not held back/.test(R.s4hfLine) && /0 of 1 counted/.test(R.s4hfLine) && /A system that is not ticked is not counted and not held back/.test(R.s4box), [R.s4hf,R.s4hfLine,R.s4box]);
+  check('S4: no sentence on screen still says an unticked system is only not counted', !/Autopilot bets are not counted, so this screen does not hold them back/.test(html), 'old sentence');
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
