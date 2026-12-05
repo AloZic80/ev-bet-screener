@@ -75,6 +75,10 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     /* re-review S1: a pick the Worker already placed today (its key in today's orders) does not take a place under the cap */
     clean(); setW([wOrd('x1','autopilot',{key:pxKey(rows[1])})]); cap(3); R.s1picks=apNames(); R.s1plan=acApplyCands(apNovigCands(autoSentGet(),Date.now())).keep.map(r=>r.name).sort(); sent.length=0; o=await autoTick0(); R.s1send={o, sent:sent.slice()};
     clean(); setW([wOrd('x2','handsfree',{key:'hf:'+pxKey(rows[1])})]); cap(3); R.s1hf=apNames();
+    /* re-review S2: the Worker status lists at most 60 orders, so its own countedToday counts too (the larger wins) */
+    clean(); cap(4); apStatus={ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:3}}; apAt=Date.now(); R.s2picks=apNames(); R.s2line=acLineHtml().replace(/<[^>]+>/g,'');
+    clean(); cap(4); apStatus={ok:true, orders:[wOrd('y1','autopilot'), wOrd('y2','autopilot')], autoCap:{cap:4, ap:true, hf:true, countedToday:1}}; apAt=Date.now(); R.s2low=apNames();
+    clean(); cap(4); apStatus={ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:3}}; apAt=Date.now()-30*3600000; R.s2old=apNames();
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -121,6 +125,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('N1: a device that saved its own cap keeps it (3) and the line says plainly that the Worker’s (5) differs; no Worker cap read yet is said too', R.n1aCfg===3 && /They differ: this device says 3 a day/.test(R.n1differ) && /the Worker’s own cap says 5 a day/.test(R.n1differ) && /The Worker’s own cap: not read yet/.test(R.n1none), [R.n1aCfg,R.n1differ,R.n1none]);
   check('S1: Pick 2 already placed today by the Worker (cap 3, 1 used): it takes no place; Pick 3 and Pick 1 fill the 2 left, and the Autopilot sends Pick 3', R.s1picks.join()==='Pick 1,Pick 3' && R.s1plan.join()==='Pick 1,Pick 3' && /^Pick 3/.test(R.s1send.sent[0]||''), [R.s1picks,R.s1plan,R.s1send]);
   check('S1: the same with a Hands-free order key (hf:...): Pick 2 takes no place', R.s1hf.join()==='Pick 1,Pick 3', R.s1hf);
+  check('S2: the Worker counts 3 today but lists none (cap 4): one place left (Pick 2), and the line says the Worker counts 3', R.s2picks.join()==='Pick 2' && /3 of 4 counted bets used today/.test(R.s2line) && /the Worker counts 3/.test(R.s2line), [R.s2picks,R.s2line]);
+  check('S2: the larger count wins (2 listed, Worker says 1: two places left); a countedToday read yesterday is not used', R.s2low.join()==='Pick 2,Pick 3' && R.s2old.length===4, [R.s2low,R.s2old]);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
