@@ -124,6 +124,13 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     { clean(); cap(2,true,true); acPaint(); const a=document.getElementById('acAp'), h=document.getElementById('acHf'), bx=document.getElementById('acCap'), c4=[], kS=W.caSettingsPush, kP=W.caPicksPush; W.caSettingsPush=()=>{ c4.push('s'); }; W.caPicksPush=()=>{ c4.push('p'); };
       bx.value='2'; a.checked=false; h.checked=false; h.dispatchEvent(new Event('change',{bubbles:true})); W.caSettingsPush=kS; W.caPicksPush=kP;
       R.bBoth={saved:localStorage.getItem('mbev.autoCap'), dirty:localStorage.getItem('mbev.autoCapDirty'), calls:c4, ap:a.checked, hf:h.checked, line:(document.getElementById('acLine')||{}).textContent||''}; a.checked=true; h.checked=true; }
+    /* re-review 3, lost update: the box goes to 3 (a slow request) and then 4 (fast): the Worker ends at 4, the box shows 4 */
+    { const wk={v:{autoCap:{cap:1, ap:true, hf:true}}}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{}; let live=0, most=0;
+      W.apFetch=async(p,m,body)=>{ if(p==='/ca/settings' && body && body.autoCap){ live++; most=Math.max(most,live); const b=JSON.parse(JSON.stringify(body)); await sleep(b.autoCap.cap===3?400:10); wk.v=Object.assign({}, wk.v, b); live--; } return {status:200, j:{ok:true}}; };
+      clean(); cap(1); acPaint(); const bx=document.getElementById('acCap');
+      bx.value='3'; bx.dispatchEvent(new Event('change',{bubbles:true})); await sleep(50); bx.value='4'; bx.dispatchEvent(new Event('change',{bubbles:true})); await sleep(900); await (W._acP||null); acPaint();
+      R.lost={wk:wk.v.autoCap.cap, box:String(bx.value), cfg:acCfg().cap, dirty:localStorage.getItem('mbev.autoCapDirty'), most};
+      W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -196,6 +203,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('re-review 3 blocker: the Worker refuses cap 3 with nothing ticked (400): the other settings still reach it, the flag is cleared, the line says The Worker did not accept this cap with its words, and the next push does not send it again', R.b400.bank && R.b400.apAuto && R.b400.dirty===null && /The Worker did not accept this cap: neither the Autopilot nor the Hands-free ticked counts nothing/.test(R.b400.line) && R.b400again===0, [R.b400,R.b400again]);
   check('re-review 3: a failed settings push is shown in the cap line, not silent', /Your settings did not reach the Worker: worker busy/.test(R.bSetErr), R.bSetErr);
   check('re-review 3 blocker (b): cap 2 with both unticked is refused in the box: nothing saved or sent, the ticks are put back, the line has the Worker words', R.bBoth.saved==='{"cap":2,"ap":true,"hf":true}' && R.bBoth.dirty===null && R.bBoth.calls.length===0 && R.bBoth.ap===true && R.bBoth.hf===true && /neither the Autopilot nor the Hands-free ticked counts nothing/.test(R.bBoth.line), R.bBoth);
+  check('re-review 3 lost update: 3 (slow) then 4 (fast): one cap request at a time, the Worker ends at 4, the box shows 4, the flag is cleared', R.lost.wk===4 && R.lost.box==='4' && R.lost.cfg===4 && R.lost.dirty===null && R.lost.most===1, R.lost);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
