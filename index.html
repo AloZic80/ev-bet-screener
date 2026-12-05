@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.137</title>
+<title>0xBeta Screener v5.138</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2354,7 +2354,7 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.137</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.138</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2842,6 +2842,7 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
   <label class="bar-check"><input type="checkbox" id="alAuto"> Press Load for me while Autopilot is armed today (this tab must stay open)</label>
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="meta">At most <input type="number" id="alMax" min="1" max="20" step="1" style="width:56px"> loads a day</label><label class="meta">Never go below <input type="number" id="alRes" min="0" max="49" step="1" style="width:56px"> calls left</label><label class="meta">Between <input type="number" id="alFrom" min="0" max="23" step="1" style="width:52px"> and <input type="number" id="alTo" min="1" max="24" step="1" style="width:52px"> o'clock (Chicago)</label></div>
   <div id="alLine" class="meta" role="status" style="margin-top:4px"></div>
+  <div id="ldcLine" class="meta" role="status" style="margin-top:6px"></div>   <!-- v5.138: the all-day load cycle: status, Stop all, last ran -->
   <div id="apNow" class="meta" role="status" aria-live="polite" style="margin-top:6px"></div>
   <div id="apLook" class="meta"></div>
   <div class="meta" id="apMsg" role="status"></div>
@@ -3353,7 +3354,7 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
 
 </div>
 <script>
-const SCREENER_VERSION='v5.137';
+const SCREENER_VERSION='v5.138';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -11383,8 +11384,8 @@ function openPlBoard(){
     '<div style="margin-top:6px"><button type="button" class="log sm" id="plbLoad">Load all sports</button> <span class="meta" id="plbMsg"></span></div>'+
     '<div class="meta">'+PLB_SPORTS.length+' sports, one request each (the Worker keeps its own daily limit of 200 inside PropLine’s 1,000). Only games that have not started, with a Pinnacle price under 5 minutes old and the book at the same line.</div><div id="plbOut"></div>';
 }
-async function loadPlBoard(){
-  const msg=document.getElementById('plbMsg'), out=document.getElementById('plbOut'); const books=[].slice.call(document.querySelectorAll('.plbBk')).filter(x=>x.checked).map(x=>x.value);
+async function loadPlBoard(booksOver){   // v5.138: booksOver = the books the all-day cycle uses (no panel needed)
+  const msg=document.getElementById('plbMsg'), out=document.getElementById('plbOut'); const books=Array.isArray(booksOver)?booksOver.slice():[].slice.call(document.querySelectorAll('.plbBk')).filter(x=>x.checked).map(x=>x.value);
   if(!books.length){ if(msg) msg.textContent='tick at least one book'; return; }
   try{ localStorage.setItem('mbev.plb.books',JSON.stringify(books)); }catch(e){}
   let total=0, notes=[], placeable=0;
@@ -12105,7 +12106,7 @@ async function loadSeveral(fresh){
   status.innerHTML=out.map(esc).join('<br>'); bmPaint();
 }
 bmPaint();
-document.getElementById('loadApi').addEventListener('click',()=>bmGet().open?loadSeveral(false):loadApi(false));   // v4.11
+document.getElementById('loadApi').addEventListener('click',()=>{ try{ const g=ldcManualGrey(ldcCfg(), ldcStateRead(Date.now()), Date.now()); if(g.grey){ const s=document.getElementById('apiStatus'); if(s) s.textContent=g.why; return; } }catch(e){} return bmGet().open?loadSeveral(false):loadApi(false); });   // v4.11   // v5.138: greyed (with the reason) when the load cycle is on and today's BettingPros number is 0
 document.getElementById('refreshApi').addEventListener('click',()=>{
   const sev=bmGet().open, k=sev?bmOrder().filter(sp=>bmGet().on.includes(sp)&&(bmSoon(sp)||sportNext[sp]===undefined)).length:1;   // v4.11
   const n=(document.getElementById('apiType').value==='props'?apiPages():2)*k;
@@ -15388,6 +15389,7 @@ function alPaint(){ const el=document.getElementById('alLine'); if(!el) return; 
   el.textContent=c.on?('Auto-load is ON: '+used+' of '+c.max+' loads today'+(c.last?' · last at '+new Date(c.last).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(c.lastWords?' ('+c.lastWords+')':''):'')+' · BettingPros calls left: '+(left!=null?left:'unknown')+' (keeping '+c.res+')'+(d.go?' · next load is due now':' · now: '+d.why)):'Auto-load is off. Nothing is loaded for you.'; }
 let _alBusy=false;
 async function alTick(){ try{ const c=alCfg(); if(!c.on || _alBusy) { if(!c.on) alPaint(); return; }
+    { const lc=ldcCfg(); if(lc.on || lc.stop){ alPaint(); return; } }   /* v5.138: the all-day load cycle owns the loads while it is on (no double loads); Stop all halts this one too */
     const st=await apStatusLoad(false), now=Date.now(), d=alDue(c, st, now, window._bpLeft, boardEditorOpen()||logEditorOpen()); if(!d.go){ alPaint(); return; }
     _alBusy=true; const n=(c.day===ctDay(now)?c.n:0)+1; c.day=ctDay(now); c.n=n; c.last=now; c.lastWords='loading'; alSave(c); try{ apDoing('Auto-load #'+n+': pressing Load for the board'); }catch(e){}
     let said=''; try{ said=String(await loadApi(false)||''); }catch(e){ said='the load failed'; }
@@ -15395,6 +15397,102 @@ async function alTick(){ try{ const c=alCfg(); if(!c.on || _alBusy) { if(!c.on) 
   }catch(e){ console.error(e); } finally{ _alBusy=false; } }
 document.addEventListener('change', e=>{ const t=e.target; if(!t || !t.id) return; if(!['alAuto','alMax','alRes','alFrom','alTo'].includes(t.id)) return; const c=alCfg(); if(t.id==='alAuto') c.on=t.checked; else if(t.id==='alMax') c.max=+t.value; else if(t.id==='alRes') c.res=+t.value; else if(t.id==='alFrom') c.from=+t.value; else c.to=+t.value; const d=alCfg(); alSave(Object.assign({},c,{day:d.day,n:d.n,last:d.last,lastWords:d.lastWords})); alPaint(); });
 setInterval(()=>{ alTick(); }, 60000);   // v5.43: once a minute it asks alDue; it loads only when every condition holds
+/* ldc-pure:start v5.138 (owner 2026-12-05: "an automatic all-day load cycle ... predictable, visible and impossible to overspend an API allowance"). Pure decisions, no page, no clock of their own: the screener (index.html) and the Control page (control.html) carry this SAME text, and a test checks that they match. Nothing here changes a decision or a stake; it only says when a Load may be pressed and how many calls are left to use today. */
+const LDC_ORDER=['bettingpros','sentinels','sbapi','propline'];
+const LDC_NAME={bettingpros:'BettingPros',sentinels:'the Sentinels',sbapi:'Sportsbook API',propline:'PropLine Books'};
+const LDC_HARD={bettingpros:100,sentinels:1000,sbapi:150,propline:200};   /* the most a day each source can ever be pressed, whatever the settings say or however corrupt they are (the plan sizes: 100, none, 150, the Worker's own 200 cap) */
+const LDC_MINGAP={bettingpros:10,sentinels:5,sbapi:10,propline:10};
+const LDC_DEF={on:false, dry:true, stop:false, src:{bettingpros:{on:true,perDay:90,reserve:10,gap:20}, sentinels:{on:true,perDay:1000,reserve:0,gap:10}, sbapi:{on:true,perDay:140,reserve:10,gap:12}, propline:{on:true,perDay:100,reserve:0,gap:15}}, dead:[]};
+const LDC_MONTHLY={sportsgameodds:{name:'SportsGameOdds',reserve:10}, oddspapi:{name:'OddsPapi',reserve:10}, oddsapi:{name:'The Odds API',reserve:20}};
+function ldcInt(x,d,lo,hi){ x=(typeof x==='number'||typeof x==='string')?+x:NaN; return isFinite(x)?Math.max(lo,Math.min(hi,Math.round(x))):d; }
+function ldcClamp(c){ c=(c&&typeof c==='object'&&!Array.isArray(c))?c:{}; const o={on:c.on===true, dry:c.dry!==false, stop:c.stop===true, src:{}, dead:[]};
+  LDC_ORDER.forEach(k=>{ const s=(c.src&&typeof c.src==='object'&&c.src[k]&&typeof c.src[k]==='object')?c.src[k]:{}, d=LDC_DEF.src[k]; o.src[k]={on:s.on===undefined?d.on:s.on===true, perDay:ldcInt(s.perDay,d.perDay,0,LDC_HARD[k]), reserve:ldcInt(s.reserve,d.reserve,0,LDC_HARD[k]), gap:ldcInt(s.gap,d.gap,LDC_MINGAP[k],720)}; });
+  if(Array.isArray(c.dead)) c.dead.slice(0,8).forEach(w=>{ if(!w||typeof w!=='object') return; const a=ldcInt(w.from,-1,0,24), b=ldcInt(w.to,-1,0,24); if(a>=0 && b>=0 && a!==b) o.dead.push({from:a, to:b}); });
+  return o; }
+function ldcUtcDay(ms){ return new Date(ms).toISOString().slice(0,10); }
+function ldcCtHour(ms){ const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour12:false,hour:'2-digit'}).formatToParts(new Date(ms)); return (+f.find(x=>x.type==='hour').value)%24; }
+function ldcDeadAt(dead, h){ return (dead||[]).some(w=>w.from<w.to?(h>=w.from && h<w.to):(h>=w.from || h<w.to)); }
+/* the saved counters, read safely: a new UTC day starts the counts again; a state that cannot be read counts as "every source is used up today" (never as zero), so a bug cannot spend a call */
+function ldcStateNorm(s, now){ const day=ldcUtcDay(now); let bad=false; if(s===undefined||s===null) s={}; else if(typeof s!=='object'||Array.isArray(s)){ bad=true; s={}; }
+  const o={day, n:{}, last:{}, words:{}, pos:0}, same=s.day===day; if(s.day!==undefined && !same && !/^\d{4}-\d{2}-\d{2}$/.test(String(s.day))) bad=true;
+  LDC_ORDER.forEach(k=>{ const v=(same && s.n && typeof s.n==='object')?s.n[k]:0; o.n[k]=bad?LDC_HARD[k]:(v===undefined?0:(typeof v==='number' && isFinite(v) && v>=0)?Math.min(LDC_HARD[k],Math.floor(v)):LDC_HARD[k]);
+    const l=s.last&&typeof s.last==='object'?s.last[k]:0; o.last[k]=(typeof l==='number' && isFinite(l) && l>0)?Math.min(l,now):0; const w=s.words&&typeof s.words==='object'?s.words[k]:''; o.words[k]=typeof w==='string'?w.slice(0,80):''; });
+  o.pos=ldcInt(s.pos,0,0,LDC_ORDER.length-1); return o; }
+/* the one decision: may a Load be pressed right now, and for which source? ctx = {status: the Worker's /autobet/status, left: {bettingpros, sbapi} calls left or null, busy: true when an editor is open or a load is running}. Every setting is clamped here, so corrupt settings cannot raise a limit. */
+function ldcDue(cfg0, st0, now, ctx){ ctx=ctx||{}; const c=ldcClamp(cfg0), s=ldcStateNorm(st0, now);
+  if(!c.on) return {go:false, why:'off'};
+  if(c.stop) return {go:false, why:'Stop all is on'};
+  const w=ctx.status; if(!w) return {go:false, why:'no answer from the Worker yet'};
+  if(w.killed) return {go:false, why:'the kill switch is on'};
+  if(w.requireArm && !w.armed) return {go:false, why:'not armed today (press Proceed for today)'};
+  if(ldcDeadAt(c.dead, ldcCtHour(now))) return {go:false, why:'a break window is on now (loads are paused)'};
+  if(ctx.busy) return {go:false, why:'busy (a load or an editor is open)'};
+  const why=[]; for(let k=0;k<LDC_ORDER.length;k++){ const src=LDC_ORDER[(s.pos+k)%LDC_ORDER.length], sc=c.src[src], nm=LDC_NAME[src];
+    if(!sc.on){ why.push(nm+' is off'); continue; }
+    if(s.n[src]>=sc.perDay){ why.push(nm+': today\'s '+sc.perDay+' are used'); continue; }
+    const l=ctx.left?ctx.left[src]:null; if(l!=null && isFinite(+l) && +l<=sc.reserve){ why.push(nm+': only '+l+' left (keeping '+sc.reserve+')'); continue; }
+    if(s.last[src] && now-s.last[src]<sc.gap*60e3){ why.push(nm+': waiting, the last was '+Math.round((now-s.last[src])/60e3)+' min ago (at least '+sc.gap+' apart)'); continue; }
+    return {go:true, source:src, dry:c.dry, why:'due'}; }
+  return {go:false, why:why.join(' · ')||'nothing is on'}; }
+/* minutes of today (the UTC day) that fell inside a break window (Central hours) */
+function ldcDeadMinutes(dead, now){ if(!dead || !dead.length) return 0; const d0=Math.floor(now/864e5)*864e5, el=now-d0; let m=0; for(let h=0;h*36e5<el;h++){ if(ldcDeadAt(dead, ldcCtHour(d0+h*36e5))) m+=Math.min(36e5, el-h*36e5)/6e4; } return Math.floor(m); }
+function ldcDaysLeft(now){ const d=new Date(now), nx=Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 1); return Math.max(1, Math.ceil((nx-now)/864e5)); }
+/* ONE number per source for today. Daily sources: the day's number minus what was used, plus the calls a break window kept the cycle from using (never more than the day's number); nothing carries over, the count restarts at 00:00 UTC (6 PM Central in winter). Monthly sources: (left this month minus the reserve) shared over the whole days left until the 1st, so a day not used makes the next days bigger. o = {cfg, state, now, left (the month's calls left, or null)} */
+function allowanceOf(source, o){ o=o||{}; const now=(typeof o.now==='number'&&isFinite(o.now))?o.now:Date.now();
+  if(LDC_MONTHLY[source]){ const m=LDC_MONTHLY[source], l=(o.left==null||o.left==='')?NaN:+o.left; if(!isFinite(l)) return {source, kind:'monthly', n:null, text:'not tracked yet'}; const days=ldcDaysLeft(now), n=Math.max(0,Math.floor((l-m.reserve)/days)); return {source, kind:'monthly', n, days, text:n+' a day'}; }
+  if(source==='pinnapi') return {source, kind:'daily', n:100, text:'100 a day', note:'the count used is not tracked here'};
+  const c=ldcClamp(o.cfg), sc=c.src[source]; if(!sc) return {source, kind:'daily', n:null, text:'not tracked yet'};
+  const s=ldcStateNorm(o.state, now), used=s.n[source], extra=Math.min(sc.perDay, Math.floor(ldcDeadMinutes(c.dead, now)/sc.gap)), n=Math.max(0, sc.perDay-used)+extra;
+  return {source, kind:'daily', n, used, extra, perDay:sc.perDay, text:n+' a day'}; }
+/* the manual BettingPros Load button greys out only while the cycle's master switch is on and today's number is 0 */
+function ldcManualGrey(cfg, state, now){ const c=ldcClamp(cfg); if(!c.on) return {grey:false}; const a=allowanceOf('bettingpros',{cfg:c, state, now}); return a.n<=0?{grey:true, why:'BettingPros has no calls left in today\'s number (the all-day load cycle is on). It comes back at 00:00 UTC (6 PM Central in winter).'}:{grey:false}; }
+/* ldc-pure:end */
+/* v5.138 (owner 2026-12-05: the all-day load cycle): the tab presses the loads for him, in one order, all day: BettingPros (the engine), then the Sentinels, then Sportsbook API, then PropLine Books, then it waits and starts again. OFF and in dry-run until he turns it on. Loads only happen while this tab is open. It presses buttons that already exist and changes no decision, no stake and no fee: after a load the board is judged exactly as it is after a hand press. Every press is counted BEFORE it is made, and the count is capped by ldcDue even if the settings are corrupt. */
+function ldcCfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('mbev.loadCycle')||'{}')||{}; }catch(e){ c={}; } return ldcClamp(c); }
+function ldcCfgSave(c){ try{ localStorage.setItem('mbev.loadCycle', JSON.stringify(ldcClamp(c))); }catch(e){} }
+function ldcStateRead(now){ let raw=null; try{ raw=localStorage.getItem('mbev.loadCycle.state'); }catch(e){} let s; if(raw==null) s=undefined; else { try{ s=JSON.parse(raw); }catch(e){ s='unreadable'; } } return ldcStateNorm(s, now); }
+function ldcStateSave(s){ try{ localStorage.setItem('mbev.loadCycle.state', JSON.stringify(s)); }catch(e){} }
+function ldcLeft(){ let sb=null; try{ const q=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); if(q && q.day===todayCT() && isFinite(+q.left)) sb=+q.left; }catch(e){} return {bettingpros:(window._bpLeft!=null && isFinite(+window._bpLeft))?+window._bpLeft:null, sbapi:sb}; }
+function ldcBusy(){ const dis=id=>{ const b=document.getElementById(id); return !!(b && b.disabled); }; return !!(boardEditorOpen() || logEditorOpen() || _alBusy || window._apBusy || dis('shopBtn') || dis('sbLoad') || dis('plbLoad')); }
+function ldcRowsOf(src){ const L=(typeof lastRows!=='undefined' && lastRows)?lastRows:[], mine=src==='propline'?(r=>/^api:propline:/.test(r.src||'')):src==='sbapi'?(r=>r.src==='api:sbapi:ev'):src==='bettingpros'?(r=>/^api:/.test(r.src||'') && !/^api:(propline|sbapi):/.test(r.src||'')):(r=>true); const list=L.filter(r=>r && mine(r)); let ap=0; list.forEach(r=>{ try{ if(scApproved(r)) ap++; }catch(e){} }); return {rows:list.length, approved:ap}; }
+function ldcLogBody(source, rows, approved, note, now, betsPlaced){ const i=(x,hi)=>Math.max(0,Math.min(hi,Math.floor(+x)||0)), b={at:Math.floor(now), source:LDC_ORDER.indexOf(source)>=0?source:'other', rows:i(rows,1e6), approved:i(approved,1e6), by:'page'}; if(betsPlaced!=null) b.betsPlaced=i(betsPlaced,1e5); if(note) b.note=String(note).slice(0,120); return b; }
+/* the outliers the Autopilot did not bet, kept on the Worker read-only so the rule can be judged later. cE and cG are the board's two limits (the same two tests as the board's outlier flag); seen = the keys already sent today. Returns the rows to send (at most 200, each key once a UTC day). */
+function ldcShadowRows(rows, now, seen, cE, cG, isBet){ const out=[], keys=[], s=(seen&&typeof seen==='object')?seen:{}, cut=x=>String(x==null?'':x).slice(0,80), num=x=>(typeof x==='number' && isFinite(x))?x:null;
+  (rows||[]).forEach(r=>{ try{ if(out.length>=200 || !r || !r.outlier || r.prior || isBet(r)) return; const key=cut(pxKey(r)); if(!key.trim() || s[key]) return; const oE=r.net!=null && r.net>cE, oG=r.mktProb!=null && r.fairProb!=null && r.fairProb-r.mktProb>cG, rule=oE&&oG?'both':oE?'ev':oG?'gap':''; if(!rule) return;
+    out.push({key, at:Math.floor(now), sport:cut(r.sport), who:cut(r.name), side:cut(r.side), kind:cut(r.kind||r.market), line:num(+r.line), book:cut(r.book), odds:(r.offeredProb>0 && r.offeredProb<1)?num(americanOf(r.offeredProb)):null, net:num(r.net), gap:(r.fairProb!=null && r.mktProb!=null)?num(+(r.fairProb-r.mktProb).toFixed(4)):null, stake:num(r.stake), rule}); keys.push(key); }catch(e){} }); return {rows:out, keys:keys}; }
+function ldcSeenRead(now){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.loadCycle.shadow')||'{}')||{}; }catch(e){ o={}; } if(o.day!==ldcUtcDay(now) || typeof o.keys!=='object' || !o.keys) o={day:ldcUtcDay(now), keys:{}}; return o; }
+async function ldcShadowPush(now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const seen=ldcSeenRead(now), cE=(parseFloat((document.getElementById('swOutlier')||{}).value)||15)/100, cG=(parseFloat((document.getElementById('swGap')||{}).value)||8)/100, sent=autoSentGet(), P=ldcShadowRows(lastRows, now, seen.keys, cE, cG, r=>!!sent.keys[pxKey(r)]); if(!P.rows.length) return;
+    const r=await apFetch('/outliers/shadow','POST',{rows:P.rows}); if(r && r.j && r.j.ok){ P.keys.forEach(k=>{ seen.keys[k]=1; }); const ks=Object.keys(seen.keys); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>{ delete seen.keys[k]; }); try{ localStorage.setItem('mbev.loadCycle.shadow', JSON.stringify(seen)); }catch(e){} } }catch(e){} }
+async function ldcLogPush(source, note, now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const c=ldcRowsOf(source); await apFetch('/loads/log','POST',ldcLogBody(source, c.rows, c.approved, note, now)); }catch(e){} }
+/* one press: the existing function behind each button (BettingPros: Load, the Sentinels: Send the Sentinels, Sportsbook API: Load, PropLine Books: Load all sports) */
+async function ldcPress(src){ let said='';
+  if(src==='bettingpros') said=String(await loadApi(false)||'');
+  else if(src==='sentinels'){ const sb=document.getElementById('shopBtn'); if(!sb || sb.disabled) return 'the Sentinels were busy'; await shopExchanges(); const m=document.getElementById('shopMsg'); said=m?m.textContent:''; }
+  else if(src==='sbapi'){ await loadSbapi(true); const m=document.getElementById('srcMsg'); said=m?m.textContent:''; if(/^✗/.test(said)) said='failed: '+said.slice(1).trim(); }
+  else if(src==='propline'){ const books=lsGetJSON('mbev.plb.books',PLB_ON_BY_DEFAULT).filter(k=>PLB_BOOKS.some(b=>b[0]===k)); await loadPlBoard(books.length?books:PLB_ON_BY_DEFAULT); const m=document.getElementById('plbMsg'); let l=null; try{ l=JSON.parse(localStorage.getItem('mbev.plb.last')||'null'); }catch(e){} said=m&&m.textContent?m.textContent:(l?l.rows+' rows':''); }
+  return said.replace(/\s+/g,' ').trim().slice(0,80); }
+let _ldcBusy=false, _ldcNote='';
+async function ldcTick(){ if(_ldcBusy) return; _ldcBusy=true; try{ const c0=ldcCfg(); if(!c0.on || c0.stop){ ldcPaint(); return; }
+    const st=await apStatusLoad(false), c=ldcCfg(); if(!c.on || c.stop){ ldcPaint(); return; }   /* read again after the wait: Stop all takes effect at once */
+    const now=Date.now(), d=ldcDue(c, ldcStateRead(now), now, {status:st, left:ldcLeft(), busy:ldcBusy()});
+    if(!d.go){ _ldcNote=d.why; ldcPaint(); return; }
+    if(d.dry){ _ldcNote='dry-run: would load '+LDC_NAME[d.source]+' now (nothing is pressed or written)'; ldcPaint(); return; }
+    const s=ldcStateRead(now); s.n[d.source]=Math.min(LDC_HARD[d.source], s.n[d.source]+1); s.last[d.source]=now; s.pos=(LDC_ORDER.indexOf(d.source)+1)%LDC_ORDER.length; s.words[d.source]='loading'; ldcStateSave(s);   /* counted BEFORE the press */
+    try{ apDoing('Load cycle: pressing '+LDC_NAME[d.source]); }catch(e){}
+    let said=''; try{ said=await ldcPress(d.source); }catch(e){ said='the load failed'; }
+    const s2=ldcStateRead(Date.now()); s2.words[d.source]=(said||'done').slice(0,80); ldcStateSave(s2); try{ apDoing(''); }catch(e){}
+    await ldcLogPush(d.source, said, Date.now()); await ldcShadowPush(Date.now()); _ldcNote=''; ldcPaint();
+  }catch(e){ console.error(e); } finally{ _ldcBusy=false; } }
+function ldcClock(ms){ return ms?new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' CT':'not yet'; }
+function ldcLastLines(){ const now=Date.now(), s=ldcStateRead(now); return LDC_ORDER.map(k=>LDC_NAME[k]+': '+(s.last[k]?ldcClock(s.last[k])+(s.words[k]?' ('+s.words[k]+')':''):'not yet today')+' · '+s.n[k]+' today'); }
+function ldcPaint(){ try{ const el=document.getElementById('ldcLine'); const c=ldcCfg(), now=Date.now();
+    if(el){ const stopBtn='<button type="button" class="linkbtn" id="ldcStop">'+(c.stop?'Stop all is ON (press to allow loads again)':'Stop all')+'</button>';
+      el.innerHTML=(c.on?('<b>All-day load cycle is ON'+(c.dry?' (dry-run: nothing is pressed)':'')+'</b>'+(_ldcNote?' · now: '+esc(_ldcNote):'')):'All-day load cycle is off. Nothing is loaded for you. Turn it on in Control › Loads.')+' '+stopBtn+'<br>Last ran (Central time): '+ldcLastLines().map(esc).join(' · ')+'<br>Loads only happen while this tab is open.'; }
+    const b=document.getElementById('loadApi'); if(b){ const g=ldcManualGrey(c, ldcStateRead(now), now); if(g.grey){ b.disabled=true; b.title=g.why; b.dataset.ldcGrey='1'; } else if(b.dataset.ldcGrey){ b.disabled=false; delete b.dataset.ldcGrey; b.title='Reuses the last pull for 30 minutes, so repeat loads cost no API calls'; } }
+  }catch(e){} }
+document.addEventListener('click', e=>{ const t=e.target; if(t && t.id==='ldcStop'){ const c=ldcCfg(); c.stop=!c.stop; ldcCfgSave(c); ldcPaint(); } });
+setInterval(()=>{ ldcTick(); }, 60000);   // v5.138: once a minute it asks ldcDue; nothing is pressed unless every gate holds
+setTimeout(()=>{ ldcPaint(); }, 1500);
 async function apSamsonPaint(st){ const el=document.getElementById('apSamson'); if(!el) return;
   const notes=await (async()=>{ if(!(SY && SY.on && SY.key)) return null; try{ const r=await apFetch('/samson/log'); return (r.j&&r.j.ok)?(r.j.entries||[]):null; }catch(e){ return null; } })();
   const cut=Date.now()-24*3600e3, fills=myFillsGet().filter(f=>f && f.book==='novig' && (!(f.ts>0) || f.ts>cut)), P=samsonProvenance(fills, (st&&st.orders)||[], notes||[]);
