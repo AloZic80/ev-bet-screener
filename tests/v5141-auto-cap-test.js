@@ -72,6 +72,9 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
       SY={on:true, key:'test-only-not-a-real-key'}; W.apFetch=async()=>({status:200, j:{ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:0}}}); apStatus=null; await keep.apStatusLoad(true); apStatus=null; R.n1cache=acCfg().cap; R.n1cacheBody=('autoCap' in caSettingsBody()); W.apFetch=keep.apFetch; SY=save.SY;
       clean(); cap(3,true,false); apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:false}}; apAt=Date.now(); R.n1differ=acLineHtml().replace(/<[^>]+>/g,''); R.n1aCfg=acCfg().cap;
       clean(); R.n1none=acLineHtml().replace(/<[^>]+>/g,''); }
+    /* re-review S1: a pick the Worker already placed today (its key in today's orders) does not take a place under the cap */
+    clean(); setW([wOrd('x1','autopilot',{key:pxKey(rows[1])})]); cap(3); R.s1picks=apNames(); R.s1plan=acApplyCands(apNovigCands(autoSentGet(),Date.now())).keep.map(r=>r.name).sort(); sent.length=0; o=await autoTick0(); R.s1send={o, sent:sent.slice()};
+    clean(); setW([wOrd('x2','handsfree',{key:'hf:'+pxKey(rows[1])})]); cap(3); R.s1hf=apNames();
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -116,6 +119,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('N1: device B adopts the Worker cap (5, Hands-free not counted) into the box without saving it, and still sends no autoCap', R.n1adopt==='{"cap":5,"ap":true,"hf":false}' && R.n1box==='5' && R.n1saved===null && R.n1after===R.n1a && /The Worker’s own cap: 5 a day/.test(R.n1line) && /has not set a cap/.test(R.n1line), [R.n1adopt,R.n1box,R.n1saved,R.n1after,R.n1line]);
   check('N1: the Worker cap read by a status load is kept after the status is cleared (cap 4), and is still not sent back', R.n1cache===4 && R.n1cacheBody===false, [R.n1cache,R.n1cacheBody]);
   check('N1: a device that saved its own cap keeps it (3) and the line says plainly that the Worker’s (5) differs; no Worker cap read yet is said too', R.n1aCfg===3 && /They differ: this device says 3 a day/.test(R.n1differ) && /the Worker’s own cap says 5 a day/.test(R.n1differ) && /The Worker’s own cap: not read yet/.test(R.n1none), [R.n1aCfg,R.n1differ,R.n1none]);
+  check('S1: Pick 2 already placed today by the Worker (cap 3, 1 used): it takes no place; Pick 3 and Pick 1 fill the 2 left, and the Autopilot sends Pick 3', R.s1picks.join()==='Pick 1,Pick 3' && R.s1plan.join()==='Pick 1,Pick 3' && /^Pick 3/.test(R.s1send.sent[0]||''), [R.s1picks,R.s1plan,R.s1send]);
+  check('S1: the same with a Hands-free order key (hf:...): Pick 2 takes no place', R.s1hf.join()==='Pick 1,Pick 3', R.s1hf);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
