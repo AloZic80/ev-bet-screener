@@ -298,6 +298,7 @@ const runs = [
   ['v5.138: Bet calendar: Cover range breakdown shows results, a Who select, All days and Unknown by who', 'v5138-band-results-test.js', []],
   ['v5.138: Bet log: a game not started says Waiting for the game, starts H:MM', 'v5138-waiting-label-test.js', []],
   ['v5.138: notifications name the league beside the sport emoji', 'v5138-notify-league-test.js', []],
+  ['v5.140: Data health card (Reports and control page); the download never carries a key', 'v5140-data-health-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],

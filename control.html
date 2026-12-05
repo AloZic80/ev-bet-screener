@@ -147,17 +147,20 @@ table.tape td.c-m .m1{font-weight:700}
 .daytot{border:1px solid var(--line,#2a2a30);border-radius:12px;background:#0f0f12;padding:8px 14px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;white-space:nowrap;font-size:13px}
 .daytot:empty{display:none}.daytot .dt-l{color:var(--acc,#e8863a);font-weight:700;letter-spacing:.04em}.daytot .dt-v{font-size:26px;font-weight:800}.daytot .dt-n{font-weight:700}.daytot .dt-up{color:#7e9;font-weight:700}.daytot .dt-dn{color:#f88;font-weight:700}
 @media(max-width:760px){.daytot{width:100%;box-sizing:border-box;white-space:normal}.daytot .dt-v{font-size:24px}}
+/* v5.140 Data health */
+.rp-dh .dh-r{display:flex;flex-wrap:wrap;gap:2px 12px;padding:3px 0;border-top:1px solid var(--rule,#2a3140)}.rp-dh .dh-l{min-width:170px;color:#8a93a3}.rp-dh .dh-v{flex:1 1 180px;min-width:0}.rp-dh .dh-note{margin:4px 0}
 /* v5.138 the profit headline: fits a phone */
 #autoHeadT{min-width:0;width:100%}#autoHeadT th,#autoHeadT td{padding:6px 6px;font-size:12px}#autoHeadT th{font-size:10px;letter-spacing:.02em;white-space:normal}#autoHeadT td{white-space:normal!important}@media(max-width:560px){#autoHeadT th:nth-child(2),#autoHeadT td:nth-child(2){display:none}}
 </style>
 </head>
 <body><div class="wrap">
-<div class="ctlhead"><h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.138</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1><div id="dayTot" class="daytot" role="group" aria-label="Today, all bets"></div></div>   <!-- v5.133 (owner 2026-12-03: "top right, we have a ... total, sort of big"): the day total, top right -->
+<div class="ctlhead"><h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.140</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1><div id="dayTot" class="daytot" role="group" aria-label="Today, all bets"></div></div>   <!-- v5.133 (owner 2026-12-03: "top right, we have a ... total, sort of big"): the day total, top right -->
 <div class="prompt" aria-hidden="true"><b>0xbeta@control</b>:~$ autopilot --status</div>
 <div class="sub"><a id="toBoard" class="goback" href="index.html">← BOARD</a> · <span id="when">not loaded yet</span></div>   <!-- v5.97 (owner: "a way to go back from Board ... to Autopilot, Hands-free, back to Board") -->
 <div class="ticker" id="ticker" role="status" aria-label="Recent bets the Hands-free placed"><span class="tk-l">PLACED</span><span class="tk-b"><span class="tk-t" id="tkText">No bets placed yet</span></span></div>
 <div id="msg" class="hint" role="status" aria-live="polite"></div>
 <div class="hint" id="hfMsg" role="status"></div>
+<div class="card" id="dhCard"><h2>Data health</h2><div id="dhBox" class="hint">Open the screener on this device once (Reports tab) and this fills in.</div></div>   <!-- v5.140: Data health, a copy of the screener card; the download button lives on Reports -->
 <div class="card" id="autoHeadCard"><h2>Are they profitable?</h2><div id="autoHead" class="hint">Open the screener on this device once and this fills in.</div></div>   <!-- v5.138 (owner 2026-12-05: "i need to know if my AUTOPILOT and HANDS-FREE are profitable") -->
 <div class="card" id="siCard" hidden><h2>Sign in on this device</h2>
 <div class="hint">An installed page keeps its own saved sign-in, so type it once here. It stays on this device only, is sent only to your own Worker, and is never shown back. The sync password is turned into a one-way code before it is saved.</div>
@@ -441,6 +444,33 @@ table.tape td.c-m .m1{font-weight:700}
     var rows=o.rows.map(function(r){ return '<tr><td>'+(r.k==='both'?'<b>'+esc(r.lab)+'</b>':esc(r.lab))+'</td><td class="num">'+r.done+'</td><td class="num">'+r.w+'\u2013'+r.l+'\u2013'+r.p+'</td><td class="num">'+usd(r.profit)+'</td><td class="num">'+pct(r.roi)+'</td><td class="num">'+r.done+' of 1,000</td></tr>'; }).join('');
     var sent=both.done?('So far '+usd(both.profit)+' over '+both.done+' settled bet'+(both.done===1?'':'s')+(left?'; '+left+' more settled bet'+(left===1?'':'s')+' before the 1,000-bet test can say whether the edge is real or luck.':'; the 1,000-bet test can now be read.')+' One bet can lose; only many bets tell.'):('No settled automatic bets yet: '+both.open+' still open.');
     el.className=''; el.innerHTML='<table class="tape clean" id="autoHeadT"><thead><tr><th></th><th class="num">Settled</th><th class="num">W\u2013L\u2013P</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Of the first 1,000</th></tr></thead><tbody>'+rows+'</tbody></table><div class="hint" id="autoHeadS">'+esc(sent)+' Settled bets only. Last updated by the screener at '+esc(clock(o.at))+'.</div>'; }
+/* DH-BEGIN v5.140 Data health: the pure block, the same text in index.html and control.html (a test compares the two). Display only: it reads, it never writes a bet. */
+function dhSensitive(k){ return /pass|key|token|secret|auth|cred|bearer/i.test(String(k)); }   /* v5.140: a key that holds a passphrase, sync key, API key or token is never copied into the download */
+function dhDayNum(s){ var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s||'')); return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000):null; }
+function dhStats(list, today){ var t=dhDayNum(today), days={}, oldest='', newest='', n=0; (list||[]).forEach(function(b){ n++; var d=b&&b.date?String(b.date).slice(0,10):'', x=dhDayNum(d); if(x==null) return; if(!oldest||d<oldest) oldest=d; if(!newest||d>newest) newest=d; if(t!=null && x<=t && x>t-365) days[d]=1; }); return {n:n, oldest:oldest, newest:newest, days:Object.keys(days).length}; }
+function dhBytes(st){ try{ var b=0, c=0, i, k, v; for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0){ v=st.getItem(k); b+=2*(k.length+String(v==null?'':v).length); c++; } } return {ok:true, bytes:b, keys:c}; }catch(e){ return {ok:false, bytes:0, keys:0}; } }
+function dhBackup(st, savedAt, ver){ try{ var ks=[], o={}, left=0, i, k; for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0) ks.push(k); } ks.sort(); ks.forEach(function(x){ if(dhSensitive(x)){ left++; return; } o[x]=st.getItem(x); }); return {kind:'mbev-local-copy', v:1, savedAt:savedAt, screener:ver, keyCount:ks.length-left, leftOut:left, keys:o}; }catch(e){ return null; } }
+function dhFmtBytes(n){ n=+n||0; return n<1024?n+' bytes':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'; }
+function dhAgoDays(ms, now){ return Math.max(0, Math.floor((now-ms)/86400000)); }
+function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div class="dh-r"><span class="dh-l">'+l+'</span><span class="dh-v">'+v+'</span></div>'; }, h='';
+  if(!o.ok){ return '<p class="meta">Could not read the saved data on this device.</p>'+(withBtn?'<button type="button" class="linkbtn" id="dhDl">Download a backup now</button>':''); }
+  h+=r('Bets saved in the log', '<b>'+o.n+'</b>');
+  h+=r('Oldest and newest bet', o.n&&o.oldest?esc(o.oldest)+' to '+esc(o.newest):'no bets yet');
+  h+=r('Days with a bet, last 365', '<b>'+o.days+'</b> of 365');
+  h+='<p class="meta dh-note">A full year of data needs a bet on all 365 days. This number grows as the seasons go by; there is no rush.</p>';
+  h+=r('Sync', o.syncOn?('on'+(o.syncAt?' · last saved '+esc(new Date(o.syncAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):' · not saved from this device yet')):'off · your bets live only on this device');
+  var b=o.bak||{}, bt=b.state==='ok'?'newest cloud backup day '+esc(b.day):b.state==='none'?'the Worker has no daily backup yet':b.state==='fail'?'could not ask the Worker ('+esc(b.why||'no answer')+')':b.state==='off'?'not checked, sync is off':'not checked yet (open Reports in the screener)';
+  h+=r('Cloud backup', bt);
+  h+=r('Browser storage used', o.bytes==null?'could not read':dhFmtBytes(o.bytes)+' · about '+Math.min(100,Math.round(o.bytes/5242880*100))+'% of an assumed 5 MB limit <span class="meta">(an estimate; browsers differ)</span>');
+  var dl=o.lastDl>0?dhAgoDays(o.lastDl, now):null;
+  h+=r('Backup file', dl==null?'never downloaded on this device':'last downloaded '+(dl===0?'today':dl+' day'+(dl===1?'':'s')+' ago'));
+  if(dl==null || dl>7) h+='<p class="meta dh-note">A fresh download once a week is a good habit. It is a file on your own device.</p>';
+  if(withBtn) h+='<button type="button" class="linkbtn" id="dhDl">Download a backup now</button> <span class="meta">Saves your own data as a file. Passphrase, sync key and tokens are left out.</span>';
+  return h; }
+/* DH-END */
+  /* v5.140: Data health. The screener works the counts out and saves them in mbev.dataHealth (counts only); this page only shows them. */
+  function dhPaint(){ var el=document.getElementById('dhBox'); if(!el) return; var o=null; try{ o=JSON.parse(ls('mbev.dataHealth')||'null'); }catch(e){} if(!o){ return; } o.ok=true; el.className=''; el.innerHTML='<div class="rp-dh">'+dhHtml(o, Date.now(), false)+'</div><div class="hint">As of the last time Reports was open in the screener on this device.</div>'; }
+  dhPaint(); window.addEventListener('storage',function(e){ if(e.key==='mbev.dataHealth'){ try{ dhPaint(); }catch(x){} } });
   autoHeadPaint(); window.addEventListener('storage',function(e){ if(e.key==='mbev.autoHead'){ try{ autoHeadPaint(); }catch(x){} } });
   /* v5.133 (owner 2026-12-03): the day total. The bets MADE today (the Central day of when each was placed) by all three boxes, from the screener's summary (mbev.daySys). It is not the screener's TODAY strip, which counts bets on games played today: both are right and they are not meant to be equal. Display only. */
   function ctlLeftSet(k,v){ (window._ctlLeft=window._ctlLeft||{})[k]=v; return v; }
