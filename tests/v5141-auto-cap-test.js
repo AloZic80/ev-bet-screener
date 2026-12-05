@@ -82,6 +82,12 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     /* re-review S4: a system that is not ticked is exempt: not counted and not held back */
     clean(); cap(1,false,true); logged.push(bet('t1','handsfree')); logged.push(bet('t2','handsfree')); R.s4ap=apNames(); R.s4apLine=acLineHtml().replace(/<[^>]+>/g,'');
     clean(); cap(1,true,false); logged.push(bet('t3','handsfree')); logged.push(bet('t4','handsfree')); R.s4hf=apNames(); R.s4hfLine=acLineHtml().replace(/<[^>]+>/g,''); R.s4box=(document.getElementById('acBox')||{}).textContent||'';
+    /* re-review S5: a Held back from the cap never stays on screen after the cap is turned off, unticked or changed */
+    const heldNow=()=>/Held back by your daily cap/.test(apReportHtml().replace(/<[^>]+>/g,' '));
+    clean(); cap(1); logged.push(bet('h5','autopilot')); apNames(); R.s5held0=heldNow(); cap(0); R.s5off=heldNow();
+    clean(); cap(1); logged.push(bet('h6','autopilot')); apNames(); cap(1,false,true); R.s5untick=heldNow();
+    clean(); cap(1); acPaint(); logged.push(bet('h7','autopilot')); apNames(); acPaint(); R.s5same=!!W._acHeld; cap(3); acPaint(); R.s5chg=W._acHeld; R.s5chgRep=heldNow();
+    clean(); cap(1); logged.push(bet('h8','autopilot')); apNames(); cap(0); acApplyCands(apNovigCands(autoSentGet(),Date.now())); R.s5apply=W._acHeld;
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -138,6 +144,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('S4: Autopilot not ticked (cap 1, 2 Hands-free placed): every Autopilot pick is marked (not held), and the line says a system that is not ticked is not counted and not held back', R.s4ap.length===4 && /A system that is not ticked is not counted and not held back\./.test(R.s4apLine) && /Autopilot is not ticked: its bets are not counted and not held back/.test(R.s4apLine), [R.s4ap,R.s4apLine]);
   check('S4: Hands-free not ticked (cap 1, 2 Hands-free placed): they are not counted, so 1 Autopilot pick is marked; the line and the box say not counted and not held back', R.s4hf.join()==='Pick 2' && /Hands-free is not ticked: its bets are not counted and not held back/.test(R.s4hfLine) && /0 of 1 counted/.test(R.s4hfLine) && /A system that is not ticked is not counted and not held back/.test(R.s4box), [R.s4hf,R.s4hfLine,R.s4box]);
   check('S4: no sentence on screen still says an unticked system is only not counted', !/Autopilot bets are not counted, so this screen does not hold them back/.test(html), 'old sentence');
+  check('S5: Held back shows while the cap holds (cap 1, 1 placed); turning the cap to 0 or unticking the Autopilot takes it off the Report', R.s5held0===true && R.s5off===false && R.s5untick===false, [R.s5held0,R.s5off,R.s5untick]);
+  check('S5: a repaint with the same cap keeps it; changing the cap (1 to 3) clears it in acPaint; cap 0 clears it in the send check too', R.s5same===true && R.s5chg===null && R.s5chgRep===false && R.s5apply===null, [R.s5same,R.s5chg,R.s5chgRep,R.s5apply]);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
