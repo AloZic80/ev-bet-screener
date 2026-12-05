@@ -131,6 +131,10 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
       bx.value='3'; bx.dispatchEvent(new Event('change',{bubbles:true})); await sleep(50); bx.value='4'; bx.dispatchEvent(new Event('change',{bubbles:true})); await sleep(900); await (W._acP||null); acPaint();
       R.lost={wk:wk.v.autoCap.cap, box:String(bx.value), cfg:acCfg().cap, dirty:localStorage.getItem('mbev.autoCapDirty'), most};
       W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
+    /* re-review 3 nit: a failed status read in the pick push is not retried for 5 minutes */
+    { let loads=0; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{}; W.apFetch=async()=>({status:200, j:{ok:true}}); const kL=W.apStatusLoad; W.apStatusLoad=async()=>{ loads++; return null; };
+      clean(); W._acW=null; apStatus=null; apAt=0; W._caPSig=null; await caPicksPush(true); W._caPSig=null; await caPicksPush(true); W._caPSig=null; await caPicksPush(true); R.tryStamp=loads;
+      W.apStatusLoad=kL; W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -204,6 +208,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('re-review 3: a failed settings push is shown in the cap line, not silent', /Your settings did not reach the Worker: worker busy/.test(R.bSetErr), R.bSetErr);
   check('re-review 3 blocker (b): cap 2 with both unticked is refused in the box: nothing saved or sent, the ticks are put back, the line has the Worker words', R.bBoth.saved==='{"cap":2,"ap":true,"hf":true}' && R.bBoth.dirty===null && R.bBoth.calls.length===0 && R.bBoth.ap===true && R.bBoth.hf===true && /neither the Autopilot nor the Hands-free ticked counts nothing/.test(R.bBoth.line), R.bBoth);
   check('re-review 3 lost update: 3 (slow) then 4 (fast): one cap request at a time, the Worker ends at 4, the box shows 4, the flag is cleared', R.lost.wk===4 && R.lost.box==='4' && R.lost.cfg===4 && R.lost.dirty===null && R.lost.most===1, R.lost);
+  check('re-review 3 nit: a failed status read is tried once, not on each pick push (3 pushes: 1 read)', R.tryStamp===1, R.tryStamp);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
