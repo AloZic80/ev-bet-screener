@@ -2369,6 +2369,8 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 .rp-dh .dh-v{flex:1 1 200px; min-width:0}
 .rp-dh .dh-note{margin:4px 0}
 .rp-dh #dhDl{margin-top:6px}
+/* v5.140: calendar Month | Week toggle */
+.lc-vw{display:inline-flex; gap:4px; margin-left:auto} .lc-vw .ghost.on{border-color:var(--accent); background:var(--accent-bg); font-weight:700}
 </style>
 </head>
 <body>
@@ -3121,7 +3123,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <div id="lcSum" class="lc-sum"></div>
   <div id="lcMaxBox"><div class="lc-max-l" id="lcMaxL"></div><progress class="lc-max" id="lcMax" value="0" max="1"></progress></div>
   <div id="lcTotals" class="lc-totals"></div>   <!-- v4.88 (Alonzo: "no total bets so far, staked, profit"): this month and all time -->
-  <div class="lc-nav"><button type="button" class="ghost sm" id="lcPrev" aria-label="Previous month">‹</button><b id="lcTitle"></b><button type="button" class="ghost sm" id="lcNext" aria-label="Next month">›</button><button type="button" class="ghost sm" id="lcToday">Today</button></div>
+  <div class="lc-nav"><button type="button" class="ghost sm" id="lcPrev" aria-label="Previous month">‹</button><b id="lcTitle"></b><button type="button" class="ghost sm" id="lcNext" aria-label="Next month">›</button><button type="button" class="ghost sm" id="lcToday">Today</button><span class="lc-vw" role="group" aria-label="Calendar view"><button type="button" class="ghost sm on" id="lcVM" aria-pressed="true">Month</button><button type="button" class="ghost sm" id="lcVW" aria-pressed="false">Week</button></span></div>
   <div id="lcCal" aria-label="Your bets and settled profit by game day"></div>
   <div class="row" style="margin-top:8px"><button type="button" class="ghost sm" id="lcShow">Show this day in Bets you took ›</button></div>
   <details class="lc-dd" id="lcDayBox"><summary><b>Bets that day</b> <span class="meta" id="lcDayN"></span></summary><div id="lcDayList"></div></details>   <!-- v5.121 (owner: click a day and see ALL the bets for that day, with the bet and the possible win) --><!-- v5.138: closed now; the same bets open inside each day of Bets by game day. Kept (not removed) because lcRender fills it and the tests read it -->
@@ -5479,6 +5481,7 @@ function renderStudy(){ const el=document.getElementById('studyRows'); if(!el) r
    ticket by ticket before it is saved. Our records, betProfit, heldValue and the 4-hour rule are unchanged. */
 var lcMonth=ctDay(Date.now()).slice(0,7), lcDay=ctDay(Date.now()), lcPeriod='day', lcRows=[], lcBandAll=false, lcBandWho='all' /* v5.138: the Cover range breakdown's own two choices */;
 try{ lcPeriod=localStorage.getItem('mbev.lcPeriod')||'day'; }catch(e){}
+var lcView='month', lcWk='';   /* v5.140: Month | Week toggle of the Bet log calendar; lcWk is the Sunday that starts the week shown */
 function lcUsd(v){ return (v>0.005?'+':v<-0.005?'−':'')+'$'+Math.abs(v).toFixed(2); }
 /* v5.133 (owner 2026-12-03: "Starting Sunday for me"): a week is Sunday to Saturday, like the calendar rows; it was Monday to Sunday */
 function lcWeekOf(d){ const t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()-t.getUTCDay()); return t.toISOString().slice(0,10); }
@@ -5526,7 +5529,10 @@ function lcDayRows(day){ const L=logged.filter(b=>gameDayOf(b)===day);   /* v5.1
   return {n:L.length, html:L.length?'<div class="scroll"><table class="days"><thead><tr><th>Bet</th><th>Book</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody>'+L.map(row).join('')+'</tbody></table></div>':'<div class="hint">No bets on this day.</div>'}; }
 function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return;
   const days=calDays('All'), today=ctDay(Date.now()), [Y,M]=lcMonth.split('-').map(Number), first=new Date(Date.UTC(Y,M-1,1)), nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
-  document.getElementById('lcTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+  const wkMode=lcView==='week'; if(wkMode && !lcWk) lcWk=lcWeekOf(lcDay);   /* v5.140 */
+  const wkEnd=wkMode?new Date(new Date(lcWk+'T12:00:00Z').getTime()+6*86400000).toISOString().slice(0,10):'';
+  document.getElementById('lcTitle').textContent=wkMode?new Date(lcWk+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+' \u2013 '+new Date(wkEnd+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+  try{ const pv=document.getElementById('lcPrev'), nx=document.getElementById('lcNext'); if(pv) pv.setAttribute('aria-label',wkMode?'Previous week':'Previous month'); if(nx) nx.setAttribute('aria-label',wkMode?'Next week':'Next month'); const vm=document.getElementById('lcVM'), vw=document.getElementById('lcVW'); if(vm){ vm.setAttribute('aria-pressed',String(!wkMode)); vm.classList.toggle('on',!wkMode); } if(vw){ vw.setAttribute('aria-pressed',String(wkMode)); vw.classList.toggle('on',wkMode); } }catch(e){}
   /* v5.133 (owner 2026-12-03: "i need to show the missing days. grey them out"; "i love to go by week"; "Starting Sunday for me"): the days of the neighbouring months fill the first and last rows (greyed, like Performance > Results by day), and every row of seven ends with that week's total. Display only: the totals add the same days[k] the cells show. */
   const lead=first.getUTCDay(), tail=(7-((lead+nd)%7))%7, mdOf=k=>(+k.slice(5,7))+'/'+(+k.slice(8,10));
   const cell=(k,dn,adj)=>{ const x=days[k];
@@ -5540,6 +5546,7 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
   const grid=[]; for(let i=lead;i>=1;i--){ const dt=new Date(Date.UTC(Y,M-1,1-i)); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),true]); }
   for(let d=1; d<=nd; d++) grid.push([lcMonth+'-'+String(d).padStart(2,'0'),d,false]);
   for(let i=1;i<=tail;i++){ const dt=new Date(Date.UTC(Y,M,i)); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),true]); }
+  if(wkMode){ grid.length=0; for(let i=0;i<7;i++){ const dt=new Date(new Date(lcWk+'T12:00:00Z').getTime()+i*86400000); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),false]); } }   /* v5.140: week view = the same cells and the same days[k] data, just seven of them */
   let h='<div class="lc-g">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<div class="lc-dow">'+d+'</div>').join('')+'<div class="lc-dow lc-wkh">Week</div>';
   for(let i=0;i<grid.length;i++){ h+=cell(grid[i][0],grid[i][1],grid[i][2]);
     if(i%7===6){ const wk=grid.slice(i-6,i+1); let wn=0, wp=0, wS=0, wo=0, ww=0, wl=0, wpu=0;
@@ -5679,8 +5686,10 @@ function lcImpPaint(){ const el=document.getElementById('lcImpList');
   document.getElementById('lcImpSave').hidden=!lcRows.length && !(window._lcFix||[]).length; lcImpSay(''); }   // v5.29: a new list clears the answer under Save
 document.addEventListener('click',e=>{ const t=e.target; if(!t.closest || !t.closest('#lcPanel')) return;
   const d=t.closest('.lc-d'); if(d){ lcDay=d.dataset.day; lcRender(); return; }
+  if(t.closest('#lcVM')||t.closest('#lcVW')){ if(t.closest('#lcVW')){ lcView='week'; lcWk=lcWeekOf(lcDay); } else { const we=new Date(new Date((lcWk||lcWeekOf(lcDay))+'T12:00:00Z').getTime()+6*86400000).toISOString().slice(0,10); lcMonth=(lcWk && lcDay>=lcWk && lcDay<=we)?lcDay.slice(0,7):(lcWk||lcDay).slice(0,7); lcView='month'; } lcRender(); return; }   /* v5.140 */
+  if(lcView==='week' && (t.closest('#lcPrev')||t.closest('#lcNext'))){ lcWk=new Date(new Date(lcWk+'T12:00:00Z').getTime()+(t.closest('#lcPrev')?-7:7)*86400000).toISOString().slice(0,10); lcMonth=lcWk.slice(0,7); lcRender(); return; }   /* v5.140 */
   if(t.closest('#lcPrev')||t.closest('#lcNext')){ const [y,m]=lcMonth.split('-').map(Number), n=new Date(Date.UTC(y,m-1+(t.closest('#lcPrev')?-1:1),1)); lcMonth=n.toISOString().slice(0,7); lcRender(); return; }
-  if(t.closest('#lcToday')){ lcDay=ctDay(Date.now()); lcMonth=lcDay.slice(0,7); lcRender(); return; }
+  if(t.closest('#lcToday')){ lcDay=ctDay(Date.now()); lcMonth=lcDay.slice(0,7); lcWk=lcWeekOf(lcDay); lcRender(); return; }   /* v5.140: lcWk */
   if(t.closest('#lcShow')){ logDayFilter=lcDay; renderLog(); const f=document.getElementById('logFilter'); if(f) setTimeout(()=>f.scrollIntoView({block:'start',behavior:'smooth'}),50); return; }
   if(t.closest('#lcImpSave')){ const msg=document.getElementById('lcImpMsg'); let add=0, skip=0, fixed=0; const out=[], fixes=[];
     { const on=document.querySelectorAll('#lcImpList .lc-on:checked').length; if(!on){ const bl=[...document.querySelectorAll('#lcImpList .lc-shot:not(.lc-had)')].filter(b=>{ const c=b.querySelector('.lc-on'); return c && c.disabled; });   // v5.29: nothing ticked: say why, at the first blocked row
