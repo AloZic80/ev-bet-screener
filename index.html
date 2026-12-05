@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.137</title>
+<title>0xBeta Screener v5.140</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2346,6 +2346,31 @@ details.rp-fold[open]>summary, details.rm-fold[open]>summary{margin-bottom:6px}
 /* v5.137: an outlier (not approved) card: quiet grey button and label, never the green Place look */
 button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):not(.undo):not(.share-btn){background:transparent; color:var(--soft); border:1px solid var(--rule)}
 .sc-money .sc-vd.out-hand-tag,.out-hand-tag{display:block; color:var(--soft); border:1px solid var(--rule); background:var(--panel-2); font-size:12px; font-weight:600; padding:3px 8px; border-radius:8px; white-space:normal; line-height:1.25; margin-top:4px}
+/* v5.138: Bets by game day as Year > Month > Week > Day drop-downs; every row has the columns of the old table */
+.dtn-wrap{min-width:760px}
+.dtn-row{display:grid; grid-template-columns:minmax(150px,1.6fr) repeat(7,minmax(64px,1fr)); gap:0 8px; align-items:center; padding:7px 8px; border-bottom:1px solid var(--rule)}
+.dtn-h{font-size:12px; color:var(--soft); font-weight:600; border-bottom:2px solid var(--rule)}
+.dtn-c.num{text-align:right}
+summary.dtn-row{cursor:pointer; list-style:none; color:var(--ink)} summary.dtn-row::-webkit-details-marker{display:none}
+summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em; color:var(--soft)} details[open]>summary.dtn-row .dtn-l::before{content:"▾"}
+.dtn-m>summary.dtn-row{padding-left:22px}
+.dtn-w>summary.dtn-row{padding-left:36px; font-size:13.5px} .dtn-d>summary.dtn-row{padding-left:50px; font-size:13px}
+.dtn-y>summary.dtn-row{background:var(--panel-2); font-size:15px}
+.dtn-d.today>summary.dtn-row{background:var(--accent-bg)}
+.dtn-bets{padding:4px 8px 8px 50px}
+.dtn-tot{border-top:2px solid var(--rule); font-weight:600}
+/* v5.138 Cover range breakdown results */
+.lc-bandctl{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0}
+#lcBands .lc-res{margin:0 0 6px 4px; font-variant-numeric:tabular-nums; line-height:1.4}
+#lcBands .lc-unk{margin:2px 0 8px 4px; padding-left:8px; border-left:2px solid var(--rule)}
+/* v5.140 Data health */
+.rp-dh .dh-r{display:flex; flex-wrap:wrap; gap:2px 12px; padding:3px 0; border-top:1px solid var(--rule)}
+.rp-dh .dh-l{min-width:190px; color:var(--muted,#8a93a3)}
+.rp-dh .dh-v{flex:1 1 200px; min-width:0}
+.rp-dh .dh-note{margin:4px 0}
+.rp-dh #dhDl{margin-top:6px}
+/* v5.140: calendar Month | Week toggle */
+.lc-vw{display:inline-flex; gap:4px; margin-left:auto} .lc-vw .ghost.on{border-color:var(--accent); background:var(--accent-bg); font-weight:700}
 </style>
 </head>
 <body>
@@ -2354,7 +2379,7 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.137</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.140</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2842,6 +2867,7 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
   <label class="bar-check"><input type="checkbox" id="alAuto"> Press Load for me while Autopilot is armed today (this tab must stay open)</label>
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="meta">At most <input type="number" id="alMax" min="1" max="20" step="1" style="width:56px"> loads a day</label><label class="meta">Never go below <input type="number" id="alRes" min="0" max="49" step="1" style="width:56px"> calls left</label><label class="meta">Between <input type="number" id="alFrom" min="0" max="23" step="1" style="width:52px"> and <input type="number" id="alTo" min="1" max="24" step="1" style="width:52px"> o'clock (Chicago)</label></div>
   <div id="alLine" class="meta" role="status" style="margin-top:4px"></div>
+  <div id="ldcLine" class="meta" role="status" style="margin-top:6px"></div>   <!-- v5.139: the all-day load cycle: status, Stop all, last ran -->
   <div id="apNow" class="meta" role="status" aria-live="polite" style="margin-top:6px"></div>
   <div id="apLook" class="meta"></div>
   <div class="meta" id="apMsg" role="status"></div>
@@ -3097,11 +3123,12 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
   <div id="lcSum" class="lc-sum"></div>
   <div id="lcMaxBox"><div class="lc-max-l" id="lcMaxL"></div><progress class="lc-max" id="lcMax" value="0" max="1"></progress></div>
   <div id="lcTotals" class="lc-totals"></div>   <!-- v4.88 (Alonzo: "no total bets so far, staked, profit"): this month and all time -->
-  <div class="lc-nav"><button type="button" class="ghost sm" id="lcPrev" aria-label="Previous month">‹</button><b id="lcTitle"></b><button type="button" class="ghost sm" id="lcNext" aria-label="Next month">›</button><button type="button" class="ghost sm" id="lcToday">Today</button></div>
+  <div class="lc-nav"><button type="button" class="ghost sm" id="lcPrev" aria-label="Previous month">‹</button><b id="lcTitle"></b><button type="button" class="ghost sm" id="lcNext" aria-label="Next month">›</button><button type="button" class="ghost sm" id="lcToday">Today</button><span class="lc-vw" role="group" aria-label="Calendar view"><button type="button" class="ghost sm on" id="lcVM" aria-pressed="true">Month</button><button type="button" class="ghost sm" id="lcVW" aria-pressed="false">Week</button></span></div>
   <div id="lcCal" aria-label="Your bets and settled profit by game day"></div>
   <div class="row" style="margin-top:8px"><button type="button" class="ghost sm" id="lcShow">Show this day in Bets you took ›</button></div>
-  <details class="lc-dd" id="lcDayBox" open><summary><b>Bets that day</b> <span class="meta" id="lcDayN"></span></summary><div id="lcDayList"></div></details>   <!-- v5.121 (owner: click a day and see ALL the bets for that day, with the bet and the possible win) -->
+  <details class="lc-dd" id="lcDayBox"><summary><b>Bets that day</b> <span class="meta" id="lcDayN"></span></summary><div id="lcDayList"></div></details>   <!-- v5.121 (owner: click a day and see ALL the bets for that day, with the bet and the possible win) --><!-- v5.138: closed now; the same bets open inside each day of Bets by game day. Kept (not removed) because lcRender fills it and the tests read it -->
   <details class="lc-dd" id="lcCovBox"><summary><b>Cover range breakdown</b> <span class="meta" id="lcBandSub"></span></summary>
+  <div class="lc-bandctl"><label class="meta" for="lcBandDays">Days</label> <select id="lcBandDays" class="bar-sel" aria-label="Cover range breakdown: which days"><option value="day">This day</option><option value="all">All days</option></select> <label class="meta" for="lcBandWho">Who</label> <select id="lcBandWho" class="bar-sel" aria-label="Cover range breakdown: who placed the bets"><option value="all">All</option><option value="autopilot">Autopilot</option><option value="handsfree">Hands-free</option><option value="manual">Manual</option></select></div>   <!-- v5.138 (owner 2026-12-05: compare each band with the winnings; Unknown is the struggle) -->
   <div id="lcBands"></div>
   <details class="help" data-help="lc-bands"><summary>What counts here</summary><p class="hint" style="margin:8px 0 0">Every single of that game day, plus each leg of a parlay built on the Parlays tab (they keep their chance). Each row is 2.5 points of the chance saved when you logged it (La Contadora’s, else a cover you typed, else the model’s): &lt;45%, 45–&lt;47.5%, 47.5–&lt;50% … 77.5–&lt;80%, 80%+, with the name of Augi's 5-point band it sits in, in grey. Bets typed in with no cover, and parlays typed in by hand, are Unknown.<!-- v5.16 (owner: "2.5% like we said") --> A band is a label, not a rule: the bet was already OK by La Contadora, or your own call.</p></details>
   </details>   <!-- v5.121 (owner: Cover range breakdown a dropdown) -->
@@ -3122,14 +3149,31 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
 <!-- v2.63 -->
 <div class="panel">
   <h2>Bets by game day <span class="sub">counted on the day the game is played, not the day you logged it</span></h2>
-  <div class="scroll"><table class="days">
-    <thead><tr><th>Game day</th><th class="num">Bets</th><th class="num">Staked</th><th class="num" title="Played or playing: money you cannot get back unless you cash out. Bets on games not started are listed under it.">🔒 Spent</th><th class="num">W–L–P</th><th class="num">Pending</th><th class="num">Profit</th><th class="num" title="Bets the screener had a stake on when you logged them, vs. ones you took against it (skips, red price checks, games already started). Bets logged before v2.63 weren't tagged.">Screener's list</th></tr></thead>
-    <tbody id="daysBody"></tbody>
-    <tfoot id="daysFoot"></tfoot>
-  </table></div>
+  <div class="scroll"><div class="dtn-wrap"><div class="dtn-row dtn-h"><span class="dtn-l">Year › month › week › game day</span><span class="dtn-c num">Bets</span><span class="dtn-c num">Staked</span><span class="dtn-c num" title="Played or playing: money you cannot get back unless you cash out. Bets on games not started are listed under it.">🔒 Spent</span><span class="dtn-c num">W–L–P</span><span class="dtn-c num">Pending</span><span class="dtn-c num">Profit</span><span class="dtn-c num" title="Bets the screener had a stake on when you logged them, vs. ones you took against it (skips, red price checks, games already started). Bets logged before v2.63 weren't tagged.">Screener's list</span></div>
+    <div id="daysBody" class="dtn-body"></div>
+    <div id="daysFoot" class="dtn-foot"></div>
+  </div></div>   <!-- v5.138 (owner: Year > Month > Week > Day as dropdowns; the old table held the last 7 days only) -->
   <details class="help" data-help="log-days"><summary>What counts here</summary><p class="hint" style="margin:8px 0 0">Profit counts settled bets (wins from your odds and stake, fees included; losses; sales; money lost cancelling), and every open bet as lost until it wins ("on the line"). <b>🔒 Spent</b> is the money on games played or playing, which you can't get back except by cashing out; <b>not started</b> you can still get out of, usually for a small loss.</p>   <!-- v3.67 --></details>   <!-- v4.25: a drop-down -->
 </div>
 
+
+<div class="panel">
+  <h2>Log</h2>
+  <div id="fromBooks" class="from-books" style="display:none"></div>
+  <div id="myPosts" class="from-books my-posts" style="display:none"></div>
+  <details class="panel fold" id="myBooksBox" style="margin:0 0 10px"><summary><h2>📒 My books <span class="sub">every bet exactly as Kalshi, Polymarket US and Novig report it — totals next to your log</span></h2></summary><div id="myBooksBody"></div></details>
+  <div class="log-filter" id="logFilter" style="display:none"></div>
+  <div class="scroll"><table>
+    <thead><tr>
+      <th>Date</th><th>Bet</th><th>Sport</th><th class="num">Your price</th><th class="num" title="The model’s chance when the bet was saved (for a bet typed in + Add a bet: your cover % or the exchanges’ middle price)">Model then</th><!-- v5.14 (Las Karens review 2, item 2): was Fair then; it is the model’s number -->
+      <th class="num">Net EV</th><th class="num">Stake</th><th class="num">Result</th><th class="num">Close (same line)</th><th class="num">CLV</th><th></th>
+    </tr></thead>
+    <tbody id="logBody"></tbody>
+  </table></div>
+  <div class="empty" id="logEmpty">No bets logged. Run a board and press Log on the ones you take.</div>
+</div>
+
+<!-- v5.138 (owner: the Bet log reads top to bottom: calendar, bets by game day, the list; the cards you press once in a while sit at the bottom). Moved, nothing renamed. -->
 <div class="panel">
   <h2>Bets you took</h2>
   <details class="help" data-help="log-took"><summary>Why closing lines matter</summary><p class="hint">Log a bet from the board, then come back after the game starts and enter where the line closed. Closing line value is the only thing that tells you whether an edge was real before you have hundreds of settled bets.</p></details>   <!-- v4.25: a drop-down -->
@@ -3174,22 +3218,6 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
   </div>
   <p class="pl-note" id="plNote" aria-live="polite"></p><!-- v5.13: the free entry note and the known payouts used -->
 </details>
-
-<div class="panel">
-  <h2>Log</h2>
-  <div id="fromBooks" class="from-books" style="display:none"></div>
-  <div id="myPosts" class="from-books my-posts" style="display:none"></div>
-  <details class="panel fold" id="myBooksBox" style="margin:0 0 10px"><summary><h2>📒 My books <span class="sub">every bet exactly as Kalshi, Polymarket US and Novig report it — totals next to your log</span></h2></summary><div id="myBooksBody"></div></details>
-  <div class="log-filter" id="logFilter" style="display:none"></div>
-  <div class="scroll"><table>
-    <thead><tr>
-      <th>Date</th><th>Bet</th><th>Sport</th><th class="num">Your price</th><th class="num" title="The model’s chance when the bet was saved (for a bet typed in + Add a bet: your cover % or the exchanges’ middle price)">Model then</th><!-- v5.14 (Las Karens review 2, item 2): was Fair then; it is the model’s number -->
-      <th class="num">Net EV</th><th class="num">Stake</th><th class="num">Result</th><th class="num">Close (same line)</th><th class="num">CLV</th><th></th>
-    </tr></thead>
-    <tbody id="logBody"></tbody>
-  </table></div>
-  <div class="empty" id="logEmpty">No bets logged. Run a board and press Log on the ones you take.</div>
-</div>
 
 <!-- v2.61 -->
 <div class="panel" id="removedPanel" style="display:none">
@@ -3304,6 +3332,8 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
   </details>
   <div class="meta" id="rpAsOf"></div>
   <div class="meta rp-cover" id="rpCover"></div>
+  <div id="rpDataHealth"></div>   <!-- v5.140: Data health -->
+  <div id="rpAutoHead"></div>   <!-- v5.138 (owner 2026-12-05: "i need to know if my AUTOPILOT and HANDS-FREE are profitable ... on my report and performance"): the profit headline for the two systems, at the top -->
   <div id="rpSoFar"></div>   <!-- v5.07 (Sally agreed, owner BUILD): So far · follows the By grouping, period, count and filters -->
   <div id="rpHead"></div>
   <div id="rpSplit"></div>
@@ -3353,7 +3383,7 @@ button.log.out-hand,:root[data-theme="dark"] button.log.out-hand:not(.parlay):no
 
 </div>
 <script>
-const SCREENER_VERSION='v5.137';
+const SCREENER_VERSION='v5.140';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -5362,8 +5392,9 @@ function bandCover(b, view){ if(!b || b.kind==='parlay') return null; if(view===
     return {p:a, cal:pre /* v4.88 review: taken after the start is shown, not judged */, typed:false, source:'act'}; }
   const unpriced=!!(b.snap && b.snap.model!=null && b.snap.act===null);   /* v4.88 review: a line you changed that no one priced: the card's model number is not this bet's */
   const t=b.cover; if(t && +t.p>0 && +t.p<1) return {p:+t.p, cal:!!t.pre, typed:true, source:'typed'};
+  const pf=b.pinFair&&+b.pinFair.p; if(pf>0 && pf<1) return {p:pf, cal:true, typed:false, source:'pin'};   /* v5.138: the Worker's Pinnacle no-vig chance at placement, for a Hands-free fill with no card */
   const f=toProb(b.fair); if(f>0 && f<1 && !unpriced) return {p:f, cal:true, typed:false, source:'model'}; return null; }
-function bandSrcWord(s){ return s==='act'?'La Contadora':s==='typed'?'typed cover':s==='model'?'model':'none'; }
+function bandSrcWord(s){ return s==='act'?'La Contadora':s==='typed'?'typed cover':s==='pin'?'Pinnacle':s==='model'?'model':'none'; }   /* v5.138: + pin */
 function studyView(){ const el=document.getElementById('studyBand'); return el && el.value==='model' ? 'model' : 'act'; }
 /* v4.99: in a band: a single by its own band; a parlay when one of its legs is (as the calendar's Cover range breakdown counts legs). Hoisted. */
 function logInBand(b,k){ if(!b) return false; if(k>=100){ const w=k-100; if(b.kind==='parlay'){ const L=b.parlay&&b.parlay.pk&&b.parlay.pk.legs; return Array.isArray(L)&&L.length ? L.some(l=>cvRow(+l.p)===w) : w===0; } return logRowOf(b)===w; }   /* v5.16: a 2.5-point row */ if(b.kind==='parlay'){ const L=b.parlay&&b.parlay.pk&&b.parlay.pk.legs; return Array.isArray(L)&&L.length ? L.some(l=>cvBand(+l.p)===k) : k===0; } return logBandOf(b)===k; }
@@ -5422,7 +5453,7 @@ function renderEntryBands(list){ const el=document.getElementById('entryRows'); 
   el.innerHTML=[1,2,3,4,5,6,7,8,9].filter(k=>G[k]).map(k=>{ const g=G[k]; return '<tr><td><span class="cv-chip ep-chip">'+cvNames()[k]+'</span> <span class="meta">'+cvRanges()[k]+'</span></td><td class="num">'+g.n+'</td><td class="num">'+g.pend+'</td><td class="num">'+g.w+'–'+g.l+'–'+g.pu+'</td><td class="num">'+(g.ng?pc(g.be/g.ng):'—')+'</td><td class="num">'+(g.ng?pc(g.w/g.ng):'—')+'</td><td class="num">$'+g.st.toFixed(2)+'</td><td class="num"><b class="'+(g.pl>=0?'pl-up':'pl-down')+dClsR(g.pl,0.01)+'">'+usd(g.pl)+'</b></td><td class="num">'+(g.st>0?(g.pl>=0?'+':'−')+Math.abs(g.pl/g.st*100).toFixed(1)+'%':'—')+'</td></tr>'; }).join(''); }   /* v5.04: ▲/▼ on the entry band profit */
 function logBandChip(b){ const k=logBandOf(b); if(k==null) return ''; if(k===0 && isEntryBet(b)) return entryChip(b);   /* v4.87 */ const c=bandCover(b,'act'), p=c?c.p:null, m=betCover(b);
   const rk=k&&p!=null?cvRow(p):0;   /* v5.17: the chip names the 2.5-point row of this bet’s chance; a tap lists that row */
-  return '<button type="button" class="cv-chip cv-'+k+' lbf" data-band="'+(rk?100+rk:k)+'" title="'+(k?(c.source==='act'?'La Contadora ':c.typed?'Cover you typed ':'Model (no La Contadora chance saved) ')+(p*100).toFixed(1)+'%'+(c.typed?(c.cal?' before the game':' · added after the game started: shown, not judged'):' when you took it')+' · '+cvRowTip(rk)+(c.source==='act' && m && !m.typed && Math.abs(m.p-p)>=0.0005?' · the model said '+(m.p*100).toFixed(1)+'% ('+cvRowName(cvRow(m.p))+')':''):'No cover was saved with this bet')+'. Tap to see only '+(k?cvRowName(rk):'these')+' bets, with their record">'+(k?cvRowName(rk):'no band')+'</button>'; }
+  return '<button type="button" class="cv-chip cv-'+k+' lbf" data-band="'+(rk?100+rk:k)+'" title="'+(k?(c.source==='act'?'La Contadora ':c.typed?'Cover you typed ':c.source==='pin'?'Pinnacle (the Worker order record) ':'Model (no La Contadora chance saved) ')+(p*100).toFixed(1)+'%'+(c.typed?(c.cal?' before the game':' · added after the game started: shown, not judged'):' when you took it')+' · '+cvRowTip(rk)+(c.source==='act' && m && !m.typed && Math.abs(m.p-p)>=0.0005?' · the model said '+(m.p*100).toFixed(1)+'% ('+cvRowName(cvRow(m.p))+')':''):'No cover was saved with this bet')+'. Tap to see only '+(k?cvRowName(rk):'these')+' bets, with their record">'+(k?cvRowName(rk):'no band')+'</button>'; }
 function cvChipActHtml(r){ if(!r) return ''; const a=r.actProb!=null ? r.actProb : null, p=a!=null ? a : r.fairProb, b=cvBand(p); if(!b || p==null) return '';
   return '<span class="cv-chip cv-'+b+'" title="'+(a!=null?'La Contadora '+(a*100).toFixed(1)+'%':'Model '+(p*100).toFixed(1)+'% (no market to blend)')+' · '+cvRowTip(cvRow(p))+(a!=null && r.fairProb!=null && Math.abs(r.fairProb-a)>=0.0005?' · the model says '+(r.fairProb*100).toFixed(1)+'% ('+cvRowName(cvRow(r.fairProb))+')':'')+' (2.5-point rows; a label, not a rule)">'+cvRowName(cvRow(p))+'</span><span class="cv-her" title="'+(a!=null?'La Contadora\u2019s chance that this bet wins. The price is a different number: what the book charges.':'The model\u2019s chance that this bet wins (no market to blend). The price is a different number: what the book charges.')+'">chance '+(p*100).toFixed(1)+'%</span>'; }   /* v4.88; v4.92 (Alonzo: "that is at 39.2 > NOT on the line. lets not confuse me or the bettors"): the band names the chance it comes from, beside it */
 function cvChipHtml(p){ const b=cvBand(p); return b?'<span class="cv-chip cv-'+b+'" title="Projected cover '+(p*100).toFixed(1)+'% · '+cvRowTip(cvRow(p))+' (a label, not a rule)">'+cvRowName(cvRow(p))+'</span>':''; }   /* v5.17: the row name */
@@ -5431,7 +5462,7 @@ function renderStudy(){ const el=document.getElementById('studyRows'); if(!el) r
   const inScope=b=>{ const d=gameDayOf(b); if(scope==='all') return true; if(!d) return false; if(scope==='day') return d===today; if(scope==='month') return d.slice(0,7)===today.slice(0,7);
     const dd=new Date(d+'T12:00:00'); return Math.abs(dd-d0)<7*864e5 && dd<=d0; };
   const G=Array.from({length:17} /* v5.16: the 2.5-point rows (cvRow) */,()=>({n:0,pend:0,w:0,l:0,p:0,pred:0,g:0,cw:0,net:0,money:0})), oSeen=new Set(), inS=logged.filter(b=>b.kind!=='parlay' && inScope(b));
-  const V=studyView(), SRC={act:0, typed:0, model:0, none:0};   /* v4.88: La Contadora (default) or the model */
+  const V=studyView(), SRC={act:0, typed:0, pin:0, model:0, none:0};   /* v5.138: + pin */   /* v4.88: La Contadora (default) or the model */
   inS.forEach(b=>{ const c=bandCover(b,V), p=c?c.p:null, k=c?cvRow(p):0 /* v5.16 */, g=G[k]; g.n++; SRC[c?c.source:'none']++;   // v4.66: a bet with no fair odds saved went into Unlikely at 0% (toProb gives 0); it is "no cover saved" now
     const r=b.sold?'sold':b.result; if(r==='win') g.w++; else if(r==='loss') g.l++; else if(r==='push') g.p++; else if(r!=='sold') g.pend++;
     if((r==='win'||r==='loss') && k && c.cal){ const ok=outcomeKey(b); if(!oSeen.has(ok)){ oSeen.add(ok); g.g++; g.pred+=p; if(r==='win') g.cw++; } }   /* v4.68: hit rate and the prediction once per outcome, and only from a cover known before the game */
@@ -5442,14 +5473,15 @@ function renderStudy(){ const el=document.getElementById('studyRows'); if(!el) r
     return '<tr><td>'+(k?(V==='model'?'<span class="cv-chip cv-'+bd+'">'+cvRowTxt(k)+'</span>':'<button type="button" class="cv-chip cv-'+bd+' lbf" data-band="'+(100+k)+'" title="Tap to see these bets in the Bet log">'+cvRowTxt(k)+'</button>')+' <span class="meta">'+cvRowName(k)+'</span>':(V==='model'?'<span>'+cvRanges()[0]+'</span>':'<button type="button" class="linkbtn lbf" data-band="0" title="Tap to see these bets in the Bet log">'+cvRanges()[0]+'</button>'))+'</td><td class="num">'+g.n+'</td><td class="num">'+g.pend+'</td><td class="num">'+g.w+'–'+g.l+'–'+g.p+'</td><td class="num">'+(avg==null?'—':pc(avg))+'</td><td class="num">'+(hit==null?'—':pc(hit)+(()=>{ const n=g.g, z=1.96, ph=g.cw/n, d=1+z*z/n, c=(ph+z*z/(2*n))/d, h=z*Math.sqrt(ph*(1-ph)/n+z*z/(4*n*n))/d; return '<div class="meta" title="95% Wilson range: with '+n+' outcomes the true rate is likely in here">'+Math.round(Math.max(0,c-h)*100)+'–'+Math.round(Math.min(1,c+h)*100)+'%</div>'; })() /* v4.88 */)+'</td><td class="num">'+(avg==null||hit==null?'—':(hit>=avg?'+':'−')+(Math.abs(hit-avg)*100).toFixed(1)+' pts')+'</td><td class="num '+(g.net>=0?'pl-up':'pl-down')+(g.money?dClsR(g.net,0.01):'')+'">'+(g.money?usd(g.net):'—')+'</td></tr>'; }).join('')||'<tr><td colspan="8" class="meta">No singles in this range yet.</td></tr>';   /* v5.04: ▲/▼ on the band study net */
   const graded=G.reduce((t,g)=>t+g.w+g.l,0), n=G.reduce((t,g)=>t+g.n,0), sm=document.getElementById('studySum');
   const oc=outcomeCounts(inS);
-  if(sm) sm.textContent='Band source: '+(V==='model'?'Model':'La Contadora')+' · '+SRC.act+' La Contadora · '+SRC.typed+' typed · '+SRC.model+' model'+(SRC.none?' · '+SRC.none+' none':'')+' · '+n+' singles · '+oc.tickets+' settled tickets · '+oc.outcomes+' unique outcomes · '+oc.games+' unique games · '+graded+' graded wins and losses'+(graded<30?' · early sample: small groups swing a lot, so do not change rules from this yet':' · a band whose hit rate stays below its average prediction over hundreds of bets is the model being too sure'); }
+  if(sm) sm.textContent='Band source: '+(V==='model'?'Model':'La Contadora')+' · '+SRC.act+' La Contadora · '+SRC.typed+' typed'+(SRC.pin?' · '+SRC.pin+' Pinnacle':'')+' · '+SRC.model+' model'+(SRC.none?' · '+SRC.none+' none':'')+' · '+n+' singles · '+oc.tickets+' settled tickets · '+oc.outcomes+' unique outcomes · '+oc.games+' unique games · '+graded+' graded wins and losses'+(graded<30?' · early sample: small groups swing a lot, so do not change rules from this yet':' · a band whose hit rate stays below its average prediction over hundreds of bets is the model being too sure'); }
 /* v4.36 (Alonzo: "Build", Augi's screens step 3 of 5: the Bet log): Augi's bet calendar on our log. A month of game days (each: bets and the
    settled profit, grey while only open bets), tap a day for its summary (bets, staked, settled profit, in play, to play, pending), the daily max
    as a bar (cfg.dayMax, our version of his daily goal), his cover range breakdown for that day (singles, plus parlay legs from the Parlays tab),
    his Track by Daily / Weekly / Monthly table (settled profit and ROI only, by game day), and his bet-import file (augi-bet-import v1), checked
    ticket by ticket before it is saved. Our records, betProfit, heldValue and the 4-hour rule are unchanged. */
-var lcMonth=ctDay(Date.now()).slice(0,7), lcDay=ctDay(Date.now()), lcPeriod='day', lcRows=[];
+var lcMonth=ctDay(Date.now()).slice(0,7), lcDay=ctDay(Date.now()), lcPeriod='day', lcRows=[], lcBandAll=false, lcBandWho='all' /* v5.138: the Cover range breakdown's own two choices */;
 try{ lcPeriod=localStorage.getItem('mbev.lcPeriod')||'day'; }catch(e){}
+var lcView='month', lcWk='';   /* v5.140: Month | Week toggle of the Bet log calendar; lcWk is the Sunday that starts the week shown */
 function lcUsd(v){ return (v>0.005?'+':v<-0.005?'−':'')+'$'+Math.abs(v).toFixed(2); }
 /* v5.133 (owner 2026-12-03: "Starting Sunday for me"): a week is Sunday to Saturday, like the calendar rows; it was Monday to Sunday */
 function lcWeekOf(d){ const t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()-t.getUTCDay()); return t.toISOString().slice(0,10); }
@@ -5460,14 +5492,26 @@ function lcStats(list){ const g={n:0,pend:0,w:0,l:0,p:0,staked:0,stSet:0,profit:
     if(pr==null){ g.pend++; return; } g.settled+=b.sold?0:1; g.profit+=pr; g.stSet+=st; });
   return g; }
 function lcTabGroups(){ return [['clair','under 45%',[1]],['lucky','45–50%',[2,3]],['dado','50–55%',[4,5]],['volado','55–60%',[6,7]],['parejo','60–65%',[8,9]],['safe','65–70%',[10,11]],['tranqui','70–75%',[12,13]],['boring','75%+',[14,15,16]]]; }   /* v5.102: the chance tabs and the 2.5-point rows each one holds (the same unions as tabRowIds), hoisted */
-function lcBands(day){ const C=Array(10).fill(0), S=Array(17).fill(0); let n=0;   /* v4.68: a single with no cover is "no cover" (cvBand(null) gave Unlikely), and a typed cover counts */   /* v5.16: S = the same picks in the 2.5-point rows (cvRow); S[0] = C[0], no cover */
-  logged.forEach(b=>{ if(gameDayOf(b)!==day) return;
-    if(b.kind==='parlay'){ const L=b.parlay&&b.parlay.pk&&b.parlay.pk.legs; if(Array.isArray(L)&&L.length) L.forEach(l=>{ C[cvBand(+l.p)]++; S[cvRow(+l.p)]++; /* v5.16 */ n++; });
-      else { const k=+(b.parlay&&b.parlay.picks)||0; C[0]+=k; S[0]+=k; n+=k; } return; }
-    C[logBandOf(b)||0]++; S[logRowOf(b)||0]++; /* v5.16 */ n++; });
-  return {C,S,n}; }
+/* v5.138 (owner 2026-12-05: "compare to the WINNINGS so we can TWEAK and know to bet mostly in that Band. BUT, Unknown is what i struggle with"): who placed a bet, for the band panel. Hands-free and Autopilot are as Reports reads them (betSysOf); a book fill with no card is "fill"; everything else, untagged ones too, is by hand. Hoisted. */
+function bandWho(b){ const y=betSysOf(b); return y==='autopilot'?'autopilot':y==='handsfree'?'handsfree':y==='fill'?'fill':'hand'; }
+function bandWhoOk(b, who){ if(!who || who==='all') return true; const y=bandWho(b); return who==='manual' ? (y==='hand' || y==='fill') : y===who; }
+/* day: a game day, or 'all' for every day; who: all / autopilot / handsfree / manual. R[k] = the singles in row k (a parlay settles as one ticket, so its legs are counted but have no result of their own here); U = the "no cover" picks by who placed them. */
+function lcBands(day, who){ const C=Array(10).fill(0), S=Array(17).fill(0), R=Array.from({length:17},()=>[]), U={handsfree:0, autopilot:0, hand:0, fill:0}; let n=0;   /* v4.68: a single with no cover is "no cover" (cvBand(null) gave Unlikely), and a typed cover counts */   /* v5.16: S = the same picks in the 2.5-point rows (cvRow); S[0] = C[0], no cover */
+  logged.forEach(b=>{ if(day!=='all' && gameDayOf(b)!==day) return; if(!bandWhoOk(b,who)) return; const w=bandWho(b);
+    if(b.kind==='parlay'){ const L=b.parlay&&b.parlay.pk&&b.parlay.pk.legs; if(Array.isArray(L)&&L.length) L.forEach(l=>{ C[cvBand(+l.p)]++; const r=cvRow(+l.p); S[r]++; /* v5.16 */ if(!r) U[w]++; n++; });
+      else { const k=+(b.parlay&&b.parlay.picks)||0; C[0]+=k; S[0]+=k; U[w]+=k; n+=k; } return; }
+    C[logBandOf(b)||0]++; const r=logRowOf(b)||0; S[r]++; R[r].push(b); if(!r) U[w]++; /* v5.16 */ n++; });
+  return {C,S,n,R,U}; }
+/* v5.138: one band's settled results, from rpAgg (the same money as Reports): W-L-P, the actual win rate next to the average chance the decision trusted on those same won-or-lost bets, profit, ROI, and the open bets apart. */
+function bandResult(list){ if(!list.length) return null; const x=rpAgg(list,[]), wl=list.filter(b=>b.result==='win'||b.result==='loss'), ch=wl.map(b=>{ const c=bandCover(b,'act'); return c?c.p:null; }).filter(p=>p!=null), avg=ch.length?ch.reduce((t,v)=>t+v,0)/ch.length:null;
+  const pin=list.filter(b=>{ const c=bandCover(b,'act'); return c && c.source==='pin'; }).length; return {n:x.n, w:x.w, l:x.l, p:x.p, open:x.pend, hit:x.hit, avg, pin, profit:x.profit, roi:x.roi, settled:x.n-x.pend}; }
+function bandUnkHtml(B){ if(!B.S[0]) return ''; const nm={handsfree:'Hands-free', autopilot:'Autopilot', hand:'Manual (from a card)', fill:'Book fill with no card'};
+  return '<div class="lc-unk"><div class="meta">Who placed the '+B.S[0]+' with no cover:</div>'+['handsfree','autopilot','hand','fill'].filter(w=>B.U[w]).map(w=>{ const L=B.R[0].filter(b=>bandWho(b)===w), r=bandResult(L), ex=B.U[w]-L.length, lab=nm[w]+' · '+B.U[w]+' no cover'+(ex>0?' ('+ex+' parlay pick'+(ex===1?'':'s')+', no result of their own)':'');
+    return r?bandResHtml(r,lab):'<div class="meta lc-res"><b>'+esc(lab)+'</b></div>'; }).join('')+'</div>'; }
+function bandResHtml(r, lab){ if(!r) return ''; const wl=r.w+r.l, win=r.hit==null?'no win rate yet':'won '+(r.hit*100).toFixed(1)+'% of '+wl+(r.avg!=null?' · chance '+(r.avg*100).toFixed(1)+'%':'');
+  return '<div class="meta lc-res">'+(lab?'<b>'+esc(lab)+'</b> · ':'')+r.n+' single'+(r.n===1?'':'s')+' · '+r.w+'–'+r.l+'–'+r.p+' · '+win+' · profit <b class="'+rpCls(r.profit)+'">'+(r.settled?lcUsd(r.profit):'—')+'</b> · ROI <b class="'+rpCls(r.roi||0,0.001)+'">'+rpPct(r.roi)+'</b>'+(r.open?' · '+r.open+' open (not counted)':'')+(r.pin?' · '+r.pin+' banded by Pinnacle chance':'')+'</div>'; }
 /* v5.133 (owner 2026-12-03, control page: "So i can see the Autopilot, Hands-free and Manual bets along with its total"; A10 adds the results and the game states): a small summary of the bets MADE today (Central day of snap.at), by who placed them, kept in localStorage for the control page. By hand = hand + fill + untagged. Display only: a derived number, written in its own try, never in the way of a log save. Stake = the money put in (a free bet is $0). */
-function daySysWrite(){ const day=ctDay(Date.now()), by={hand:[],fill:[],autopilot:[],handsfree:[],none:[]};
+function daySysWrite(){ try{ autoHeadWrite(); }catch(e){} /* v5.138 */ const day=ctDay(Date.now()), by={hand:[],fill:[],autopilot:[],handsfree:[],none:[]};
   (logged||[]).forEach(b=>{ try{ const at=Date.parse(b&&b.snap&&b.snap.at); if(!isFinite(at) || ctDay(at)!==day) return; const y=betSysOf(b); (by[(y==='hand'||y==='fill'||y==='autopilot'||y==='handsfree')?y:'none']).push(b); }catch(e){} });
   const out={}; Object.keys(by).forEach(k=>{ const L=by[k], a=rpAgg(L,[]) /* v5.133 (A10): the results and the profit are rpAgg's own (lcStats), never a second sum */; let played=0, playing=0, toPlay=0, later=0;
     L.forEach(b=>{ try{ if(String(gameDayOf(b)||'')>day){ later++; return; } if(betProfit(b)!=null) played++; else if(betLocked(b)) playing++; else toPlay++; }catch(e){} });   /* the same three tests as the TODAY strip (renderTodayBar): a result = played; a started game = playing; else to play; a game on a later day = later */
@@ -5485,7 +5529,10 @@ function lcDayRows(day){ const L=logged.filter(b=>gameDayOf(b)===day);   /* v5.1
   return {n:L.length, html:L.length?'<div class="scroll"><table class="days"><thead><tr><th>Bet</th><th>Book</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody>'+L.map(row).join('')+'</tbody></table></div>':'<div class="hint">No bets on this day.</div>'}; }
 function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return;
   const days=calDays('All'), today=ctDay(Date.now()), [Y,M]=lcMonth.split('-').map(Number), first=new Date(Date.UTC(Y,M-1,1)), nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
-  document.getElementById('lcTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+  const wkMode=lcView==='week'; if(wkMode && !lcWk) lcWk=lcWeekOf(lcDay);   /* v5.140 */
+  const wkEnd=wkMode?new Date(new Date(lcWk+'T12:00:00Z').getTime()+6*86400000).toISOString().slice(0,10):'';
+  document.getElementById('lcTitle').textContent=wkMode?new Date(lcWk+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+' \u2013 '+new Date(wkEnd+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+  try{ const pv=document.getElementById('lcPrev'), nx=document.getElementById('lcNext'); if(pv) pv.setAttribute('aria-label',wkMode?'Previous week':'Previous month'); if(nx) nx.setAttribute('aria-label',wkMode?'Next week':'Next month'); const vm=document.getElementById('lcVM'), vw=document.getElementById('lcVW'); if(vm){ vm.setAttribute('aria-pressed',String(!wkMode)); vm.classList.toggle('on',!wkMode); } if(vw){ vw.setAttribute('aria-pressed',String(wkMode)); vw.classList.toggle('on',wkMode); } }catch(e){}
   /* v5.133 (owner 2026-12-03: "i need to show the missing days. grey them out"; "i love to go by week"; "Starting Sunday for me"): the days of the neighbouring months fill the first and last rows (greyed, like Performance > Results by day), and every row of seven ends with that week's total. Display only: the totals add the same days[k] the cells show. */
   const lead=first.getUTCDay(), tail=(7-((lead+nd)%7))%7, mdOf=k=>(+k.slice(5,7))+'/'+(+k.slice(8,10));
   const cell=(k,dn,adj)=>{ const x=days[k];
@@ -5499,6 +5546,7 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
   const grid=[]; for(let i=lead;i>=1;i--){ const dt=new Date(Date.UTC(Y,M-1,1-i)); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),true]); }
   for(let d=1; d<=nd; d++) grid.push([lcMonth+'-'+String(d).padStart(2,'0'),d,false]);
   for(let i=1;i<=tail;i++){ const dt=new Date(Date.UTC(Y,M,i)); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),true]); }
+  if(wkMode){ grid.length=0; for(let i=0;i<7;i++){ const dt=new Date(new Date(lcWk+'T12:00:00Z').getTime()+i*86400000); grid.push([dt.toISOString().slice(0,10),dt.getUTCDate(),false]); } }   /* v5.140: week view = the same cells and the same days[k] data, just seven of them */
   let h='<div class="lc-g">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<div class="lc-dow">'+d+'</div>').join('')+'<div class="lc-dow lc-wkh">Week</div>';
   for(let i=0;i<grid.length;i++){ h+=cell(grid[i][0],grid[i][1],grid[i][2]);
     if(i%7===6){ const wk=grid.slice(i-6,i+1); let wn=0, wp=0, wS=0, wo=0, ww=0, wl=0, wpu=0;
@@ -5535,11 +5583,12 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
   document.getElementById('lcMaxL').innerHTML=mx>0?'<b>$'+used.toFixed(2)+'</b> of your $'+mx.toFixed(2)+' daily max'+(used>=mx-1e-9?' · <b>reached</b>':' · $'+(mx-used).toFixed(2)+' left'):'Daily max is off (Settings › Stakes)';
   bar.hidden=!(mx>0); bar.max=mx>0?mx:1; bar.value=Math.min(used,mx>0?mx:1);
   try{ const R=lcDayRows(lcDay), lb=document.getElementById('lcDayList'); if(lb){ lb.innerHTML=R.html; const ln=document.getElementById('lcDayN'); if(ln) ln.textContent='('+R.n+')'; } }catch(e){ console.error(e); }   /* v5.121 */
-  const B=lcBands(lcDay); document.getElementById('lcBandSub').textContent=B.n?'· '+B.n+' pick'+(B.n===1?'':'s')+(logged.some(b=>b.kind==='parlay' && gameDayOf(b)===lcDay)?' (each parlay leg counted as a pick; Reports counts tickets)':''):'';   /* v5.00 (Karens: calendar and Reports band counts differ) */
+  const B=lcBands(lcBandAll?'all':lcDay, lcBandWho); document.getElementById('lcBandSub').textContent=B.n?'· '+B.n+' pick'+(B.n===1?'':'s')+(logged.some(b=>b.kind==='parlay' && (lcBandAll || gameDayOf(b)===lcDay) && bandWhoOk(b,lcBandWho))?' (each parlay leg counted as a pick; Reports counts tickets)':''):'';   /* v5.00 (Karens: calendar and Reports band counts differ) */
   document.getElementById('lcBands').innerHTML=B.n?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,0].map(k=>{ const c=B.S[k], pc=c/B.n*100, bd=cvRowBand(k); if(!c&&!k) return ''; const G=lcTabGroups().find(g=>g[2][0]===k), gh=G?(()=>{ const t=G[2].reduce((q,r)=>q+B.S[r],0); return '<div class="lc-grp"><b>'+G[1]+'</b> <span class="meta">'+esc(tabProName(G[0]))+' · '+t+' bet'+(t===1?'':'s')+' · '+(t/B.n*100).toFixed(1)+'%</span></div>'; })():'';   /* v5.102 (queue N22): each chance tab heads its own rows, with its percent, its professional name and a subtotal */   /* v5.16 (owner: "between <45%, 45-<47.5% ... to get more in detail"): the 16 fixed 2.5-point rows, every one listed as the 9 bands were, the band name in grey; then no cover */
-    const tap=c?' title="Tap to see these '+c+' bet'+(c===1?'':'s')+' of '+esc(dayLabel(lcDay))+' in the Bet log" data-day="'+esc(lcDay)+'"':'';   /* v4.99 (Alonzo: "i want to click on the Unlikely and see which ones they are") */
-    return gh+'<div class="lc-band"><span>'+(k?(c?'<button type="button" class="cv-chip cv-'+bd+' lbf lc-step"'+tap+' data-band="'+(100+k)+'">'+cvRowTxt(k)+'</button>':'<span class="cv-chip cv-'+bd+' lc-step">'+cvRowTxt(k)+'</span>')+' <span class="meta">'+cvRowName(k)+'</span>':(c?'<button type="button" class="linkbtn lbf"'+tap+' data-band="0">Unknown</button>':'Unknown')+' <span class="meta">· '+cvRanges()[0]+'</span>')+'</span><div class="lc-track"><div class="lc-fill" style="width:'+pc.toFixed(1)+'%"></div></div><b>'+c+' · '+pc.toFixed(1)+'%</b></div>'; }).join('')
-    : '<div class="meta">No bets on this game day.</div>';
+    const tap=c?' title="Tap to see these '+c+' bet'+(c===1?'':'s')+(lcBandAll?'':' of '+esc(dayLabel(lcDay)))+' in the Bet log"'+(lcBandAll?'':' data-day="'+esc(lcDay)+'"'):'';   /* v5.138: All days: no day filter */   /* v4.99 (Alonzo: "i want to click on the Unlikely and see which ones they are") */
+    return gh+'<div class="lc-band"><span>'+(k?(c?'<button type="button" class="cv-chip cv-'+bd+' lbf lc-step"'+tap+' data-band="'+(100+k)+'">'+cvRowTxt(k)+'</button>':'<span class="cv-chip cv-'+bd+' lc-step">'+cvRowTxt(k)+'</span>')+' <span class="meta">'+cvRowName(k)+'</span>':(c?'<button type="button" class="linkbtn lbf"'+tap+' data-band="0">Unknown</button>':'Unknown')+' <span class="meta">· '+cvRanges()[0]+'</span>')+'</span><div class="lc-track"><div class="lc-fill" style="width:'+pc.toFixed(1)+'%"></div></div><b>'+c+' · '+pc.toFixed(1)+'%</b></div>'+(k?bandResHtml(bandResult(B.R[k])):bandUnkHtml(B)); }).join('')
+    : '<div class="meta">No bets '+(lcBandAll?'yet':'on this game day')+(lcBandWho!=='all'?' for this choice':'')+'.</div>';   /* v5.138: each row shows its settled results; Unknown is split by who placed it */
+  { const d1=document.getElementById('lcBandDays'), w1=document.getElementById('lcBandWho'); if(d1 && d1.value!==(lcBandAll?'all':'day')) d1.value=lcBandAll?'all':'day'; if(w1 && w1.value!==lcBandWho) w1.value=lcBandWho; }   /* v5.138 */
   const sel=document.getElementById('lcPeriod'); if(sel.value!==lcPeriod) sel.value=lcPeriod;
   const G=new Map(); logged.forEach(b=>{ const k=lcPeriodOf(gameDayOf(b),lcPeriod); if(!k) return; if(!G.has(k)) G.set(k,[]); G.get(k).push(b); });
   const lost=new Map(); removedBets.forEach(b=>{ if(!(b.lost>0)) return; const k=lcPeriodOf(gameDayOf(b),lcPeriod); if(k) lost.set(k,(lost.get(k)||0)+b.lost); });
@@ -5637,8 +5686,10 @@ function lcImpPaint(){ const el=document.getElementById('lcImpList');
   document.getElementById('lcImpSave').hidden=!lcRows.length && !(window._lcFix||[]).length; lcImpSay(''); }   // v5.29: a new list clears the answer under Save
 document.addEventListener('click',e=>{ const t=e.target; if(!t.closest || !t.closest('#lcPanel')) return;
   const d=t.closest('.lc-d'); if(d){ lcDay=d.dataset.day; lcRender(); return; }
+  if(t.closest('#lcVM')||t.closest('#lcVW')){ if(t.closest('#lcVW')){ lcView='week'; lcWk=lcWeekOf(lcDay); } else { const we=new Date(new Date((lcWk||lcWeekOf(lcDay))+'T12:00:00Z').getTime()+6*86400000).toISOString().slice(0,10); lcMonth=(lcWk && lcDay>=lcWk && lcDay<=we)?lcDay.slice(0,7):(lcWk||lcDay).slice(0,7); lcView='month'; } lcRender(); return; }   /* v5.140 */
+  if(lcView==='week' && (t.closest('#lcPrev')||t.closest('#lcNext'))){ lcWk=new Date(new Date(lcWk+'T12:00:00Z').getTime()+(t.closest('#lcPrev')?-7:7)*86400000).toISOString().slice(0,10); lcMonth=lcWk.slice(0,7); lcRender(); return; }   /* v5.140 */
   if(t.closest('#lcPrev')||t.closest('#lcNext')){ const [y,m]=lcMonth.split('-').map(Number), n=new Date(Date.UTC(y,m-1+(t.closest('#lcPrev')?-1:1),1)); lcMonth=n.toISOString().slice(0,7); lcRender(); return; }
-  if(t.closest('#lcToday')){ lcDay=ctDay(Date.now()); lcMonth=lcDay.slice(0,7); lcRender(); return; }
+  if(t.closest('#lcToday')){ lcDay=ctDay(Date.now()); lcMonth=lcDay.slice(0,7); lcWk=lcWeekOf(lcDay); lcRender(); return; }   /* v5.140: lcWk */
   if(t.closest('#lcShow')){ logDayFilter=lcDay; renderLog(); const f=document.getElementById('logFilter'); if(f) setTimeout(()=>f.scrollIntoView({block:'start',behavior:'smooth'}),50); return; }
   if(t.closest('#lcImpSave')){ const msg=document.getElementById('lcImpMsg'); let add=0, skip=0, fixed=0; const out=[], fixes=[];
     { const on=document.querySelectorAll('#lcImpList .lc-on:checked').length; if(!on){ const bl=[...document.querySelectorAll('#lcImpList .lc-shot:not(.lc-had)')].filter(b=>{ const c=b.querySelector('.lc-on'); return c && c.disabled; });   // v5.29: nothing ticked: say why, at the first blocked row
@@ -5661,6 +5712,7 @@ document.addEventListener('click',e=>{ const t=e.target; if(!t.closest || !t.clo
     }catch(err){ msg.textContent='Not saved: '+err.message; lcImpSay(msg.textContent, false); }   // v5.29: + under the Save button
     return; } });
 document.addEventListener('change',async e=>{ const t=e.target;
+  if(t && (t.id==='lcBandDays' || t.id==='lcBandWho')){ if(t.id==='lcBandDays') lcBandAll=t.value==='all'; else lcBandWho=t.value; lcRender(); return; }   /* v5.138 */
   if(t && t.id==='lcPeriod'){ lcPeriod=t.value; try{ localStorage.setItem('mbev.lcPeriod',lcPeriod); }catch(_){} lcRender(); return; }
   if(!t || t.id!=='lcFile') return; if(lcShotPick(t)) return;   /* v5.28: a picture goes to the AI helper (lcShotRun); a .json file as before */
   const msg=document.getElementById('lcImpMsg'); lcRows=[]; window._lcFix=[]; lcImpPaint();
@@ -8334,7 +8386,11 @@ function workerSysOfFill(f, r){ try{ const st=(typeof apStatus!=='undefined')?ap
   if(f && f.book==='novig' && !f.order && f.ref && f.outcome){ const k='hf:'+f.ref+':'+f.outcome; if(os.some(x=>placed(x) && String(x.key||'')===k)) return 'handsfree'; }
   return r?workerSysOf(r):null; }catch(e){ return null; } }
 /* v5.133: the system the Worker's order record proves for a saved bet, kept beside the snapshot (the snapshot is never rewritten). Set only on an exact order-number match. */
-function fillSysMark(b, f){ try{ if(!b || !f || !f.order) return false; const y=workerSysOfFill(f, null); if(y!=='handsfree' && y!=='autopilot') return false; if(b.wsys===y) return false; b.wsys=y; b.wsysBy=String(f.order); return true; }catch(e){ return false; } }
+/* v5.138 (owner 2026-12-05: "Unknown is what i struggle with, im thinking its the Handsfree Pinnacle discrep"): a Hands-free fill is logged with no card (autoAddFromDesc), so it has no La Contadora chance, no typed cover and no model fair, and lands in Unknown. The Worker's own order record (the status list, Worker v3.77) keeps Pinnacle's no-vig chance for the side it ordered at placement (order.pin.fair). Kept here beside the bet, on an exact order-number match only, never inside the snap and never guessed. Labelled "Pinnacle" in the band panel. Display only. */
+function fillPinMark(b, f){ try{ if(!b || !f || !f.order || (b.pinFair && b.pinFair.p>0)) return false; const st=(typeof apStatus!=='undefined')?apStatus:null, os=((st&&st.orders)||[]).concat((typeof apOrdersAll!=='undefined'&&apOrdersAll)||[]);
+  const o=os.find(x=>x && x.orderId!=null && String(x.orderId)===String(f.order) && x.pin && +x.pin.fair>0 && +x.pin.fair<1 && /placed|filled|open/i.test(String(x.result||'placed'))); if(!o) return false;
+  b.pinFair={p:+(+o.pin.fair).toFixed(4), at:o.pin.at||null, order:String(f.order)}; return true; }catch(e){ return false; } }
+function fillSysMark(b, f){ try{ if(!b || !f || !f.order) return false; const y=workerSysOfFill(f, null); if(y!=='handsfree' && y!=='autopilot') return false; let ch=false; if(b.wsys!==y){ b.wsys=y; b.wsysBy=String(f.order); ch=true; } if(fillPinMark(b,f)) ch=true; return ch; }catch(e){ return false; } }
 /* v5.133: who placed a saved bet, for display. 1) the Worker's order record (wsys); 2) the tag saved with the bet; 3) a bet the app logged from a book fill with no card reads "fill", not "hand" (the old Desc path stamped hand). Display only. */
 function betSysOf(b){ const c=b&&b.snap&&b.snap.cap, s=c&&c.system?c.system:''; if(b && (b.wsys==='handsfree'||b.wsys==='autopilot')) return b.wsys; if(s==='hand' && b.autoFrom && !b.made) return 'fill'; return s; }
 function capSnap(r){ try{ const st=Date.parse((r.gameInfo&&r.gameInfo.startISO)||r.gameStart||''), as=autoSentGet(), k=pxKey(r);
@@ -8702,21 +8758,41 @@ function dayCells(d,goal,bank){   // v5.14 (owner 11/15): no daily bet goal, so 
       : (d.on||d.against||d.extra) ? d.on+' on'+(d.against?' · <span class="pl-down">'+d.against+' against</span>':'')+(d.extra?'<div class="meta">'+d.extra+' 🍀🔮 extra'+(d.extra===1?'':'s')+'</div>':'')+(d.unknown?'<div class="meta">'+d.unknown+' not tagged</div>':'')
       : '<span class="meta">not tagged</span>')+'</td>';
 }
+/* v5.138: Bets by game day. What you open stays open while the page lives (not saved); a day lists its bets when opened. toggle does not bubble, so it is caught on the way down. */
+document.addEventListener('toggle',e=>{ const t=e.target; if(!t || !t.matches || !t.matches('#daysBody details[data-k]')) return;
+  (window._daysOpen=window._daysOpen||{})[t.dataset.k]=t.open;
+  if(t.open && t.dataset.day){ const bx=t.querySelector(':scope > .dtn-bets'); if(bx && !bx.firstChild){ try{ bx.innerHTML=lcDayRows(t.dataset.day).html; }catch(err){ console.error(err); } } } },true);
 function renderDays(){
   const tb=document.getElementById('daysBody'), tf=document.getElementById('daysFoot'); if(!tb) return;
   const cfg=cfgRead(), goal=0, bank=cfg.bank||0;   // v5.14: no goal
   const stats=dayStats(), today=ctDay(Date.now());
   const shift=n=>ctDay(Date.parse(today+'T12:00:00Z')+n*86400e3);
   const list=[]; for(let i=0;i<7;i++) list.push(shift(-i));                          // today and the 6 days before
-  Object.keys(stats).forEach(k=>{ if(k>today && k<=shift(7) && !list.includes(k)) list.push(k); });   // upcoming days with bets
+  Object.keys(stats).forEach(k=>{ if(!list.includes(k) && /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(Date.parse(k+'T12:00:00Z'))) list.push(k); });   /* v5.140: a bad or missing date key never reaches the Year > Month > Week grouping (it threw Invalid time value) */   // v5.138: every game day with a bet (before: only today, 6 days back and upcoming days)
   list.sort().reverse();
-  tb.innerHTML=list.map(day=>'<tr'+(day===today?' class="today"':'')+'><td style="white-space:nowrap">'+dayLabel(day)+
-    (day===today?' <span class="tag t-live">today</span>':'')+'</td>'+dayCells(stats[day]||blankDay(day),goal,bank)+'</tr>').join('');
+  /* v5.138 (owner 2026-12-05): Year > Month > Week > Day, all drop-downs, newest first. A subtotal is the SUM of its days' own numbers (dayStats, the same ones the day rows use), never a recount. A week is Sunday to Saturday like the Track by box (lcWeekOf, v5.133); a week that spans two months is split by day: each day sits under its own month. The current year, month and week start open, the rest closed; what you open stays until the page reloads (not saved). */
+  const OP=(window._daysOpen=window._daysOpen||{}), plus=(t,d)=>{ Object.keys(d).forEach(k=>{ if(typeof d[k]==='number') t[k]=(t[k]||0)+d[k]; }); return t; };
+  const cells=d=>dayCells(d,goal,bank).replace(/<td class="num">/g,'<span class="dtn-c num">').replace(/<\/td>/g,'</span>');
+  const mY=today.slice(0,4), mM=today.slice(0,7), mW=lcWeekOf(today);
+  const fmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+  const addD=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400e3).toISOString().slice(0,10);
+  const monthEnd=m=>{ const t=new Date(m+'-01T12:00:00Z'); t.setUTCMonth(t.getUTCMonth()+1); t.setUTCDate(0); return t.toISOString().slice(0,10); };
+  const open=(k,def)=>(k in OP?!!OP[k]:def);
+  const node=(cls,k,def,label,tot,inner)=>'<details class="dtn '+cls+'" data-k="'+k+'"'+(open(k,def)?' open':'')+'><summary class="dtn-row"><span class="dtn-l">'+label+'</span>'+cells(tot)+'</summary>'+inner+'</details>';
+  const Y={}; list.forEach(day=>{ const y=day.slice(0,4), m=day.slice(0,7), w=lcWeekOf(day); Y[y]=Y[y]||{}; Y[y][m]=Y[y][m]||{}; (Y[y][m][w]=Y[y][m][w]||[]).push(day); });
+  const sumDays=days=>days.reduce((t,day)=>plus(t,stats[day]||blankDay(day)),blankDay(''));
+  const dayRow=day=>{ const d=stats[day]||blankDay(day), k='d'+day, op=open(k,false);
+    return '<details class="dtn dtn-d'+(day===today?' today':'')+'" data-k="'+k+'" data-day="'+day+'"'+(op?' open':'')+'><summary class="dtn-row"><span class="dtn-l" style="white-space:nowrap">'+dayLabel(day)+(day===today?' <span class="tag t-live">today</span>':'')+'</span>'+cells(d)+'</summary><div class="dtn-bets">'+(op?lcDayRows(day).html:'')+'</div></details>'; };
+  const weekNode=(m,w,dd)=>{ const mFirst=m+'-01', mLast=monthEnd(m), a=w>mFirst?w:mFirst, z=addD(w,6)<mLast?addD(w,6):mLast, split=(a!==w||z!==addD(w,6));
+    return node('dtn-w','w'+m+'|'+w,(m===mM&&w===mW),'Week '+fmt(a)+(z!==a?' – '+fmt(z):'')+(split?' <span class="meta">(this month’s days only)</span>':''),sumDays(dd),dd.map(dayRow).join('')); };
+  const monthNode=(y,m)=>{ const wks=Object.keys(Y[y][m]).sort().reverse(), mDays=[].concat(...wks.map(w=>Y[y][m][w]));
+    return node('dtn-m','m'+m,m===mM,'<b>'+new Date(m+'-15T12:00:00Z').toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})+'</b>',sumDays(mDays),wks.map(w=>weekNode(m,w,Y[y][m][w])).join('')); };
+  tb.innerHTML=Object.keys(Y).sort().reverse().map(y=>{ const mons=Object.keys(Y[y]).sort().reverse(), yDays=[].concat(...mons.map(m=>[].concat(...Object.values(Y[y][m]))));
+    return node('dtn-y','y'+y,y===mY,'<b>'+y+'</b>',sumDays(yDays),mons.map(m=>monthNode(y,m)).join('')); }).join('');
   const wk=blankDay('week'); let active=0;
-  list.filter(day=>day<=today).forEach(day=>{ const d=stats[day]; if(!d) return; if(d.bets) active++;
+  list.filter(day=>day<=today && day>=shift(-6)).forEach(day=>{ const d=stats[day]; if(!d) return; if(d.bets) active++;   // v5.138: the footer still adds up the same 7 days (today and the 6 before)
     Object.keys(wk).forEach(k=>{ if(typeof wk[k]==='number') wk[k]+=d[k]; }); });
-  tf.innerHTML='<tr class="total"><td><b>Last 7 days</b>'+(wk.bets?'<div class="meta">'+(wk.bets/7).toFixed(1)+' a day on average</div>':'')+'</td>'+
-    dayCells(wk,0,bank)+'</tr>';
+  tf.innerHTML='<div class="dtn-row dtn-tot"><span class="dtn-l"><b>Last 7 days</b>'+(wk.bets?'<div class="meta">'+(wk.bets/7).toFixed(1)+' a day on average</div>':'')+'</span>'+cells(wk)+'</div>';
 }
 /* v2.63: one line on the Board — today's games */
 function renderTodayLine(){
@@ -9881,7 +9957,8 @@ function playedHtml(b){   // v2.84: "plays" before kickoff, "in progress" until 
   const t=Date.parse(b.start), d=gameDayOf(b), opt={timeZone:'America/Chicago'};
   const day=new Date(t).toLocaleDateString('en-US',{...opt,weekday:'short',month:'numeric',day:'numeric'});
   const tm=new Date(t).toLocaleTimeString('en-US',{...opt,hour:'numeric',minute:'2-digit'});
-  const txt = (Date.now()<t ? 'plays ' : done ? 'played ' : b.result==='?' ? 'final · can\'t auto-grade · ' : Date.now()>t+overAfterH(b)*3600e3 ? 'over · result pending · ' : 'in progress · ')+day+' · '+tm;   // v3.35: game time always; v3.57: over once it is surely finished
+  const sameDay=ctDay(t)===ctDay(Date.now());   /* v5.138 (owner 2026-12-02, queued; 12-05: a bet whose game has not started says so, not "in progress"): the start in Central time, English clock */
+  const txt = (Date.now()<t && !done ? (sameDay ? 'Waiting for the game, starts '+tm : 'Waiting for the game, starts '+day+' · '+tm) : Date.now()<t ? 'plays '+day+' · '+tm : done ? 'played ' : b.result==='?' ? 'final · can\'t auto-grade · ' : Date.now()>t+overAfterH(b)*3600e3 ? 'over · result pending · ' : 'in progress · ')+(Date.now()<t ? '' : day+' · '+tm);   // v3.35: game time always; v3.57: over once it is surely finished
   return '<div style="font-size:12px;'+(d!==b.date?'color:var(--warn)':'')+'" title="game day">'+esc(txt)+'</div>';   // v5.04: 12px floor (was 11.5px)
 }
 /* v3.36: when ESPN can't grade a bet that came from a book fill, use the book's own settlement (Kalshi, Polymarket, Novig) */
@@ -11383,18 +11460,19 @@ function openPlBoard(){
     '<div style="margin-top:6px"><button type="button" class="log sm" id="plbLoad">Load all sports</button> <span class="meta" id="plbMsg"></span></div>'+
     '<div class="meta">'+PLB_SPORTS.length+' sports, one request each (the Worker keeps its own daily limit of 200 inside PropLine’s 1,000). Only games that have not started, with a Pinnacle price under 5 minutes old and the book at the same line.</div><div id="plbOut"></div>';
 }
-async function loadPlBoard(){
-  const msg=document.getElementById('plbMsg'), out=document.getElementById('plbOut'); const books=[].slice.call(document.querySelectorAll('.plbBk')).filter(x=>x.checked).map(x=>x.value);
+async function loadPlBoard(booksOver){   // v5.139: booksOver = the books the all-day cycle uses (no panel needed)
+  const msg=document.getElementById('plbMsg'), out=document.getElementById('plbOut'); const books=Array.isArray(booksOver)?booksOver.slice():[].slice.call(document.querySelectorAll('.plbBk')).filter(x=>x.checked).map(x=>x.value);
   if(!books.length){ if(msg) msg.textContent='tick at least one book'; return; }
   try{ localStorage.setItem('mbev.plb.books',JSON.stringify(books)); }catch(e){}
-  let total=0, notes=[], placeable=0;
+  let total=0, notes=[], placeable=0; window._plbReq=0;
   for(let i=0;i<PLB_SPORTS.length;i++){
     const sp=PLB_SPORTS[i]; if(msg) msg.textContent='loading '+sp.replace(/_/g,' ')+' ('+(i+1)+' of '+PLB_SPORTS.length+')…';
     try{
+      window._plbReq=(window._plbReq||0)+1;   /* v5.139: requests asked of PropLine this press (the load cycle counts them) */
       let r=await fetch(API_BASE+'/propline/board?sport='+encodeURIComponent(sp)+'&books='+encodeURIComponent(books.join(',')),{headers:syncHeaders()}); let j=await r.json();   /* v5.133: let, so a burst retry can replace them */
-      if(!j.ok && j.code==='burst'){ await new Promise(res=>setTimeout(res, Math.min(5, +j.retryAfter||1)*1000)); try{ const r2=await fetch(API_BASE+'/propline/board?sport='+encodeURIComponent(sp)+'&books='+encodeURIComponent(books.join(',')),{headers:syncHeaders()}); const j2=await r2.json(); if(j2 && (j2.ok || j2.code)){ j=j2; r=r2; } }catch(e){} }   /* v5.133: a burst limit: wait the seconds PropLine says (at most 5) and try that sport ONCE more */
+      if(!j.ok && j.code==='burst'){ window._plbReq++; await new Promise(res=>setTimeout(res, Math.min(5, +j.retryAfter||1)*1000)); try{ const r2=await fetch(API_BASE+'/propline/board?sport='+encodeURIComponent(sp)+'&books='+encodeURIComponent(books.join(',')),{headers:syncHeaders()}); const j2=await r2.json(); if(j2 && (j2.ok || j2.code)){ j=j2; r=r2; } }catch(e){} }   /* v5.133: a burst limit: wait the seconds PropLine says (at most 5) and try that sport ONCE more */
       if(!j.ok && j.code==='daily'){ notes.push('PropLine’s daily limit is used up. It starts again at 6:00 PM Central.'); break; }   /* v5.133: their day ends at 00:00 UTC */
-      if(j && j.ok && j.idle){ notes.push(sp.replace(/_/g,' ')+': no games listed (no request spent)'); mergeRows('api:propline:'+sp, []); continue; }   /* v5.133: the Worker skipped an idle sport for free; its old rows clear as an empty reply did before */
+      if(j && j.ok && j.idle){ window._plbReq--; notes.push(sp.replace(/_/g,' ')+': no games listed (no request spent)'); mergeRows('api:propline:'+sp, []); continue; }   /* v5.133: the Worker skipped an idle sport for free; its old rows clear as an empty reply did before */
       if(!j.ok){ notes.push(sp+': '+(j.error||j.note||('HTTP '+r.status))); if(j.code==='cap'||j.code==='low'||j.code==='bad_key'||j.code==='no_key'||r.status===401) break; continue; }
       const rows=plbToRows(j), srcKey='api:propline:'+sp; mergeRows(srcKey, rows); total+=rows.length;
     }catch(e){ notes.push(sp+': can’t reach the Worker'); break; }
@@ -11609,7 +11687,7 @@ async function loadSbapi(fresh){
     if(res.status===401) throw new Error('locked — enter the screener passphrase in Settings → Screener passphrase');
     if(!res.ok){ let j={}; try{ j=await res.json(); }catch(e){} throw new Error(j.error||('Worker returned '+res.status)); }
     const cached=res.headers.get('x-sb-cached')==='1', left=res.headers.get('x-sb-remaining'), lim=res.headers.get('x-sb-limit'), at=res.headers.get('x-sb-at');
-    if(!cached && left){ try{ localStorage.setItem('mbev.sbq', JSON.stringify({left:+left, limit:+lim||150, day:todayCT()})); }catch(e){} }
+    if(!cached && left){ try{ localStorage.setItem('mbev.sbq', JSON.stringify({left:+left, limit:+lim||150, day:todayCT(), utc:new Date().toISOString().slice(0,10) /* v5.139: the same UTC day the load cycle counts by */})); }catch(e){} }
     const data=await res.json(), {rows, skip}=sbToRows(data);
     mergeRows('api:sbapi:ev', rows, cached?((t=>t?new Date(t).toISOString():'unknown')(at?(isNaN(+at)?Date.parse(at):+at):NaN)):undefined); if(boardSrc!=='api') showBoardSrc('api');   // v4.61: a saved answer keeps its time
     document.getElementById('savedNote').textContent='';
@@ -12105,7 +12183,7 @@ async function loadSeveral(fresh){
   status.innerHTML=out.map(esc).join('<br>'); bmPaint();
 }
 bmPaint();
-document.getElementById('loadApi').addEventListener('click',()=>bmGet().open?loadSeveral(false):loadApi(false));   // v4.11
+document.getElementById('loadApi').addEventListener('click',()=>{ try{ const g=ldcManualGrey(ldcCfg(), ldcStateRead(Date.now()), Date.now(), window._bpLeft); if(g.grey){ const s=document.getElementById('apiStatus'); if(s) s.textContent=g.why; return; } }catch(e){} return bmGet().open?loadSeveral(false):loadApi(false); });   // v4.11   // v5.139: greyed (with the reason) only when the load cycle is on and the Worker says 0 BettingPros calls are left
 document.getElementById('refreshApi').addEventListener('click',()=>{
   const sev=bmGet().open, k=sev?bmOrder().filter(sp=>bmGet().on.includes(sp)&&(bmSoon(sp)||sportNext[sp]===undefined)).length:1;   // v4.11
   const n=(document.getElementById('apiType').value==='props'?apiPages():2)*k;
@@ -12651,7 +12729,7 @@ function rpKindWord(k){ return RP_KIND[k] || (k?String(k):'Other'); }
 function rpTabOf(b){ if(b.kind==='parlay') return ''; const L=b.snap&&b.snap.listed; if(L){ const a0=b.snap.act!=null?+b.snap.act:NaN; return (L.tab && L.policy!=='tabs-v516' && a0>0 && a0<1) ? (tabOfChance(a0)||L.tab) /* v5.16 (owner: more tabs): a tabs-v476 record (65–70% 60–75%, 55–60% 50–60%) is grouped by today’s tabs from the chance saved with it; the record itself is not rewritten */ : (L.tab||''); }   /* review: an own bet has no tab, as in the CSV */ const a=b.snap&&b.snap.act!=null?+b.snap.act:null; return a!=null?(tabOfChance(a)||''):''; }
 function rpSelOf(b){ const L=b.snap&&b.snap.listed; return L ? (L.status||'') : 'none'; }
 function rpBandOf(b){ const k=logRowOf(b,'act'); return k==null?'':String(k); }   /* v5.16: the 2.5-point row (cvRow), 0 = no cover */
-function rpBandTxt(b){ if(b.kind==='parlay') return 'none (parlay)'; const c=bandCover(b,'act'); if(!c) return 'no band'; const src=c.source==='act'?'La Contadora':c.source==='typed'?'typed':'model'; return cvRowName(cvRow(c.p))+' · '+src; }   // v5.17: row name
+function rpBandTxt(b){ if(b.kind==='parlay') return 'none (parlay)'; const c=bandCover(b,'act'); if(!c) return 'no band'; const src=c.source==='act'?'La Contadora':c.source==='typed'?'typed':c.source==='pin'?'Pinnacle':'model'; return cvRowName(cvRow(c.p))+' · '+src; }   // v5.17: row name
 function rpTeamOf(b){ return String(b.team || (b.kind!=='prop' && b.kind!=='parlay' ? b.name : '') || '').trim(); }
 function rpPlayerOf(b){ return b.kind==='prop' ? String(b.name||'').trim() : ''; }
 function rpRange(){ const today=ctDay(Date.now()), a=RP.anchor||today;
@@ -12737,6 +12815,8 @@ function rpRender(){ const box=document.getElementById('rpPanel'); if(!box) retu
   const parts=[['Overall',S.L,S.Rm],['Singles',S.L.filter(b=>b.kind!=='parlay'),S.Rm.filter(b=>b.kind!=='parlay')],['Parlays',S.L.filter(b=>b.kind==='parlay'),S.Rm.filter(b=>b.kind==='parlay')]];
   document.getElementById('rpSplit').innerHTML=(g.n||g.cancelled)?'<div class="rp-tw"><table class="rp-t rp-sp"><thead><tr><th></th><th class="num">Tickets</th><th class="num">W–L–P</th><th class="num">Settled risked</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Open</th></tr></thead><tbody>'+
     parts.map(([lab,L,Rm])=>{ const x=rpAgg(L,Rm); return '<tr'+(lab==='Overall'?' class="rp-all"':'')+'><td class="rp-bet">'+(lab==='Overall'?'<b>Overall</b>':'· '+lab)+'</td><td class="num" data-l="Tickets">'+x.n+'</td><td class="num" data-l="W–L–P">'+x.w+'–'+x.l+'–'+x.p+'</td><td class="num" data-l="Settled risked">$'+x.stSet.toFixed(2)+'</td><td class="num '+rpCls(x.profit)+'" data-l="Profit">'+lcUsd(x.profit)+'</td><td class="num'+dClsR(x.roi,0.001)+'" data-l="ROI">'+rpPct(x.roi)+'</td><td class="num" data-l="Open">'+x.pend+'</td></tr>'; }).join('')+'</tbody></table></div>':''; /* v5.04: ▲/▼ on the ROI cell, from the shown 0.1% (no colour, as before) */
+  try{ document.getElementById('rpAutoHead').innerHTML=autoHeadHtml(); }catch(e){ console.error(e); }
+  dhPaint(); try{ dhBackupCheck(); }catch(e){}   /* v5.140: Data health card; one read of the Worker's backup list, only when sync is on */   /* v5.138: the profit headline, same helpers as the Automated only section */
   try{ document.getElementById('rpAuto').innerHTML=autoOnlyHtml(S); }catch(e){ console.error(e); document.getElementById('rpAuto').innerHTML='<p class="meta">The Automated only section could not be drawn.</p>'; }   /* v5.131; v5.133: given the period */
   try{ document.getElementById('rpWho').innerHTML=whoPlacedHtml(S)+pcloseHtml(S);   /* v5.133 A11 */ }catch(e){ console.error(e); document.getElementById('rpWho').innerHTML='<p class="meta">The Who placed it section could not be drawn.</p>'; }   /* v5.133 */
   const byDay=(a,b)=>String(rpDayOf(b)||'').localeCompare(String(rpDayOf(a)||''));
@@ -12930,6 +13010,82 @@ function whoPlacedHtml(Sp){
     return '<tr'+(lvl===1?' class="rp-all"':'')+'><td class="rp-bet">'+nm+'</td>'+cell(p,false)+cell(o,true)+'</tr>'; }).join('');
   return '<div class="rp-tw"><table class="rp-t rp-who"><thead><tr><th></th><th class="num" colspan="4">This period: '+esc(lab)+(filt?' · filters on':'')+'</th><th class="num" colspan="6">Ongoing: all time</th></tr><tr><th>Placed by</th><th class="num">Bets</th><th class="num">W–L–P</th><th class="num">Risked (settled)</th><th class="num">Profit</th><th class="num">Bets</th><th class="num">W–L–P</th><th class="num">Risked (settled)</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Open</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
     '<p class="meta">This period follows the period, the basis (game day or date placed) and the filters above. Ongoing is every bet, all time, with no filter. Only settled bets win or lose.</p>'; }
+/* v5.138 (owner 2026-12-05: "more than anything i need to know if my AUTOPILOT and HANDS-FREE are profitable. i need that on my report and performance"): the profit headline for the bets the two systems placed on their own, all time. One row each for Autopilot, Hands-free and both together. Every number is rpAgg's own over the same lists the Automated only section uses (betSysOf), so the two always agree. Display only: it reads saved bets and changes no stake and no decision. Only settled bets win or lose. */
+function autoHeadData(){ const sysL=y=>logged.filter(b=>betSysOf(b)===y), A=sysL('autopilot'), H=sysL('handsfree'), B=logged.filter(b=>{ const y=betSysOf(b); return y==='autopilot'||y==='handsfree'; });
+  const row=(k,lab,L)=>{ const x=rpAgg(L,[]), done=x.w+x.l+x.p; return {k, lab, n:x.n, w:x.w, l:x.l, p:x.p, done, open:x.pend, stSet:+x.stSet.toFixed(2), profit:+x.profit.toFixed(2), roi:x.roi}; };
+  return [row('autopilot','Autopilot',A), row('handsfree','Hands-free',H), row('both','Both together',B)]; }
+function autoHeadSentence(r){ if(!r.done) return 'No settled automatic bets yet: '+r.open+' still open.'; const left=Math.max(0,1000-r.done);
+  return 'So far '+lcUsd(r.profit)+' over '+r.done+' settled bet'+(r.done===1?'':'s')+(left?'; '+left+' more settled bet'+(left===1?'':'s')+' before the 1,000-bet test can say whether the edge is real or luck.':'; the 1,000-bet test can now be read.')+' One bet can lose; only many bets tell.'; }
+function autoHeadHtml(){ const D=autoHeadData(), both=D[2];
+  const tr=r=>'<tr'+(r.k==='both'?' class="rp-all"':'')+'><td class="rp-bet">'+(r.k==='both'?'<b>'+esc(r.lab)+'</b>':esc(r.lab))+'</td><td class="num" data-l="Settled">'+r.done+'</td><td class="num" data-l="W–L–P">'+r.w+'–'+r.l+'–'+r.p+'</td><td class="num '+rpCls(r.profit)+'" data-l="Profit">'+lcUsd(r.profit)+'</td><td class="num '+rpCls(r.roi||0,0.001)+'" data-l="ROI">'+rpPct(r.roi)+'</td><td class="num" data-l="Of the first 1,000">'+r.done+' of 1,000</td><td class="num" data-l="Open">'+r.open+'</td></tr>';
+  return '<div class="rp-box rp-autohead"><b>Are Autopilot and Hands-free profitable?</b> <span class="meta">all time · only bets they placed on their own · only settled bets win or lose</span><div class="rp-tw"><table class="rp-t rp-ahead"><thead><tr><th></th><th class="num">Settled</th><th class="num">W–L–P</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Of the first 1,000</th><th class="num">Open</th></tr></thead><tbody>'+D.map(tr).join('')+'</tbody></table></div><p class="meta rp-ah-s">'+esc(autoHeadSentence(both))+'</p></div>'; }
+function autoHeadWrite(){ try{ localStorage.setItem('mbev.autoHead', JSON.stringify({at:Date.now(), rows:autoHeadData().map(r=>({k:r.k, lab:r.lab, done:r.done, w:r.w, l:r.l, p:r.p, open:r.open, profit:r.profit, roi:r.roi}))})); }catch(e){} }   /* for the control page, which cannot run the screener's helpers */
+/* DH-BEGIN v5.140 Data health: the pure block, the same text in index.html and control.html (a test compares the two). Display only: it reads, it never writes a bet. */
+function dhSensitive(k){ return /pass|key|token|secret|auth|cred|bearer/i.test(String(k)); }   /* v5.140: a key that holds a passphrase, sync key, API key or token is never copied into the download */
+function dhDayNum(s){ var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s||'')); return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000):null; }
+function dhStats(list, today){ var t=dhDayNum(today), days={}, oldest='', newest='', n=0; (list||[]).forEach(function(b){ n++; var d=b&&b.date?String(b.date).slice(0,10):'', x=dhDayNum(d); if(x==null) return; if(!oldest||d<oldest) oldest=d; if(!newest||d>newest) newest=d; if(t!=null && x<=t && x>t-365) days[d]=1; }); return {n:n, oldest:oldest, newest:newest, days:Object.keys(days).length}; }
+function dhBytes(st){ try{ var b=0, c=0, i, k, v; for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0){ v=st.getItem(k); b+=2*(k.length+String(v==null?'':v).length); c++; } } return {ok:true, bytes:b, keys:c}; }catch(e){ return {ok:false, bytes:0, keys:0}; } }
+function dhBackup(st, savedAt, ver){ try{ var ks=[], o={}, left=0, i, k; for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0) ks.push(k); } ks.sort(); ks.forEach(function(x){ if(dhSensitive(x)){ left++; return; } o[x]=st.getItem(x); }); return {kind:'mbev-local-copy', v:1, savedAt:savedAt, screener:ver, keyCount:ks.length-left, leftOut:left, keys:o}; }catch(e){ return null; } }
+function dhFmtBytes(n){ n=+n||0; return n<1024?n+' bytes':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'; }
+function dhAgoDays(ms, now){ return Math.max(0, Math.floor((now-ms)/86400000)); }
+function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div class="dh-r"><span class="dh-l">'+l+'</span><span class="dh-v">'+v+'</span></div>'; }, h='';
+  if(!o.ok){ return '<p class="meta">Could not read the saved data on this device.</p>'+(withBtn?'<button type="button" class="linkbtn" id="dhDl">Download a backup now</button>':''); }
+  h+=r('Bets saved in the log', '<b>'+o.n+'</b>');
+  h+=r('Oldest and newest bet', o.n&&o.oldest?esc(o.oldest)+' to '+esc(o.newest):'no bets yet');
+  h+=r('Days with a bet, last 365', '<b>'+o.days+'</b> of 365');
+  h+='<p class="meta dh-note">A full year of data needs a bet on all 365 days. This number grows as the seasons go by; there is no rush.</p>';
+  h+=r('Sync', o.syncOn?('on'+(o.syncAt?' · last saved '+esc(new Date(o.syncAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):' · not saved from this device yet')):'off · your bets live only on this device');
+  var b=o.bak||{}, bt=b.state==='ok'?'newest cloud backup day '+esc(b.day):b.state==='none'?'the Worker has no daily backup yet':b.state==='fail'?'could not ask the Worker ('+esc(b.why||'no answer')+')':b.state==='off'?'not checked, sync is off':'not checked yet (open Reports in the screener)';
+  h+=r('Cloud backup', bt);
+  h+=r('Browser storage used', o.bytes==null?'could not read':dhFmtBytes(o.bytes)+' · about '+Math.min(100,Math.round(o.bytes/5242880*100))+'% of an assumed 5 MB limit <span class="meta">(an estimate; browsers differ)</span>');
+  var dl=o.lastDl>0?dhAgoDays(o.lastDl, now):null;
+  h+=r('Backup file', dl==null?'never downloaded on this device':'last downloaded '+(dl===0?'today':dl+' day'+(dl===1?'':'s')+' ago'));
+  if(dl==null || dl>7) h+='<p class="meta dh-note">A fresh download once a week is a good habit. It is a file on your own device.</p>';
+  if(withBtn) h+='<button type="button" class="linkbtn" id="dhDl">Download a backup now</button> <span class="meta">Saves your own data as a file. Passphrase, sync key and tokens are left out.</span>';
+  return h; }
+/* DH-END */
+/* v5.140 (owner 2026-12-05: "yes build the data health box"): the Data health card on Reports. Display only plus one download. The pure block above is the same text as control.html. The only network call is one read of the Worker's backup list, and only when sync is on. */
+var DH={bak:null, at:0, busy:false};
+function dhSummary(){ var o={ok:true, at:Date.now()}; try{ var s=dhStats(logged, ctDay(Date.now())); o.n=s.n; o.oldest=s.oldest; o.newest=s.newest; o.days=s.days; var by=dhBytes(localStorage); if(!by.ok) o.ok=false; o.bytes=by.ok?by.bytes:null; o.syncOn=!!(SY&&SY.on); o.syncAt=(SY&&SY.meta&&SY.meta.at)||0; var ld=0; try{ ld=+localStorage.getItem('mbev.lastBackupDl')||0; }catch(e){} o.lastDl=ld; o.bak=DH.bak||(o.syncOn?{state:'wait'}:{state:'off'}); if(!o.syncOn) o.bak={state:'off'}; }catch(e){ o={ok:false}; } return o; }
+function dhCardHtml(){ var o=dhSummary(); try{ if(o.ok) localStorage.setItem('mbev.dataHealth', JSON.stringify({at:o.at, n:o.n, oldest:o.oldest, newest:o.newest, days:o.days, bytes:o.bytes, syncOn:o.syncOn, syncAt:o.syncAt, lastDl:o.lastDl, bak:o.bak})); }catch(e){}   /* counts only, for the control page; no key, no passphrase */
+  return '<div class="rp-box rp-dh"><b>Data health</b> <span class="meta">what is saved on this device and in the cloud</span>'+dhHtml(o, Date.now(), true)+dhStaleLine(o)+dhRestoreUi()+'</div>'; }   /* v5.140: restore button */
+function dhPaint(){ try{ var el=document.getElementById('rpDataHealth'); if(el) el.innerHTML=dhCardHtml(); }catch(e){ console.error(e); } }
+async function dhBackupCheck(){ if(DH.busy) return; if(!(SY&&SY.on)){ DH.bak={state:'off'}; return; } if(DH.bak && DH.bak.state!=='fail' && Date.now()-DH.at<300000) return; DH.busy=true;
+  try{ var r=await syncCall('GET','/sync/backups'); DH.at=Date.now(); if(!r.ok) DH.bak={state:'fail', why:syncErrText(r)}; else { var d=(r.j&&r.j.days)||[]; DH.bak=d.length?{state:'ok', day:String(d[0]), newestAt:(r.j&&typeof r.j.newestAt==='string')?r.j.newestAt:'', stale:!!(r.j&&r.j.stale===true)}:{state:'none'}; }   /* v5.140: the Worker (v3.163) also sends newestAt and stale; absent before that, then nothing extra shows */ }catch(e){ DH.at=Date.now(); DH.bak={state:'fail', why:'no answer'}; }
+  DH.busy=false; dhPaint(); }
+function dhDownload(){ var f=dhBackup(localStorage, new Date().toISOString(), SCREENER_VERSION), el=document.getElementById('rpDataHealth');
+  if(!f){ if(el){ var m=document.createElement('p'); m.className='meta'; m.textContent='Could not read the saved data, so no file was made.'; el.appendChild(m); } return; }
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,1)],{type:'application/json'})); a.download='0xbeta-my-data-'+ctDay(Date.now())+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+  try{ localStorage.setItem('mbev.lastBackupDl', String(Date.now())); }catch(e){} dhPaint(); }
+document.addEventListener('click', function(e){ var t=e.target; if(t && t.id==='dhDl'){ e.preventDefault(); dhDownload(); } });
+/* v5.140: Restore from a backup file (reads the file the Data health download writes, kind mbev-local-copy). Asks first; keeps the old values in mbev.beforeRestore; a key that looks like a passphrase, key or token is never written; a bet is written whole, never edited. */
+function dhLogInfo(raw){ try{ var s=raw==null?'[]':String(raw); if(s.slice(0,3)==='z1:') s=lzDec(s.slice(3)); var a=JSON.parse(s||'[]'); if(!Array.isArray(a)) return {n:0, newest:''}; var nw=''; a.forEach(function(b){ var d=b&&b.date?String(b.date).slice(0,10):''; if(d>nw) nw=d; }); return {n:a.length, newest:nw}; }catch(e){ return {n:0, newest:'', bad:true}; } }
+function dhRestoreRead(text){ var f; try{ f=JSON.parse(text); }catch(e){ return {ok:false, why:'That file is not a readable backup (it is not valid JSON).'}; }
+  if(!f || typeof f!=='object' || f.kind!=='mbev-local-copy') return {ok:false, why:'That file is not one of this app\'s backup files (kind mbev-local-copy). Nothing was changed.'};
+  if(!f.keys || typeof f.keys!=='object' || Array.isArray(f.keys)) return {ok:false, why:'That backup file has no saved data inside. Nothing was changed.'};
+  var li=dhLogInfo(f.keys['mbev.log']); if(li.bad) return {ok:false, why:'The bet log inside that file could not be read. Nothing was changed.'};
+  return {ok:true, file:f, n:li.n, newest:li.newest, savedAt:f.savedAt||''}; }
+function dhRestoreCompare(rd, st){ var cur=dhLogInfo(st.getItem('mbev.log')), newer=(cur.n>rd.n)||(cur.newest>rd.newest); return {cur:cur, newer:newer}; }
+function dhRestoreApply(f, st){ var keys=Object.keys(f.keys||{}).filter(function(k){ return k.indexOf('mbev.')===0 && k!=='mbev.beforeRestore' && !dhSensitive(k); }), cur={}, i, k;
+  try{ for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0 && k!=='mbev.beforeRestore' && !dhSensitive(k)) cur[k]=st.getItem(k); } st.setItem('mbev.beforeRestore', JSON.stringify({kind:'mbev-local-copy', v:1, savedAt:new Date().toISOString(), keys:cur})); }catch(e){ return {ok:false, wrote:0, why:'Could not save a safety copy of what is on this device now ('+String(e&&e.message||e)+'). Nothing was changed.'}; }
+  var wrote=0; for(i=0;i<keys.length;i++){ try{ st.setItem(keys[i], String(f.keys[keys[i]])); wrote++; }catch(e2){ return {ok:false, wrote:wrote, why:'Stopped: could not write '+keys[i]+' ('+String(e2&&e2.message||e2)+'). '+wrote+' of '+keys.length+' saved. Your earlier values are in the safety copy; the Undo button puts them back.'}; } }
+  return {ok:true, wrote:wrote, total:keys.length}; }
+function dhStaleLine(o){ var b=o&&o.bak; if(!(o&&o.syncOn) || !b || b.state!=='ok') return ''; var h=''; if(b.newestAt){ var t=Date.parse(b.newestAt); if(!isNaN(t)) h+='<div class="dh-r"><span class="dh-l">Newest Worker backup made</span><span class="dh-v">'+esc(new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</span></div>'; } if(b.stale===true) h+='<p class="meta dh-note dh-stale" role="status">The newest Worker backup is older than 36 hours.</p>'; return h; }   /* v5.140: display only; nothing when the Worker has not sent the fields yet */
+function dhRestoreMsg(t){ DH.msg=t; try{ dhPaint(); }catch(e){} }
+function dhRestoreFlow(rd){ var cmp=dhRestoreCompare(rd, localStorage), cur=cmp.cur;
+  var msg='Restore from this file?\n\nThe file holds '+rd.n+' bet'+(rd.n===1?'':'s')+', newest bet '+(rd.newest||'none')+', saved '+(rd.savedAt?String(rd.savedAt).slice(0,10):'(no date)')+'.\nThis device holds '+cur.n+' bet'+(cur.n===1?'':'s')+', newest bet '+(cur.newest||'none')+'.\n\nIt replaces what this device has for the keys in the file. A safety copy of what is here now is kept, and Undo puts it back.';
+  if(cmp.newer){ msg+='\n\nCAUTION: this device has a NEWER log than the file (more bets or a later newest bet). Restoring could lose bets. Cancel is the safe choice.'; }
+  if(!confirm(msg)){ dhRestoreMsg('Restore cancelled. Nothing was changed.'); return {done:false}; }
+  if(cmp.newer && !confirm('This device has a newer log than the file. Replace it anyway? Cancel keeps what is here.')){ dhRestoreMsg('Restore cancelled. Nothing was changed.'); return {done:false}; }
+  var r=dhRestoreApply(rd.file, localStorage);
+  if(!r.ok){ dhRestoreMsg(r.why); return {done:false, r:r}; }
+  dhRestoreMsg('Restored '+r.wrote+' saved item'+(r.wrote===1?'':'s')+' ('+rd.n+' bets). The previous values are kept; the Undo button next to Restore puts them back. Reloading the view...'); return {done:true, r:r}; }
+function dhRestorePick(text){ var rd=dhRestoreRead(text); if(!rd.ok){ dhRestoreMsg(rd.why); return; } var x=dhRestoreFlow(rd); if(x.done) setTimeout(function(){ try{ location.reload(); }catch(e){} }, 900); }
+function dhUndoRestore(){ var raw=null; try{ raw=localStorage.getItem('mbev.beforeRestore'); }catch(e){} if(!raw){ dhRestoreMsg('There is no earlier copy to put back.'); return; } var rd=dhRestoreRead(raw); if(!rd.ok){ dhRestoreMsg(rd.why); return; } var x=dhRestoreFlow(rd); if(x.done) setTimeout(function(){ try{ location.reload(); }catch(e){} }, 900); }
+function dhRestoreUi(){ var hasUndo=false; try{ hasUndo=!!localStorage.getItem('mbev.beforeRestore'); }catch(e){}
+  return '<p class="dh-restore"><button type="button" class="linkbtn" id="dhRs">Restore from a backup file</button> <input type="file" id="dhRsFile" accept=".json,application/json" style="display:none">'+(hasUndo?' <button type="button" class="linkbtn" id="dhUndo">Undo the last restore</button>':'')+' <span class="meta">Reads a file made by Download a backup now. It shows what is in it and asks before changing anything.</span></p>'+(DH.msg?'<p class="meta dh-rsmsg" id="dhRsMsg" role="status">'+esc(DH.msg)+'</p>':''); }
+document.addEventListener('click', function(e){ var t=e.target; if(t && t.id==='dhRs'){ e.preventDefault(); var f=document.getElementById('dhRsFile'); if(f) f.click(); } else if(t && t.id==='dhUndo'){ e.preventDefault(); dhUndoRestore(); } });
+document.addEventListener('change', function(e){ var t=e.target; if(t && t.id==='dhRsFile' && t.files && t.files[0]){ var fl=t.files[0]; var rd=new FileReader(); rd.onload=function(){ dhRestorePick(String(rd.result||'')); }; rd.onerror=function(){ dhRestoreMsg('Could not read that file.'); }; rd.readAsText(fl); t.value=''; } });
 function autoOnlyHtml(Sp){   /* v5.133: Sp is optional; with none the text is exactly what v5.131 drew (all time) */
   const sysOf=b=>betSysOf(b);   /* v5.133 */
   const L=logged.filter(b=>{ const y=sysOf(b); return y==='autopilot'||y==='handsfree'; });
@@ -15002,7 +15158,9 @@ function ntIcon(r){ const sp=String((r&&r.sport)||''); const M=[[/^(nhl|hockey|n
   if(/\b(Shots on Goal|SOG|Power Play|Saves)\b/i.test(t)) return '\u{1F3D2}'; if(/\b(Rebounds|Assists|Threes|3-?Pointers?|Steals|Blocks)\b/i.test(t)) return '\u{1F3C0}'; if(/\b(Passing|Rushing|Receiving|Receptions|Touchdowns?)\b/i.test(t)) return '\u{1F3C8}'; if(/\b(Strikeouts|Home Runs?|Total Bases|RBIs?)\b/i.test(t)) return '⚾'; return ''; }
 function ntShort(txt){ let t=String(txt||'').replace(/\s+/g,' ').trim(); t=t.replace(/\s+to win\b/i,' ML').replace(/\bOver\b/g,'O').replace(/\bUnder\b/g,'U'); [[/\bShots on Goal\b/gi,'SOG'],[/\bPoints \+ Rebounds \+ Assists\b/gi,'PRA'],[/\bPoints\b/gi,'PTS'],[/\bRebounds\b/gi,'REB'],[/\bAssists\b/gi,'AST'],[/\bThree[- ]Pointers? Made\b/gi,'3PM'],[/\bThrees\b/gi,'3PM'],[/\bBlocked Shots\b/gi,'BLK'],[/\bBlocks\b/gi,'BLK'],[/\bSteals\b/gi,'STL'],[/\bStrikeouts\b/gi,'K'],[/\bPassing Yards\b/gi,'PASS YDS'],[/\bRushing Yards\b/gi,'RUSH YDS'],[/\bReceiving Yards\b/gi,'REC YDS'],[/\bReceptions\b/gi,'REC'],[/\bGoals\b/gi,'G']].forEach(x=>{ t=t.replace(x[0],x[1]); }); return t; }
 function ntBody(r, pickTxt, withStake){ const p=+r.offeredProb, st=+r.stake||0, okP=p>0&&p<1, bk=bookLabel(r.book)||String(r.book||''); const l1=ntShort(pickTxt)+(okP?' ('+(p*100).toFixed(0)+'%)':'')+(bk?' · '+bk:''); let mx=null; try{ mx=jvMax(r); }catch(e){} const mxT=(mx!=null&&mx>0&&mx<1)?' · max '+(LIVE_BOOK(r.book)?Math.floor(mx*100+1e-9)+'%':fmtOdds(Math.round(americanOf(mx)))):''; return (withStake && st>0 && okP) ? l1+'\n$'+st.toFixed(2)+' → $'+(st/p).toFixed(2)+mxT : l1+mxT; }   /* the most to pay stays: it is what you type at the book */
-function ntTitle(r, word){ const ic=ntIcon(r); return (ic?ic+' ':'')+word; }
+/* v5.138 (owner queue 2026-12-05: the league in the notification, not only the emoji): NBA, NCAAB, NHL, NFL, NCAAF, MLB, ATP or WTA before the word, taken from the row's sport. Text only. Hoisted. */
+function ntLeague(r){ const m=String((r&&r.sport)||'').trim().match(/^(nba|ncaab|nhl|nfl|ncaaf|mlb|atp|wta)(?![a-z])/i); return m?m[1].toUpperCase():''; }
+function ntTitle(r, word){ const ic=ntIcon(r), lg=ntLeague(r); return (ic?ic+' ':'')+(lg?lg+' · ':'')+word; }   /* v5.138: + the league */
 function jvPickTxt(r){ const sd=r.side==='O'?'Over ':r.side==='U'?'Under ':'', gl=GL_KINDS.test(r.kind||'');
   const t=gl ? (r.kind==='total'?sd+String(r.market||''):isDrawRow(r)?'Draw (tie)':(r.team||r.name)+(r.kind==='spread'?' '+String(r.market||'').replace(/\s*Spread$/i,''):' to win')) : String(r.name||'')+' '+sd+String(r.market||'');
   return t.replace(/\s+/g,' ').trim(); }
@@ -15388,6 +15546,7 @@ function alPaint(){ const el=document.getElementById('alLine'); if(!el) return; 
   el.textContent=c.on?('Auto-load is ON: '+used+' of '+c.max+' loads today'+(c.last?' · last at '+new Date(c.last).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(c.lastWords?' ('+c.lastWords+')':''):'')+' · BettingPros calls left: '+(left!=null?left:'unknown')+' (keeping '+c.res+')'+(d.go?' · next load is due now':' · now: '+d.why)):'Auto-load is off. Nothing is loaded for you.'; }
 let _alBusy=false;
 async function alTick(){ try{ const c=alCfg(); if(!c.on || _alBusy) { if(!c.on) alPaint(); return; }
+    { const lc=ldcCfg(); if((lc.on && !lc.dry) || lc.stop){ alPaint(); return; } }   /* v5.139: the all-day load cycle owns the loads while it is on (no double loads), but in dry-run it presses nothing so the older auto-load keeps working; Stop all halts this one too */
     const st=await apStatusLoad(false), now=Date.now(), d=alDue(c, st, now, window._bpLeft, boardEditorOpen()||logEditorOpen()); if(!d.go){ alPaint(); return; }
     _alBusy=true; const n=(c.day===ctDay(now)?c.n:0)+1; c.day=ctDay(now); c.n=n; c.last=now; c.lastWords='loading'; alSave(c); try{ apDoing('Auto-load #'+n+': pressing Load for the board'); }catch(e){}
     let said=''; try{ said=String(await loadApi(false)||''); }catch(e){ said='the load failed'; }
@@ -15395,6 +15554,112 @@ async function alTick(){ try{ const c=alCfg(); if(!c.on || _alBusy) { if(!c.on) 
   }catch(e){ console.error(e); } finally{ _alBusy=false; } }
 document.addEventListener('change', e=>{ const t=e.target; if(!t || !t.id) return; if(!['alAuto','alMax','alRes','alFrom','alTo'].includes(t.id)) return; const c=alCfg(); if(t.id==='alAuto') c.on=t.checked; else if(t.id==='alMax') c.max=+t.value; else if(t.id==='alRes') c.res=+t.value; else if(t.id==='alFrom') c.from=+t.value; else c.to=+t.value; const d=alCfg(); alSave(Object.assign({},c,{day:d.day,n:d.n,last:d.last,lastWords:d.lastWords})); alPaint(); });
 setInterval(()=>{ alTick(); }, 60000);   // v5.43: once a minute it asks alDue; it loads only when every condition holds
+/* ldc-pure:start v5.139 (owner 2026-12-05: "an automatic all-day load cycle ... predictable, visible and impossible to overspend an API allowance"). Pure decisions, no page, no clock of their own: the screener (index.html) and the Control page (control.html) carry this SAME text, and a test checks that they match. Nothing here changes a decision or a stake; it only says when a Load may be pressed and how many calls are left to use today. */
+const LDC_ORDER=['bettingpros','sentinels','sbapi','propline'];
+const LDC_NAME={bettingpros:'BettingPros',sentinels:'the Sentinels',sbapi:'Sportsbook API',propline:'PropLine Books'};
+const LDC_HARD={bettingpros:100,sentinels:1000,sbapi:150,propline:200};   /* the most a day each source can ever be pressed, whatever the settings say or however corrupt they are (the plan sizes: 100, none, 150, the Worker's own 200 cap) */
+const LDC_MINGAP={bettingpros:10,sentinels:5,sbapi:10,propline:10};
+const LDC_DEF={on:false, dry:true, stop:false, src:{bettingpros:{on:true,perDay:90,reserve:10,gap:20}, sentinels:{on:true,perDay:1000,reserve:0,gap:10}, sbapi:{on:true,perDay:140,reserve:10,gap:12}, propline:{on:true,perDay:100,reserve:40,gap:15}}, dead:[]};   /* BettingPros and PropLine Books count CALLS / REQUESTS, not presses: one BettingPros press costs the pages setting (2 by default, up to 5) and one PropLine press up to one request per sport (15) */
+const LDC_MONTHLY={sportsgameodds:{name:'SportsGameOdds',reserve:10}, oddspapi:{name:'OddsPapi',reserve:10}, oddsapi:{name:'The Odds API',reserve:20}};
+function ldcInt(x,d,lo,hi){ x=(typeof x==='number'||typeof x==='string')?+x:NaN; return isFinite(x)?Math.max(lo,Math.min(hi,Math.round(x))):d; }
+function ldcClamp(c){ c=(c&&typeof c==='object'&&!Array.isArray(c))?c:{}; const o={on:c.on===true, dry:c.dry!==false, stop:c.stop===true, src:{}, dead:[]};
+  LDC_ORDER.forEach(k=>{ const s=(c.src&&typeof c.src==='object'&&c.src[k]&&typeof c.src[k]==='object')?c.src[k]:{}, d=LDC_DEF.src[k]; o.src[k]={on:s.on===undefined?d.on:s.on===true, perDay:ldcInt(s.perDay,d.perDay,0,LDC_HARD[k]), reserve:ldcInt(s.reserve,d.reserve,0,LDC_HARD[k]), gap:ldcInt(s.gap,d.gap,LDC_MINGAP[k],720)}; });
+  if(Array.isArray(c.dead)) c.dead.slice(0,8).forEach(w=>{ if(!w||typeof w!=='object') return; const a=ldcInt(w.from,-1,0,24), b=ldcInt(w.to,-1,0,24); if(a>=0 && b>=0 && a!==b) o.dead.push({from:a, to:b}); });
+  return o; }
+function ldcUtcDay(ms){ return new Date(ms).toISOString().slice(0,10); }
+function ldcCtHour(ms){ const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour12:false,hour:'2-digit'}).formatToParts(new Date(ms)); return (+f.find(x=>x.type==='hour').value)%24; }
+function ldcDeadAt(dead, h){ return (dead||[]).some(w=>w.from<w.to?(h>=w.from && h<w.to):(h>=w.from || h<w.to)); }
+/* the saved counters, read safely: a new UTC day starts the counts again; a state that cannot be read counts as "every source is used up today" (never as zero), so a bug cannot spend a call */
+function ldcStateNorm(s, now){ const day=ldcUtcDay(now); let bad=false; if(s===undefined||s===null) s={}; else if(typeof s!=='object'||Array.isArray(s)){ bad=true; s={}; }
+  const o={day, n:{}, last:{}, words:{}, pos:0}, same=s.day===day; if(s.day!==undefined && !same && !/^\d{4}-\d{2}-\d{2}$/.test(String(s.day))) bad=true;
+  if(same && s.n!==undefined && (s.n===null || typeof s.n!=='object' || Array.isArray(s.n))) bad=true;   /* a saved count that is text, null or a list counts as used up */
+  LDC_ORDER.forEach(k=>{ const v=(same && s.n && typeof s.n==='object')?s.n[k]:0; o.n[k]=bad?LDC_HARD[k]:(v===undefined?0:(typeof v==='number' && isFinite(v) && v>=0)?Math.min(LDC_HARD[k],Math.floor(v)):LDC_HARD[k]);
+    const l=s.last&&typeof s.last==='object'?s.last[k]:0; o.last[k]=(typeof l==='number' && isFinite(l) && l>0)?Math.min(l,now):0; const w=s.words&&typeof s.words==='object'?s.words[k]:''; o.words[k]=typeof w==='string'?w.slice(0,80):''; });
+  o.pos=ldcInt(s.pos,0,0,LDC_ORDER.length-1); return o; }
+/* the one decision: may a Load be pressed right now, and for which source? ctx = {status: the Worker's /autobet/status, left: {bettingpros, sbapi, propline} calls (requests) left or null, cost: {bettingpros: calls one press spends, propline: requests one press can spend}, busy: true when an editor is open or a load is running}. Every setting is clamped here, so corrupt settings cannot raise a limit. */
+function ldcDue(cfg0, st0, now, ctx){ ctx=ctx||{}; const c=ldcClamp(cfg0), s=ldcStateNorm(st0, now);
+  if(!c.on) return {go:false, why:'off'};
+  if(c.stop) return {go:false, why:'Stop all is on'};
+  const w=ctx.status; if(!w) return {go:false, why:'no answer from the Worker yet'};
+  if(w.killed) return {go:false, why:'the kill switch is on'};
+  if(w.requireArm && !w.armed) return {go:false, why:'not armed today (press Proceed for today)'};
+  if(ldcDeadAt(c.dead, ldcCtHour(now))) return {go:false, why:'a break window is on now (loads are paused)'};
+  if(ctx.busy) return {go:false, why:'busy (a load or an editor is open)'};
+  const why=[]; for(let k=0;k<LDC_ORDER.length;k++){ const src=LDC_ORDER[(s.pos+k)%LDC_ORDER.length], sc=c.src[src], nm=LDC_NAME[src];
+    if(!sc.on){ why.push(nm+' is off'); continue; }
+    const cost=ldcInt(ctx.cost&&ctx.cost[src],1,1,50);
+    if(s.n[src]+cost>sc.perDay){ why.push(nm+': today\'s '+sc.perDay+' are used'); continue; }
+    const l=ctx.left?ctx.left[src]:null; if(l!=null && isFinite(+l) && +l-cost<sc.reserve){ why.push(nm+': only '+l+' left (keeping '+sc.reserve+')'); continue; }
+    if(s.last[src] && now-s.last[src]<sc.gap*60e3){ why.push(nm+': waiting, the last was '+Math.round((now-s.last[src])/60e3)+' min ago (at least '+sc.gap+' apart)'); continue; }
+    return {go:true, source:src, dry:c.dry, why:'due'}; }
+  return {go:false, why:why.join(' · ')||'nothing is on'}; }
+/* minutes of today (the UTC day) that fell inside a break window (Central hours) */
+function ldcDeadMinutes(dead, now){ if(!dead || !dead.length) return 0; const d0=Math.floor(now/864e5)*864e5, el=now-d0; let m=0; for(let h=0;h*36e5<el;h++){ if(ldcDeadAt(dead, ldcCtHour(d0+h*36e5))) m+=Math.min(36e5, el-h*36e5)/6e4; } return Math.floor(m); }
+function ldcDaysLeft(now){ const d=new Date(now), nx=Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 1); return Math.max(1, Math.ceil((nx-now)/864e5)); }
+/* ONE number per source for today = what the cycle can really spend: the smaller of (the day's number minus what was used) and (what the minutes left until 00:00 UTC allow at the minimum gap), and never more than the calls the Worker says are left above the reserve. Nothing carries over: the count restarts at 00:00 UTC (6 PM Central in winter). Break windows add NOTHING to this number; the calls they keep free are shown apart as "hand", for your own presses. Monthly sources: (left this month minus the reserve) shared over the whole days left until the 1st, so a day not used makes the next days bigger. o = {cfg, state, now, left (calls left per the Worker, or null), cost (calls per press)} */
+function allowanceOf(source, o){ o=o||{}; const now=(typeof o.now==='number'&&isFinite(o.now))?o.now:Date.now();
+  if(LDC_MONTHLY[source]){ const m=LDC_MONTHLY[source], l=(o.left==null||o.left==='')?NaN:+o.left; if(!isFinite(l)) return {source, kind:'monthly', n:null, text:'not tracked yet'}; const days=ldcDaysLeft(now), n=Math.max(0,Math.floor((l-m.reserve)/days)); return {source, kind:'monthly', n, days, text:n+' a day'}; }
+  if(source==='pinnapi') return {source, kind:'daily', n:100, text:'100 a day', note:'the count used is not tracked here'};
+  const c=ldcClamp(o.cfg), sc=c.src[source]; if(!sc) return {source, kind:'daily', n:null, text:'not tracked yet'};
+  const s=ldcStateNorm(o.state, now), used=s.n[source], cost=ldcInt(o.cost,1,1,50), remMin=Math.max(0,(Math.floor(now/864e5)*864e5+864e5-now)/6e4), byTime=Math.floor(remMin/sc.gap)*cost;
+  let n=Math.max(0, Math.min(sc.perDay-used, byTime)); const l=(o.left==null||o.left==='')?NaN:+o.left; if(isFinite(l)) n=Math.min(n, Math.max(0,Math.floor(l-sc.reserve)));
+  const hand=Math.min(sc.perDay, Math.floor(ldcDeadMinutes(c.dead, now)/sc.gap)*cost);
+  return {source, kind:'daily', n, used, hand, perDay:sc.perDay, text:n+' a day'}; }
+/* the manual BettingPros Load button greys out only while the cycle is on AND the Worker itself says 0 calls are left (a fresh number); the cycle's own count never greys it, because the calls above its day's number are kept for your own presses. Otherwise, when the cycle has used its day's number, a plain warning line says so. */
+function ldcManualGrey(cfg, state, now, left){ const c=ldcClamp(cfg); if(!c.on) return {grey:false}; const l=(left==null||left==='')?NaN:+left; if(isFinite(l) && l<=0) return {grey:true, why:'BettingPros has no calls left today (the Worker says 0). It comes back at 00:00 UTC (6 PM Central in winter).'};
+  const s=ldcStateNorm(state, now); if(s.n.bettingpros>=c.src.bettingpros.perDay) return {grey:false, warn:'The load cycle has used its '+c.src.bettingpros.perDay+' BettingPros calls for today. Your own Load still works and uses the ones it keeps for you.'}; return {grey:false}; }
+/* ldc-pure:end */
+/* v5.139 (owner 2026-12-05: the all-day load cycle): the tab presses the loads for him, in one order, all day: BettingPros (the engine), then the Sentinels, then Sportsbook API, then PropLine Books, then it waits and starts again. OFF and in dry-run until he turns it on. Loads only happen while this tab is open. It presses buttons that already exist and changes no decision, no stake and no fee: after a load the board is judged exactly as it is after a hand press. Every press is counted BEFORE it is made, and the count is capped by ldcDue even if the settings are corrupt. */
+function ldcCfg(){ let c={}; try{ c=JSON.parse(localStorage.getItem('mbev.loadCycle')||'{}')||{}; }catch(e){ c={}; } return ldcClamp(c); }
+function ldcCfgSave(c){ try{ localStorage.setItem('mbev.loadCycle', JSON.stringify(ldcClamp(c))); }catch(e){} }
+function ldcStateRead(now){ let raw=null; try{ raw=localStorage.getItem('mbev.loadCycle.state'); }catch(e){} let s; if(raw==null) s=undefined; else { try{ s=JSON.parse(raw); }catch(e){ s='unreadable'; } } return ldcStateNorm(s, now); }
+function ldcStateSave(s){ try{ localStorage.setItem('mbev.loadCycle.state', JSON.stringify(s)); }catch(e){} }
+function ldcLeft(){ let sb=null; try{ const q=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); if(q && q.utc===ldcUtcDay(Date.now()) && isFinite(+q.left)) sb=+q.left; }catch(e){} const pl=window._ldcPl; return {bettingpros:(window._bpLeft!=null && isFinite(+window._bpLeft))?+window._bpLeft:null, sbapi:sb, propline:(pl && Date.now()-pl.at<10*60e3 && pl.day===ldcUtcDay(Date.now()))?pl.left:null}; }   /* v5.139: Sportsbook API's left counts only from the same UTC day; PropLine's is the Worker's cap minus its count (requests) */
+function ldcCost(){ let p=2; try{ p=apiPages(); }catch(e){} return {bettingpros:p, propline:PLB_SPORTS.length}; }
+async function ldcPlRead(){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const pl=window._ldcPl; if(pl && Date.now()-pl.at<2*60e3) return; const r=await apFetch('/propline/board/cap'); if(r && r.j && r.j.ok && isFinite(+r.j.cap) && isFinite(+r.j.usedToday)) window._ldcPl={at:Date.now(), day:ldcUtcDay(Date.now()), left:Math.max(0,+r.j.cap-+r.j.usedToday), cap:+r.j.cap, used:+r.j.usedToday}; }catch(e){} }
+function ldcBusy(){ const dis=id=>{ const b=document.getElementById(id); return !!(b && b.disabled); }; return !!(boardEditorOpen() || logEditorOpen() || _alBusy || window._apBusy || dis('shopBtn') || dis('sbLoad') || dis('plbLoad')); }
+function ldcRowsOf(src){ const L=(typeof lastRows!=='undefined' && lastRows)?lastRows:[], mine=src==='propline'?(r=>/^api:propline:/.test(r.src||'')):src==='sbapi'?(r=>r.src==='api:sbapi:ev'):src==='bettingpros'?(r=>/^api:/.test(r.src||'') && !/^api:(propline|sbapi):/.test(r.src||'')):(r=>true); const list=L.filter(r=>r && mine(r)); let ap=0; list.forEach(r=>{ try{ if(scApproved(r)) ap++; }catch(e){} }); return {rows:list.length, approved:ap}; }
+function ldcLogBody(source, rows, approved, note, now, betsPlaced){ const i=(x,hi)=>Math.max(0,Math.min(hi,Math.floor(+x)||0)), b={at:Math.floor(now), source:LDC_ORDER.indexOf(source)>=0?source:'other', rows:i(rows,1e6), approved:i(approved,1e6), by:'page'}; if(betsPlaced!=null) b.betsPlaced=i(betsPlaced,1e5); if(note) b.note=String(note).slice(0,120); return b; }
+/* the outliers the Autopilot did not bet, kept on the Worker read-only so the rule can be judged later. cE and cG are the board's two limits (the same two tests as the board's outlier flag); seen = the keys already sent today. Returns the rows to send (at most 200, each key once a UTC day). */
+function ldcShadowRows(rows, now, seen, cE, cG, isBet){ const out=[], keys=[], inBatch={}, s=(seen&&typeof seen==='object')?seen:{}, cut=x=>String(x==null?'':x).slice(0,80), num=x=>(typeof x==='number' && isFinite(x))?x:null;
+  (rows||[]).forEach(r=>{ try{ if(out.length>=200 || !r || !r.outlier || r.prior || isBet(r)) return; const key=cut(pxKey(r)); if(!key.trim() || s[key] || inBatch[key]) return; inBatch[key]=1; const oE=r.net!=null && r.net>cE, oG=r.mktProb!=null && r.fairProb!=null && r.fairProb-r.mktProb>cG, rule=oE&&oG?'both':oE?'ev':oG?'gap':''; if(!rule) return;
+    out.push({key, at:Math.floor(now), sport:cut(r.sport), who:cut(r.name), side:cut(r.side), kind:cut(r.kind||r.market), line:(r.line==null||r.line===''||r.line===false)?null:num(+r.line), book:cut(r.book), odds:(r.offeredProb>0 && r.offeredProb<1)?num(americanOf(r.offeredProb)):null, net:num(r.net), gap:(r.fairProb!=null && r.mktProb!=null)?num(+(r.fairProb-r.mktProb).toFixed(4)):null, stake:num(r.stake), rule}); keys.push(key); }catch(e){} }); return {rows:out, keys:keys}; }
+function ldcSeenRead(now){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.loadCycle.shadow')||'{}')||{}; }catch(e){ o={}; } if(o.day!==ldcUtcDay(now) || typeof o.keys!=='object' || !o.keys) o={day:ldcUtcDay(now), keys:{}}; return o; }
+async function ldcShadowPush(now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; if(window._apBusy){ window._ldcShadowPending=true; return; } window._ldcShadowPending=false;   /* v5.139: while the Autopilot is looking it may bet a row a moment from now: wait for the next tick */ const seen=ldcSeenRead(now), cE=(parseFloat((document.getElementById('swOutlier')||{}).value)||15)/100, cG=(parseFloat((document.getElementById('swGap')||{}).value)||8)/100, sent=autoSentGet(), P=ldcShadowRows(lastRows, now, seen.keys, cE, cG, r=>!!sent.keys[pxKey(r)]); if(!P.rows.length) return;
+    const r=await apFetch('/outliers/shadow','POST',{rows:P.rows}); if(r && r.j && r.j.ok){ P.keys.forEach(k=>{ seen.keys[k]=1; }); const ks=Object.keys(seen.keys); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>{ delete seen.keys[k]; }); try{ localStorage.setItem('mbev.loadCycle.shadow', JSON.stringify(seen)); }catch(e){} } }catch(e){} }
+async function ldcLogPush(source, note, now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const c=ldcRowsOf(source); await apFetch('/loads/log','POST',ldcLogBody(source, c.rows, c.approved, note, now)); }catch(e){} }
+/* one press: the existing function behind each button (BettingPros: Load, the Sentinels: Send the Sentinels, Sportsbook API: Load, PropLine Books: Load all sports) */
+async function ldcPress(src){ let said='';
+  if(src==='bettingpros') said=String(await loadApi(false)||'');
+  else if(src==='sentinels'){ const sb=document.getElementById('shopBtn'); if(!sb || sb.disabled) return 'the Sentinels were busy'; await shopExchanges(); const m=document.getElementById('shopMsg'); said=m?m.textContent:''; }
+  else if(src==='sbapi'){ await loadSbapi(true); const m=document.getElementById('srcMsg'); said=m?m.textContent:''; if(/^✗/.test(said)) said='failed: '+said.slice(1).trim(); }
+  else if(src==='propline'){ const books=lsGetJSON('mbev.plb.books',PLB_ON_BY_DEFAULT).filter(k=>PLB_BOOKS.some(b=>b[0]===k)); await loadPlBoard(books.length?books:PLB_ON_BY_DEFAULT); const m=document.getElementById('plbMsg'); let l=null; try{ l=JSON.parse(localStorage.getItem('mbev.plb.last')||'null'); }catch(e){} said=m&&m.textContent?m.textContent:(l?l.rows+' rows':''); }
+  return said.replace(/\s+/g,' ').trim().slice(0,80); }
+let _ldcBusy=false, _ldcNote='';
+async function ldcTick(){ if(_ldcBusy) return; _ldcBusy=true; try{ const c0=ldcCfg(); if(!c0.on || c0.stop){ ldcPaint(); return; }
+    if(window._ldcShadowPending && !window._apBusy) await ldcShadowPush(Date.now());
+    const st=await apStatusLoad(false); if(c0.src.bettingpros.on){ try{ await refreshBudget(); }catch(e){} } if(c0.src.propline.on) await ldcPlRead();   /* v5.139: fresh calls-left numbers before every decision */
+    const c=ldcCfg(); if(!c.on || c.stop){ ldcPaint(); return; }   /* read again after the wait: Stop all takes effect at once */
+    const now=Date.now(), cost=ldcCost(), d=ldcDue(c, ldcStateRead(now), now, {status:st, left:ldcLeft(), cost, busy:ldcBusy()});
+    if(!d.go){ _ldcNote=d.why; ldcPaint(); return; }
+    if(d.dry){ _ldcNote='dry-run: would load '+LDC_NAME[d.source]+' now (nothing is pressed or written)'; ldcPaint(); return; }
+    const k=cost[d.source]||1, s=ldcStateRead(now); s.n[d.source]=Math.min(LDC_HARD[d.source], s.n[d.source]+k); s.last[d.source]=now; s.pos=(LDC_ORDER.indexOf(d.source)+1)%LDC_ORDER.length; s.words[d.source]='loading'; ldcStateSave(s);   /* counted BEFORE the press: calls for BettingPros, requests for PropLine (down to what was really asked when it ends) */
+    try{ apDoing('Load cycle: pressing '+LDC_NAME[d.source]); }catch(e){}
+    let said=''; try{ said=await ldcPress(d.source); }catch(e){ said='the load failed'; }
+    const s2=ldcStateRead(Date.now()); s2.words[d.source]=(said||'done').slice(0,80); if(d.source==='propline' && isFinite(window._plbReq) && window._plbReq>=0 && window._plbReq<k) s2.n.propline=Math.max(0, s2.n.propline-(k-window._plbReq)); ldcStateSave(s2); try{ apDoing(''); }catch(e){}
+    if(d.source==='propline') window._ldcPl=null;
+    await ldcLogPush(d.source, said, Date.now()); await ldcShadowPush(Date.now()); _ldcNote=''; ldcPaint();
+  }catch(e){ console.error(e); } finally{ _ldcBusy=false; } }
+function ldcClock(ms){ return ms?new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' CT':'not yet'; }
+function ldcLastLines(){ const now=Date.now(), s=ldcStateRead(now); return LDC_ORDER.map(k=>LDC_NAME[k]+': '+(s.last[k]?ldcClock(s.last[k])+(s.words[k]?' ('+s.words[k]+')':''):'not yet today')+' · '+s.n[k]+' today'); }
+function ldcPaint(){ try{ const el=document.getElementById('ldcLine'); const c=ldcCfg(), now=Date.now();
+    if(el){ const stopBtn='<button type="button" class="linkbtn" id="ldcStop">'+(c.stop?'Stop all is ON (press to allow loads again)':'Stop all')+'</button>';
+      el.innerHTML=(c.on?('<b>All-day load cycle is ON'+(c.dry?' (dry-run: nothing is pressed)':'')+'</b>'+(_ldcNote?' · now: '+esc(_ldcNote):'')):'All-day load cycle is off. Nothing is loaded for you. Turn it on in Control › Loads.')+' '+stopBtn+'<br>Last ran (Central time): '+ldcLastLines().map(esc).join(' · ')+'<br>Loads only happen while this tab is open.'; }
+    const b=document.getElementById('loadApi'); if(b){ const g=ldcManualGrey(c, ldcStateRead(now), now, window._bpLeft); if(g.warn && el) el.insertAdjacentHTML('beforeend','<br><b>'+esc(g.warn)+'</b>'); if(g.grey){ b.disabled=true; b.title=g.why; b.dataset.ldcGrey='1'; } else if(b.dataset.ldcGrey){ b.disabled=false; delete b.dataset.ldcGrey; b.title='Reuses the last pull for 30 minutes, so repeat loads cost no API calls'; } }
+  }catch(e){} }
+document.addEventListener('click', e=>{ const t=e.target; if(t && t.id==='ldcStop'){ const c=ldcCfg(); c.stop=!c.stop; ldcCfgSave(c); ldcPaint(); } });
+setInterval(()=>{ ldcTick(); }, 60000);   // v5.139: once a minute it asks ldcDue; nothing is pressed unless every gate holds
+setTimeout(()=>{ ldcPaint(); }, 1500);
 async function apSamsonPaint(st){ const el=document.getElementById('apSamson'); if(!el) return;
   const notes=await (async()=>{ if(!(SY && SY.on && SY.key)) return null; try{ const r=await apFetch('/samson/log'); return (r.j&&r.j.ok)?(r.j.entries||[]):null; }catch(e){ return null; } })();
   const cut=Date.now()-24*3600e3, fills=myFillsGet().filter(f=>f && f.book==='novig' && (!(f.ts>0) || f.ts>cut)), P=samsonProvenance(fills, (st&&st.orders)||[], notes||[]);

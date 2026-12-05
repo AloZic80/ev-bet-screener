@@ -78,7 +78,7 @@ const SEED=([L,R])=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorag
   await p.evaluate(()=>{ document.querySelector('.tab[data-view="v-board"]').click(); }); await p.waitForTimeout(250);
   const N=await p.evaluate(()=>{ const q=s=>[...document.querySelectorAll(s)].map(e=>e.className); return {tl:q('#todayLine .d-up,#todayLine .d-dn'), scen:document.querySelector('#todayBar .tb-scen')?document.querySelector('#todayBar .tb-scen').innerHTML:'',
     lc:q('#lcSum .d-up,#lcSum .d-dn,#lcTotals .d-up,#lcTotals .d-dn,#lcPerf .d-up,#lcPerf .d-dn'), lcd:q('.lc-d .d-up,.lc-d .d-dn'), sc:q('#scoreBody .d-up,#scoreBody .d-dn'), rp:q('#rpHead .d-up,#rpHead .d-dn'),
-    logDay:q('.log-day-btn .d-up,.log-day-btn .d-dn'), days:q('#daysBody .d-up,#daysBody .d-dn') }; });
+    logDay:q('.log-day-btn .d-up,.log-day-btn .d-dn'), days:[...document.querySelectorAll('#daysBody .d-up,#daysBody .d-dn')].filter(e=>!e.closest('.dtn-bets')).map(e=>e.className) }; });
   check('the TODAY line net (+$5.00 today) has ▲ (renderTodayLine)', N.tl.length===1 && /pl-up d-up/.test(N.tl[0]), N.tl);
   check('the TODAY bar: Settled ▲ and Open upside ▲ (renderTodayBar money spans)', /Settled <span class="tb-up d-up">\+\$5\.00<\/span>/.test(N.scen) && /Open upside <span class="tb-up d-up">\+\$4\.80<\/span>/.test(N.scen), N.scen.replace(/^.*?">/,'').slice(0,300));
   check('Bet log calendar: the day, month and all-time settled and Track by profit carry arrows; the day boxes (.lc-d small, v5.09) do not', N.lc.length>=3 && N.lcd.length===0, N);

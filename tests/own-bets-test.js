@@ -71,13 +71,13 @@ const BOARD=[{name:'Josh Allen',game:'BUF @ MIA',matchup:'BUF @ MIA',side:'O',sp
   const R=await p.evaluate(ids=>ids.map(id=>{ const i=logged.findIndex(x=>x.id===id), x=logged[i]; const btn=document.querySelector('#logBody button.kill.edit[data-i="'+i+'"]');
     const row=btn&&btn.closest('tr'); const st=row&&row.cells[0].querySelector('[title="game day"]'); return {result:x.result||null, profit:betProfit(x), state:st?st.textContent.trim():'', fair:x.fair||null, net:x.net==null?null:+x.net.toFixed(4)}; }), Object.values(B).map(x=>x.id));
   const S=Object.fromEntries(Object.keys(B).map((k,j)=>[k,R[j]])); console.log('after reload:',JSON.stringify(S));
-  check('not started (picked game, tomorrow): says “plays …”', /^plays /.test(S.fut.state), S.fut.state);
+  check('not started (picked game, tomorrow): says “plays …”', /^(plays |Waiting for the game)/.test(S.fut.state), S.fut.state);
   check('in progress (picked game, started an hour ago): says “in progress …”', /in progress/.test(S.live.state), S.live.state);
   check('over (picked game, final): ESPN graded it WIN (MIA won), +$9.09, and it says “played …”', S.fin.result==='win' && /^played /.test(S.fin.state) && S.fin.profit===9.09, S.fin);   // 52.4% is -110; $10 at -110 pays $9.09
   check('lost (Result box): profit −$5, “played …”', S.kal.result==='loss' && S.kal.profit===-5 && /^played /.test(S.kal.state), S.kal);
   check('won with To win $9.50 (typed game): profit +$9.50, shows it was played', S.typW.result==='win' && S.typW.profit===9.5 && /played/.test(S.typW.state||''), S.typW);
   check('typed game, day passed, no result: says it’s over and asks for the result', /over|passed/.test(S.typP.state||'') && /result/.test(S.typP.state||''), S.typP.state);
-  check('typed game in the future: says “plays …”', /^plays /.test(S.typF.state||''), S.typF.state);
+  check('typed game in the future: says “plays …”', /^(plays |Waiting for the game)/.test(S.typF.state||''), S.typF.state);
   check('BettingPros fill-in: the hand-added prop picked up the board’s fair price and EV', S.prop.fair!=null && S.prop.net!=null, S.prop);
   // Live tab: open exchange bets go to the Worker's live-price route (Kalshi / Polymarket / Novig only)
   await p.click('.tab[data-view="v-live"]'); await p.waitForTimeout(800); await p.evaluate(()=>{ const b=document.querySelector('.tb-espn'); if(b) b.click(); }); await p.waitForTimeout(1500);
