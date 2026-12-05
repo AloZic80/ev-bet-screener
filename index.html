@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.141</title>
+<title>0xBeta Screener v5.142</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2379,7 +2379,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.141</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.142</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3384,7 +3384,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.141';
+const SCREENER_VERSION='v5.142';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -11387,11 +11387,11 @@ function paintSources(){
   const left=window._bpLeft;
   el.innerHTML='<span class="k">SOURCES</span>'+(srcInfo||[]).map(x=>{
     const sb = x.id==='sbapi' && sbLeft();
-    const oq = x.id==='oddsapi' && oaLeft();
+    const oq = x.id==='oddsapi' && chipMonthDay('oddsapi',oaLeftN());   /* v5.142 (owner 2026-12-05: "only leaving the amounts that should be left per day ... only Monthly will Carry Over"): a monthly pool shows what it gives for TODAY, (left - reserve) / days left, the same number as the Loads tab; a daily pool shows what is left today and nothing carries */
     const pn5=/pinn/i.test(String(x.id||'')+String(x.name||'')), pl5=pn5?LE_PINN_DAY-lePinnUse().n:null;   /* v5.92 */
-    const sub = x.id==='bettingpros' ? (left!=null?left+'/Day':'') : sb ? sb : oq ? oq : pn5 ? (x.key?pl5+'/Day':'add key') : x.key ? (x.id==='sgo'?sgoUse().left+'/Mo':(x.loads?'–':'key set · test it')) : 'add key';   /* v5.92; v5.97 (owner: "connected doesnt tell me shit"): the number left, from what this browser counted; a dash when nothing has been read yet */
+    const sub = x.id==='bettingpros' ? (left!=null?left+'/Day':'') : sb ? sb : oq ? oq : pn5 ? (x.key?pl5+'/Day':'add key') : x.key ? (x.id==='sgo'?chipMonthDay('sportsgameodds',sgoUse().left):(x.loads?'–':'key set · test it')) : 'add key';   /* v5.92; v5.97 (owner: "connected doesnt tell me shit"): the number left, from what this browser counted; a dash when nothing has been read yet */
     return '<button type="button" class="src-chip '+(x.key?'on':'off')+'" data-src="'+esc(x.id)+'">'+esc(pn5?'pinnapi':x.name)+(sub?' <small>'+esc(sub)+'</small>':'')+'</button>'; }).join('');
-  const ou=window._opUsage; const opSub = ou && ou.limit ? ou.left+'/Mo' : 'usage ?'   /* v5.97 (owner: "just say 19/month") */;
+  const ou=window._opUsage; const opSub = ou && ou.limit ? chipMonthDay('oddspapi',ou.left) : 'usage ?'   /* v5.97 (owner: "just say 19/month") */;
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="oddspapi">OddsPapi <small>'+esc(opSub)+'</small></button>');
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="plboard">PropLine books <small>'+esc(plbSub())+'</small></button>');   /* v5.114 */
   el.insertAdjacentHTML('beforeend', wkChipHtml());   // v4.24: calls to your Worker today
@@ -11428,7 +11428,11 @@ const PLB_SPORTS=['basketball_nba','hockey_nhl','football_nfl','baseball_mlb','b
 const PLB_BOOKS=[['bovada','Bovada'],['heritage','Heritage'],['betus','BetUS'],['kalshi','Kalshi'],['polymarket_us','Polymarket US'],['betonlineag','BetOnline'],['fliff','Fliff'],['underdog','Underdog'],['novig','Novig'],['prophetx','ProphetX']];   /* v5.128 (owner 2026-12-03: "not sure why you have Hard Rock if i dont have that. And, also add Novig and ProphetX"): Hard Rock out, Novig and ProphetX in (their cards are for hand betting, never sent by the Autopilot) */
 const PLB_ON_BY_DEFAULT=['bovada','heritage','betus','kalshi','polymarket_us'];
 function plbBookName(k){ const x=PLB_BOOKS.find(b=>b[0]===k); return x?x[1]:String(k||''); }
-function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); return n&&n.rows!=null?n.rows+' rows':'load'; }
+function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); let d=''; try{ const l=ldcLeft().propline; if(l!=null && isFinite(+l)) d=' · '+l+'/Day'; }catch(e){} return n&&n.rows!=null?n.rows+' rows'+d:'load'+d; }   /* v5.142: and what is left of its day (no carry-over) */
+/* v5.142: the chip helpers (declarations, so a render can reach them) */
+function oaLeftN(){ try{ const q=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); if(q && q.left!=null && isFinite(+q.left)) return +q.left; }catch(e){} return null; }
+function chipMonthN(src,left){ try{ const a=allowanceOf(src,{left}); return (a && a.n!=null)?a.n:0; }catch(e){ return 0; } }   /* never throws: the Loads constants are declared further down the file */
+function chipMonthDay(src,left){ try{ const a=allowanceOf(src,{left}); return (a && a.kind==='monthly' && a.n!=null)?a.n+'/Day':''; }catch(e){ return ''; } }
 function lsGetJSON(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 /* v5.133 (owner 2026-12-03, PropLine): the dollars resting at the book's price, from PropLine's liquidity (the Worker passes it as size when it has it). A label only: it never changes the stake, the order or the edge. Absent (an older Worker, or a book that does not say) = nothing shown. */
 function plSizeHtml(r){ try{ const s=r && r.plSize; if(!(s>0)) return ''; return '<div class="meta pl-size">'+(s<25?'Thin: only about $'+Math.round(s)+' at this price.':'About $'+Math.round(s)+' offered at this price.')+'</div>'; }catch(e){ return ''; } }
@@ -12265,9 +12269,9 @@ function apiUnused(){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.ski
 function apiSpare(){ const out=[], B=(typeof lastBudget!=='undefined'&&lastBudget)||null, bl=B?(B.limit||50)-(B.used||0):window._bpLeft;
   if(bl>0) out.push('BettingPros: '+bl+' calls left; load another sport or league on the board bar.');
   const g=sgoUse(), dm=new Date(); const dl=Math.max(1,new Date(dm.getFullYear(),dm.getMonth()+1,0).getDate()-+todayCT().slice(8,10)+1);
-  if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+Math.floor(g.left/dl)+' a day; pick a league in Sources and press Load.');
+  if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+chipMonthN('sportsgameodds',g.left)+' a day (the same number as the Loads tab); pick a league in Sources and press Load.');
   const ou=window._opUsage; if(ou && ou.limit && ou.left>0) out.push('OddsPapi: '+ou.left+' calls left this month'+(ou.per_day?', about '+ou.per_day+' a day':'')+'; one call loads one NFL game.');
-  let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left; each market in each league costs credits (exchanges cost double).');
+  let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left, about '+chipMonthN('oddsapi',oq.left)+' a day; each market in each league costs credits (exchanges cost double).');
   let sq=null; try{ sq=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); }catch(e){} if(sq && sq.day===todayCT() && sq.left>0) out.push('Sportsbook API: '+sq.left+' loads left today; one call per load.');
   return out; }
 function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; const J=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
@@ -12279,7 +12283,7 @@ function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; 
     card('BettingPros', bl!=null?bl+' left':'?', B?'of '+(B.limit||50)+' calls '+(B.window==='24h'?'in any 24 hours':'today')+' (Worker count)':'press Refresh', B&&B.used!=null?[B.used+' used']:[], bl!=null&&bl<=10?(bl<=0?'out':'low'):'')+
     card('The Odds API', oq&&oq.left!=null?oq.left.toLocaleString()+' left':'?', oq&&oq.at?'credits, reported '+crAgo(oq.at):'shows after your first Odds API load', [keyOf('oddsapi')], oq&&oq.left!=null&&oq.left<50?'low':'')+
     card('Sportsbook API', sq&&sq.left!=null&&sq.day===todayCT()?sq.left+' left':'?', sq&&sq.day===todayCT()?'of '+(sq.limit||150)+' today':'shows after your first load today', [keyOf('sbapi')], '')+
-    card('OddsPapi', ou&&ou.limit?ou.left+' left':'?', ou&&ou.limit?'of '+ou.limit+' this month':'press Refresh', ou&&ou.error?[String(ou.error)]:[], ou&&ou.limit&&ou.left<25?'low':'')+
+    card('OddsPapi', ou&&ou.limit?(chipMonthDay('oddspapi',ou.left)||ou.left+' left'):'?', ou&&ou.limit?ou.left+' left of '+ou.limit+' this month (monthly: carries over)':'press Refresh', ou&&ou.error?[String(ou.error)]:[], ou&&ou.limit&&ou.left<25?'low':'')+
     card('Pinnacle live (pinnapi)', (LE_PINN_DAY-lp.n)+' left', 'of '+LE_PINN_DAY+' Scan presses today on this device', ['trial: 100 requests a day in all'], LE_PINN_DAY-lp.n<=5?'low':'')+
     (()=>{ const g=sgoUse(); return card('SportsGameOdds', g.left+' left', 'of '+SGO_MONTH+' games this month, counted on this device ('+g.n+' used) · resets on the 1st', [keyOf('sgo')], g.left<=100?(g.left<=0?'out':'low'):''); })()+   /* v5.31 */
     (()=>{ const L=apiSpare(); return card('Spare calls (not used yet)', L.length+' source'+(L.length===1?'':'s'), 'what is left to spend today or this month; nothing runs by itself', L.length?L:['nothing spare right now: press Refresh first'], ''); })()+   /* v5.31 */
@@ -14592,7 +14596,13 @@ const BOOK_NAME={kalshi:'Kalshi', poly:'Polymarket US', novig:'Novig'};
 const BOOK_HOME={kalshi:'https://kalshi.com/', poly:'https://polymarket.us/', novig:'https://novig.com/', dk:'https://sportsbook.draftkings.com/', pp:'https://app.prizepicks.com/', px:'https://www.prophetx.co/'};   // v4.04: + PrizePicks
 const isPhone=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
 /* v5.81 (owner: "make ProphetX open up prefilled"): ProphetX opens a slip with the bet in it from its own id for that side (strike id), which the Worker looks up (GET /mine/prophetx/slip: the one game with exactly these two teams, then the one selection of that kind, team and line). No exact find: its home page. */
-function pxSlipQs(b){ const AH=giTeamsOf(b), kind=String(b&&b.kind||''); if(!AH || !/^(moneyline|spread|total)$/.test(kind)) return null;
+/* v5.142 (owner 2026-12-05: "build props at ProphetX"): a player prop goes to the Worker (v3.165) as player, stat family, Over/Under and line; the Worker finds exactly one ProphetX selection or says why not. The families are the ones the Worker maps (PX_PROP_STATS); anything else is not sent. */
+var PX_PROP_FAMS=['pts','reb','ast','threes','pra','pr','pa','ra','blk','stl','tov','passyds','rushyds','recyds','rec','passtd','passatt','passcmp','int','sog','saves','blkshots','hits','tb','hr','rbi','runs','hrr','sb','outs','er','k'];
+function pxPropQs(b,AH){ const start=b.start||(b.gameInfo&&b.gameInfo.startISO), d=start?new Date(start):null; if(!d || isNaN(d)) return null;
+  const full=x=>x.name||((x.loc||'')+' '+(x.nick||'')).trim(), player=String(b.name||'').trim(), side=String(b.side||'').toUpperCase(), line=lineOfMarket(b.market), stat=statFam(statOfMarket(b.market));
+  if(!player || !/^[OU]$/.test(side) || !(typeof line==='number' && isFinite(line)) || !PX_PROP_FAMS.includes(stat)) return null;
+  return new URLSearchParams({home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind:'prop', player, stat, side, line:String(line)}).toString(); }
+function pxSlipQs(b){ const AH=giTeamsOf(b), kind=String(b&&b.kind||''); if(!AH || !/^(moneyline|spread|total|prop)$/.test(kind)) return null; if(kind==='prop') return pxPropQs(b,AH);   // v5.142
   const full=x=>x.name||((x.loc||'')+' '+(x.nick||'')).trim(), start=b.start||(b.gameInfo&&b.gameInfo.startISO), d=start?new Date(start):null; if(!d || isNaN(d)) return null;
   const mk=String(b.market||'').match(/^([+-]?[\d.]+)/), line=mk?parseFloat(mk[1]):null, tx=kind==='total'?null:giTeamFor(b,b.team||b.name); if(kind!=='total' && !tx) return null;
   const p={home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind}; if(tx) p.team=full(tx); if(kind!=='moneyline' && line!=null && isFinite(line)) p.line=String(line); if(kind==='total') p.side=String(b.side||sideOf(b)||'');
@@ -15317,13 +15327,15 @@ async function pxPlaceOrder(r, key, say0, btn, auto){
   let out_=null, lastSaid=''; const say=m=>{ lastSaid=m; say0(m); };   /* v5.88: auto = the Auto-send's own call: no confirm box, no Proceed question (the Auto-send only runs while armed), and the result comes back */
   if(!(typeof SY!=='undefined' && SY.on && SY.key)){ say('Turn on sync first (Settings, Your bets on every device): the Worker needs your sync password for this.'); return {ok:false, j:{reason:'sync is off'}, notSent:true, said:lastSaid}; }
   const lim=Math.round(parseFloat(String(r.offeredRaw||'').replace('+',''))); if(!(Number.isInteger(lim) && Math.abs(lim)>=100)){ say('No ProphetX price (American odds) for this pick, so nothing is sent.'); return {ok:false, j:{reason:'no ProphetX price'}, notSent:true, said:lastSaid}; }
-  const qs=pxSlipQs(rowAsBet(r)); if(!qs){ say('This kind of bet cannot be matched at ProphetX yet (moneyline, spread and total only).'); return {ok:false, j:{reason:'not a moneyline, spread or total'}, notSent:true, said:lastSaid}; }
+  const qs=pxSlipQs(rowAsBet(r)); if(!qs){ say('This bet cannot be matched at ProphetX yet (moneyline, spread, total and the player props with a stat it knows: points, rebounds, assists and the like).'); return {ok:false, j:{reason:'not a moneyline, spread or total'}, notSent:true, said:lastSaid}; }
   if(btn) btn.disabled=true; say('Finding the bet at ProphetX…');
   try{
     const sr=await fetch(API_BASE+'/mine/prophetx/slip?'+qs,{headers:apiHeaders(), cache:'no-store'}), sj=sr.ok?await sr.json():null;
     if(!(sj && sj.ok && sj.strikeId && sj.eventId)){ say('Not placed: '+((sj&&sj.why)||'ProphetX did not show exactly this bet (or the Worker is not on v3.99 yet)')+'.'); return out_||{ok:false, j:{reason:'ProphetX did not show exactly this bet'}, notSent:true, said:lastSaid}; }
     { const q=new URLSearchParams(qs), nm=x=>nrmT(String(x||'')); const sel=nm(sj.selection), tm=nm(q.get('team')), sd=q.get('side'); let same=true;   /* v5.88 (review): the bet box shows you what the Worker matched; the automatic path has no box, so the matched bet is compared with the pick here and any doubt is a refusal */
-      if(auto){ if(!sel) same=false; else if(tm) same=(sel===tm);   /* exact: "Kansas" is not "Arkansas" or "Kansas State"; a false refusal is visible and harmless, a wrong side is not */ else if(sd) same=new RegExp('\\b'+(sd==='O'?'over':'under')+'\\b').test(String(sj.selection||'').toLowerCase()); }
+      if(auto && q.get('kind')==='prop'){ same=!!(sj.viaPlayerId && sj.player && nrm(sj.player)===nrm(r.name) && /\b(over|under)\b/.test(sel) && sel.indexOf(q.get('side')==='O'?'over':'under')>=0); }   /* v5.142: an automatic prop order only goes when ProphetX's own player id matched the exact name and the side agrees; a name-only match is a refusal, never a guess */
+      else if(auto){ if(!sel) same=false; else if(tm) same=(sel===tm);   /* exact: "Kansas" is not "Arkansas" or "Kansas State"; a false refusal is visible and harmless, a wrong side is not */ else if(sd) same=new RegExp('\\b'+(sd==='O'?'over':'under')+'\\b').test(String(sj.selection||'').toLowerCase()); }
+      if(q.get('kind')==='prop' && !auto && !(sj.player && nrm(sj.player)===nrm(r.name))) same=false;   /* v5.142: the player ProphetX matched must be the pick's player, by hand too */
       if(!same){ say('Not placed: the bet ProphetX matched ('+String(sj.selection||'?').slice(0,40)+') does not look like this pick, so nothing was sent.'); return {ok:false, j:{reason:'the matched bet does not look like this pick'}, notSent:true, said:lastSaid}; } }
     const stk=pxStk(r); if(!(stk>0)){ say('The Board has no stake for this pick, so nothing is sent.'); return {ok:false, j:{reason:'no board stake'}, notSent:true, said:lastSaid}; }   /* v5.112: the order is the Board stake (up to $10), rounded to cents */
     if(!auto && !confirm('Place a REAL $'+stk.toFixed(2)+' order at ProphetX?\n\n'+jvPickTxt(r)+'\n'+(sj.selection||'')+' · '+(sj.market||'')+'\nat '+(lim>0?'+':'')+lim+' or better.\n\nYour Worker sends ONE fill-or-kill order for $'+stk.toFixed(2)+': it fills what is there at that price or better, or it is cancelled. Nothing is held after that.')) { say('Cancelled. Nothing was sent.'); return; }

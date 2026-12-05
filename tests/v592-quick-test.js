@@ -27,6 +27,6 @@ check('the "also at" link is built with the stake at that price', idx.includes('
   await safe('sources bar', async()=>{
     const o=await ev(X.p,()=>{ srcInfo=[{id:'pinnacle',name:'Pinnacle (pinnapi)',key:true,loads:true},{id:'sgo',name:'SportsGameOdds',key:true,loads:true},{id:'oddsapi',name:'The Odds API',key:false}]; paintSources(); return document.getElementById('srcBar').textContent.replace(/\s+/g,' '); });
     check('the Pinnacle source is called pinnapi only, with what is left under it', /pinnapi/.test(o) && !/Pinnacle/.test(o) && /\d+\/Day/.test(o), o);
-    check('a source shows its number left, not the word connected (v5.97: SportsGameOdds as games left this month, e.g. 2500/Mo), and never a bare "on"', /SportsGameOdds 2500\/Mo|SportsGameOdds\s*\d+\/Mo/.test(o) && !/connected/.test(o) && !/ on( |$)/.test(o), o); });
+    check('a source shows its number, not the word connected (v5.142, owner 2026-12-05: a monthly pool shows what it gives for today, e.g. SportsGameOdds 118/Day, never the raw 2500/Mo), and never a bare "on"', /SportsGameOdds\s*\d+\/Day/.test(o) && !/\d\/Mo/.test(o) && !/connected/.test(o) && !/ on( |$)/.test(o), o); });
   check('no page errors', X.errs.length===0, X.errs.slice(0,3));
   await b.close(); const r=L.res(); console.log('\n'+r.pass+' passed, '+r.fail+' failed'); process.exit(r.fail?1:0); })();
