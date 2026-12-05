@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.139</title>
+<title>0xBeta Screener v5.140</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2363,6 +2363,12 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 .lc-bandctl{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0}
 #lcBands .lc-res{margin:0 0 6px 4px; font-variant-numeric:tabular-nums; line-height:1.4}
 #lcBands .lc-unk{margin:2px 0 8px 4px; padding-left:8px; border-left:2px solid var(--rule)}
+/* v5.140 Data health */
+.rp-dh .dh-r{display:flex; flex-wrap:wrap; gap:2px 12px; padding:3px 0; border-top:1px solid var(--rule)}
+.rp-dh .dh-l{min-width:190px; color:var(--muted,#8a93a3)}
+.rp-dh .dh-v{flex:1 1 200px; min-width:0}
+.rp-dh .dh-note{margin:4px 0}
+.rp-dh #dhDl{margin-top:6px}
 </style>
 </head>
 <body>
@@ -2371,7 +2377,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.139</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.140</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3324,6 +3330,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   </details>
   <div class="meta" id="rpAsOf"></div>
   <div class="meta rp-cover" id="rpCover"></div>
+  <div id="rpDataHealth"></div>   <!-- v5.140: Data health -->
   <div id="rpAutoHead"></div>   <!-- v5.138 (owner 2026-12-05: "i need to know if my AUTOPILOT and HANDS-FREE are profitable ... on my report and performance"): the profit headline for the two systems, at the top -->
   <div id="rpSoFar"></div>   <!-- v5.07 (Sally agreed, owner BUILD): So far · follows the By grouping, period, count and filters -->
   <div id="rpHead"></div>
@@ -3374,7 +3381,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.139';
+const SCREENER_VERSION='v5.140';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -12799,7 +12806,8 @@ function rpRender(){ const box=document.getElementById('rpPanel'); if(!box) retu
   const parts=[['Overall',S.L,S.Rm],['Singles',S.L.filter(b=>b.kind!=='parlay'),S.Rm.filter(b=>b.kind!=='parlay')],['Parlays',S.L.filter(b=>b.kind==='parlay'),S.Rm.filter(b=>b.kind==='parlay')]];
   document.getElementById('rpSplit').innerHTML=(g.n||g.cancelled)?'<div class="rp-tw"><table class="rp-t rp-sp"><thead><tr><th></th><th class="num">Tickets</th><th class="num">W–L–P</th><th class="num">Settled risked</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Open</th></tr></thead><tbody>'+
     parts.map(([lab,L,Rm])=>{ const x=rpAgg(L,Rm); return '<tr'+(lab==='Overall'?' class="rp-all"':'')+'><td class="rp-bet">'+(lab==='Overall'?'<b>Overall</b>':'· '+lab)+'</td><td class="num" data-l="Tickets">'+x.n+'</td><td class="num" data-l="W–L–P">'+x.w+'–'+x.l+'–'+x.p+'</td><td class="num" data-l="Settled risked">$'+x.stSet.toFixed(2)+'</td><td class="num '+rpCls(x.profit)+'" data-l="Profit">'+lcUsd(x.profit)+'</td><td class="num'+dClsR(x.roi,0.001)+'" data-l="ROI">'+rpPct(x.roi)+'</td><td class="num" data-l="Open">'+x.pend+'</td></tr>'; }).join('')+'</tbody></table></div>':''; /* v5.04: ▲/▼ on the ROI cell, from the shown 0.1% (no colour, as before) */
-  try{ document.getElementById('rpAutoHead').innerHTML=autoHeadHtml(); }catch(e){ console.error(e); }   /* v5.138: the profit headline, same helpers as the Automated only section */
+  try{ document.getElementById('rpAutoHead').innerHTML=autoHeadHtml(); }catch(e){ console.error(e); }
+  dhPaint(); try{ dhBackupCheck(); }catch(e){}   /* v5.140: Data health card; one read of the Worker's backup list, only when sync is on */   /* v5.138: the profit headline, same helpers as the Automated only section */
   try{ document.getElementById('rpAuto').innerHTML=autoOnlyHtml(S); }catch(e){ console.error(e); document.getElementById('rpAuto').innerHTML='<p class="meta">The Automated only section could not be drawn.</p>'; }   /* v5.131; v5.133: given the period */
   try{ document.getElementById('rpWho').innerHTML=whoPlacedHtml(S)+pcloseHtml(S);   /* v5.133 A11 */ }catch(e){ console.error(e); document.getElementById('rpWho').innerHTML='<p class="meta">The Who placed it section could not be drawn.</p>'; }   /* v5.133 */
   const byDay=(a,b)=>String(rpDayOf(b)||'').localeCompare(String(rpDayOf(a)||''));
@@ -13003,6 +13011,44 @@ function autoHeadHtml(){ const D=autoHeadData(), both=D[2];
   const tr=r=>'<tr'+(r.k==='both'?' class="rp-all"':'')+'><td class="rp-bet">'+(r.k==='both'?'<b>'+esc(r.lab)+'</b>':esc(r.lab))+'</td><td class="num" data-l="Settled">'+r.done+'</td><td class="num" data-l="W–L–P">'+r.w+'–'+r.l+'–'+r.p+'</td><td class="num '+rpCls(r.profit)+'" data-l="Profit">'+lcUsd(r.profit)+'</td><td class="num '+rpCls(r.roi||0,0.001)+'" data-l="ROI">'+rpPct(r.roi)+'</td><td class="num" data-l="Of the first 1,000">'+r.done+' of 1,000</td><td class="num" data-l="Open">'+r.open+'</td></tr>';
   return '<div class="rp-box rp-autohead"><b>Are Autopilot and Hands-free profitable?</b> <span class="meta">all time · only bets they placed on their own · only settled bets win or lose</span><div class="rp-tw"><table class="rp-t rp-ahead"><thead><tr><th></th><th class="num">Settled</th><th class="num">W–L–P</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Of the first 1,000</th><th class="num">Open</th></tr></thead><tbody>'+D.map(tr).join('')+'</tbody></table></div><p class="meta rp-ah-s">'+esc(autoHeadSentence(both))+'</p></div>'; }
 function autoHeadWrite(){ try{ localStorage.setItem('mbev.autoHead', JSON.stringify({at:Date.now(), rows:autoHeadData().map(r=>({k:r.k, lab:r.lab, done:r.done, w:r.w, l:r.l, p:r.p, open:r.open, profit:r.profit, roi:r.roi}))})); }catch(e){} }   /* for the control page, which cannot run the screener's helpers */
+/* DH-BEGIN v5.140 Data health: the pure block, the same text in index.html and control.html (a test compares the two). Display only: it reads, it never writes a bet. */
+function dhSensitive(k){ return /pass|key|token|secret|auth|cred|bearer/i.test(String(k)); }   /* v5.140: a key that holds a passphrase, sync key, API key or token is never copied into the download */
+function dhDayNum(s){ var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s||'')); return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000):null; }
+function dhStats(list, today){ var t=dhDayNum(today), days={}, oldest='', newest='', n=0; (list||[]).forEach(function(b){ n++; var d=b&&b.date?String(b.date).slice(0,10):'', x=dhDayNum(d); if(x==null) return; if(!oldest||d<oldest) oldest=d; if(!newest||d>newest) newest=d; if(t!=null && x<=t && x>t-365) days[d]=1; }); return {n:n, oldest:oldest, newest:newest, days:Object.keys(days).length}; }
+function dhBytes(st){ try{ var b=0, c=0, i, k, v; for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0){ v=st.getItem(k); b+=2*(k.length+String(v==null?'':v).length); c++; } } return {ok:true, bytes:b, keys:c}; }catch(e){ return {ok:false, bytes:0, keys:0}; } }
+function dhBackup(st, savedAt, ver){ try{ var ks=[], o={}, left=0, i, k; for(i=0;i<st.length;i++){ k=st.key(i); if(typeof k==='string' && k.indexOf('mbev.')===0) ks.push(k); } ks.sort(); ks.forEach(function(x){ if(dhSensitive(x)){ left++; return; } o[x]=st.getItem(x); }); return {kind:'mbev-local-copy', v:1, savedAt:savedAt, screener:ver, keyCount:ks.length-left, leftOut:left, keys:o}; }catch(e){ return null; } }
+function dhFmtBytes(n){ n=+n||0; return n<1024?n+' bytes':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'; }
+function dhAgoDays(ms, now){ return Math.max(0, Math.floor((now-ms)/86400000)); }
+function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div class="dh-r"><span class="dh-l">'+l+'</span><span class="dh-v">'+v+'</span></div>'; }, h='';
+  if(!o.ok){ return '<p class="meta">Could not read the saved data on this device.</p>'+(withBtn?'<button type="button" class="linkbtn" id="dhDl">Download a backup now</button>':''); }
+  h+=r('Bets saved in the log', '<b>'+o.n+'</b>');
+  h+=r('Oldest and newest bet', o.n&&o.oldest?esc(o.oldest)+' to '+esc(o.newest):'no bets yet');
+  h+=r('Days with a bet, last 365', '<b>'+o.days+'</b> of 365');
+  h+='<p class="meta dh-note">A full year of data needs a bet on all 365 days. This number grows as the seasons go by; there is no rush.</p>';
+  h+=r('Sync', o.syncOn?('on'+(o.syncAt?' · last saved '+esc(new Date(o.syncAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):' · not saved from this device yet')):'off · your bets live only on this device');
+  var b=o.bak||{}, bt=b.state==='ok'?'newest cloud backup day '+esc(b.day):b.state==='none'?'the Worker has no daily backup yet':b.state==='fail'?'could not ask the Worker ('+esc(b.why||'no answer')+')':b.state==='off'?'not checked, sync is off':'not checked yet (open Reports in the screener)';
+  h+=r('Cloud backup', bt);
+  h+=r('Browser storage used', o.bytes==null?'could not read':dhFmtBytes(o.bytes)+' · about '+Math.min(100,Math.round(o.bytes/5242880*100))+'% of an assumed 5 MB limit <span class="meta">(an estimate; browsers differ)</span>');
+  var dl=o.lastDl>0?dhAgoDays(o.lastDl, now):null;
+  h+=r('Backup file', dl==null?'never downloaded on this device':'last downloaded '+(dl===0?'today':dl+' day'+(dl===1?'':'s')+' ago'));
+  if(dl==null || dl>7) h+='<p class="meta dh-note">A fresh download once a week is a good habit. It is a file on your own device.</p>';
+  if(withBtn) h+='<button type="button" class="linkbtn" id="dhDl">Download a backup now</button> <span class="meta">Saves your own data as a file. Passphrase, sync key and tokens are left out.</span>';
+  return h; }
+/* DH-END */
+/* v5.140 (owner 2026-12-05: "yes build the data health box"): the Data health card on Reports. Display only plus one download. The pure block above is the same text as control.html. The only network call is one read of the Worker's backup list, and only when sync is on. */
+var DH={bak:null, at:0, busy:false};
+function dhSummary(){ var o={ok:true, at:Date.now()}; try{ var s=dhStats(logged, ctDay(Date.now())); o.n=s.n; o.oldest=s.oldest; o.newest=s.newest; o.days=s.days; var by=dhBytes(localStorage); if(!by.ok) o.ok=false; o.bytes=by.ok?by.bytes:null; o.syncOn=!!(SY&&SY.on); o.syncAt=(SY&&SY.meta&&SY.meta.at)||0; var ld=0; try{ ld=+localStorage.getItem('mbev.lastBackupDl')||0; }catch(e){} o.lastDl=ld; o.bak=DH.bak||(o.syncOn?{state:'wait'}:{state:'off'}); if(!o.syncOn) o.bak={state:'off'}; }catch(e){ o={ok:false}; } return o; }
+function dhCardHtml(){ var o=dhSummary(); try{ if(o.ok) localStorage.setItem('mbev.dataHealth', JSON.stringify({at:o.at, n:o.n, oldest:o.oldest, newest:o.newest, days:o.days, bytes:o.bytes, syncOn:o.syncOn, syncAt:o.syncAt, lastDl:o.lastDl, bak:o.bak})); }catch(e){}   /* counts only, for the control page; no key, no passphrase */
+  return '<div class="rp-box rp-dh"><b>Data health</b> <span class="meta">what is saved on this device and in the cloud</span>'+dhHtml(o, Date.now(), true)+'</div>'; }
+function dhPaint(){ try{ var el=document.getElementById('rpDataHealth'); if(el) el.innerHTML=dhCardHtml(); }catch(e){ console.error(e); } }
+async function dhBackupCheck(){ if(DH.busy) return; if(!(SY&&SY.on)){ DH.bak={state:'off'}; return; } if(DH.bak && DH.bak.state!=='fail' && Date.now()-DH.at<300000) return; DH.busy=true;
+  try{ var r=await syncCall('GET','/sync/backups'); DH.at=Date.now(); if(!r.ok) DH.bak={state:'fail', why:syncErrText(r)}; else { var d=(r.j&&r.j.days)||[]; DH.bak=d.length?{state:'ok', day:String(d[0])}:{state:'none'}; } }catch(e){ DH.at=Date.now(); DH.bak={state:'fail', why:'no answer'}; }
+  DH.busy=false; dhPaint(); }
+function dhDownload(){ var f=dhBackup(localStorage, new Date().toISOString(), SCREENER_VERSION), el=document.getElementById('rpDataHealth');
+  if(!f){ if(el){ var m=document.createElement('p'); m.className='meta'; m.textContent='Could not read the saved data, so no file was made.'; el.appendChild(m); } return; }
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,1)],{type:'application/json'})); a.download='0xbeta-my-data-'+ctDay(Date.now())+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+  try{ localStorage.setItem('mbev.lastBackupDl', String(Date.now())); }catch(e){} dhPaint(); }
+document.addEventListener('click', function(e){ var t=e.target; if(t && t.id==='dhDl'){ e.preventDefault(); dhDownload(); } });
 function autoOnlyHtml(Sp){   /* v5.133: Sp is optional; with none the text is exactly what v5.131 drew (all time) */
   const sysOf=b=>betSysOf(b);   /* v5.133 */
   const L=logged.filter(b=>{ const y=sysOf(b); return y==='autopilot'||y==='handsfree'; });
