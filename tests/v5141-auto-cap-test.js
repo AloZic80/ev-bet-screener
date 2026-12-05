@@ -14,7 +14,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     const mk=(i,net,o)=>Object.assign(JSON.parse(JSON.stringify(base)),{name:'Pick '+i, market:'Over '+i+'.5 Points', side:'O', sport:'NBA', book:'Novig', apiKey:'', src:'', stake:2, actNet:net, net:net, actProb:0.55, offeredProb:0.5, outlier:false, noMkt:false, mktProb:0.5, pass:true, gameInfo:{startISO:new Date(now+6*3600000).toISOString()}, _apQ:{ref:'ref'+i,outcome:'out'+i}, _apQAt:now}, o||{});
     const rows=[mk(1,0.05),mk(2,0.12),mk(3,0.08),mk(4,0.02)]; lastRows=rows;
     W.scApproved=()=>true; W.autoTabOk=()=>true; W.autoSportOk=()=>true; localStorage.setItem('mbev.autoSend','1'); localStorage.removeItem('mbev.autoSendPx');
-    const clean=()=>{ localStorage.removeItem('mbev.autoCap'); localStorage.removeItem('mbev.autoCapDirty'); W._acPushed=null; localStorage.removeItem('mbev.autobet'); localStorage.removeItem('mbev.autoSent'); logged.length=0; apStatus=null; apAt=0; apOrdersAll=null; W._acW=null; W._apOrdAt=0; W._acHeld=null; };
+    const clean=()=>{ W._acErr=null; W._caSErr=null; W._acInFlight=0; W._acAgain=false; W._acP=null; W._acTry=0; localStorage.removeItem('mbev.autoCap'); localStorage.removeItem('mbev.autoCapDirty'); W._acPushed=null; localStorage.removeItem('mbev.autobet'); localStorage.removeItem('mbev.autoSent'); logged.length=0; apStatus=null; apAt=0; apOrdersAll=null; W._acW=null; W._apOrdAt=0; W._acHeld=null; };
     const cap=(c,a,h)=>localStorage.setItem('mbev.autoCap',JSON.stringify({cap:c,ap:a!==false,hf:h!==false})); const dirty=()=>localStorage.setItem('mbev.autoCapDirty','1');
     const apNames=()=>caPicksBody().picks.filter(p=>p.ap).map(p=>String(p.name).split(' ').slice(0,2).join(' ')).sort();
     const bet=(id,sys,o)=>Object.assign({id, name:'X'+id, date:t, placedAt:new Date().toISOString(), wsys:sys, stake:1, kind:'prop'}, o||{});
@@ -27,7 +27,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     clean(); R.apN=JSON.parse(JSON.stringify(caPicksBodyOld())).picks.filter(p=>p.ap).length;
     R.cfgDef=JSON.stringify(acCfg()); R.planSame=(function(){ const c=apNovigCands(autoSentGet(),Date.now()); const pl=acApplyCands(c); return pl.keep===c && pl.held.length===0; })();
     /* B1: the settings for the Worker carry autoCap */
-    clean(); R.b1def=('autoCap' in caSettingsBody())?JSON.stringify(caSettingsBody().autoCap):'omitted'; cap(5,true,false); dirty(); R.b1set=JSON.stringify(caSettingsBody().autoCap); localStorage.setItem('mbev.autoCap','{"cap":500}'); R.b1max=caSettingsBody().autoCap.cap; localStorage.setItem('mbev.autoCap','{"cap":"9"}'); R.b1str=('autoCap' in caSettingsBody())?caSettingsBody().autoCap.cap:'omitted'; R.b1len=JSON.stringify(caSettingsBody()).length;
+    const capB=()=>{ if(typeof acCapBody==='function') return acCapBody(); const b=caSettingsBody(); return ('autoCap' in b)?{autoCap:b.autoCap}:null; };   /* the cap as it goes to the Worker (v5.141 re-review 3: its own request) */
+    clean(); R.b1def=capB()?JSON.stringify(capB().autoCap):'omitted'; cap(5,true,false); dirty(); R.b1set=JSON.stringify((capB()||{}).autoCap); R.b1main=('autoCap' in caSettingsBody()); localStorage.setItem('mbev.autoCap','{"cap":500}'); R.b1max=(capB()||{autoCap:{}}).autoCap.cap; localStorage.setItem('mbev.autoCap','{"cap":"9"}'); R.b1str=capB()?capB().autoCap.cap:'omitted'; R.b1len=JSON.stringify(caSettingsBody()).length;
     /* the old v5.140 picks behaviour with a cap still holds */
     clean(); cap(2); R.cap2=apNames(); R.heldMsg=acLineHtml().replace(/<[^>]+>/g,'');
     logged.push(bet('a1','autopilot')); R.afterOne=apNames(); logged.push(bet('h1','handsfree')); R.afterTwo=apNames(); cap(2,true,false); R.hfOff=apNames();
@@ -64,12 +65,12 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     pxSent.length=0; cap(2); o=await autoTick0(); R.pxRoom={o, sent:pxSent.slice()};
     localStorage.setItem('mbev.autoSend','1'); localStorage.removeItem('mbev.autoSendPx'); lastRows=rows; W.apStatusLoad=async()=>ST();
     /* re-review N1: two devices, one Worker (the Worker merges each settings body over the last: v={...cur.v,...out}); prefs are not synced between devices */
-    { const wk={v:{}}, merge=()=>{ wk.v=Object.assign({}, wk.v, JSON.parse(JSON.stringify(caSettingsBody()))); };
+    { const wk={v:{}}, merge=()=>{ wk.v=Object.assign({}, wk.v, JSON.parse(JSON.stringify(caSettingsBody()))); const cb=capB(); if(cb) wk.v=Object.assign({}, wk.v, JSON.parse(JSON.stringify(cb))); };
       clean(); cap(5,true,false); dirty(); merge(); R.n1a=JSON.stringify(wk.v.autoCap);   /* device A: the owner set 5 there */
-      clean(); merge(); merge(); merge(); R.n1b=JSON.stringify(wk.v.autoCap); R.n1bHas=('autoCap' in caSettingsBody());   /* device B: nothing saved, three minutes of pushes */
+      clean(); merge(); merge(); merge(); R.n1b=JSON.stringify(wk.v.autoCap); R.n1bHas=!!capB();   /* device B: nothing saved, three minutes of pushes */
       apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:false, countedToday:0, atCap:false, heldCount:0}}; apAt=Date.now(); acPaint();
       R.n1adopt=JSON.stringify(acCfg()); R.n1box=String((document.getElementById('acCap')||{}).value); R.n1saved=localStorage.getItem('mbev.autoCap'); merge(); R.n1after=JSON.stringify(wk.v.autoCap); R.n1line=acLineHtml().replace(/<[^>]+>/g,'');
-      SY={on:true, key:'test-only-not-a-real-key'}; W.apFetch=async()=>({status:200, j:{ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:0}}}); apStatus=null; await keep.apStatusLoad(true); apStatus=null; R.n1cache=acCfg().cap; R.n1cacheBody=('autoCap' in caSettingsBody()); W.apFetch=keep.apFetch; SY=save.SY;
+      SY={on:true, key:'test-only-not-a-real-key'}; W.apFetch=async()=>({status:200, j:{ok:true, orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:0}}}); apStatus=null; await keep.apStatusLoad(true); apStatus=null; R.n1cache=acCfg().cap; R.n1cacheBody=!!capB(); W.apFetch=keep.apFetch; SY=save.SY;
       clean(); cap(3,true,false); dirty(); apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:false}}; apAt=Date.now(); R.n1differ=acLineHtml().replace(/<[^>]+>/g,''); R.n1aCfg=acCfg().cap;
       clean(); R.n1none=acLineHtml().replace(/<[^>]+>/g,''); }
     /* re-review S1: a pick the Worker already placed today (its key in today's orders) does not take a place under the cap */
@@ -95,7 +96,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     /* re-review 2, N1-b: a cap saved here days ago is never sent again by the periodic push; only a change made here is, until the Worker confirms it */
     { const wk={v:{autoCap:{cap:5, ap:true, hf:true}}}, bodies=[]; let fail=false; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{};
       W.apFetch=async(p,m,body)=>{ if(p==='/ca/settings'){ const b=JSON.parse(JSON.stringify(body||{})); bodies.push(b); if(fail) return {status:500, j:{ok:false, error:'test'}}; wk.v=Object.assign({}, wk.v, b); } return {status:200, j:{ok:true}}; };
-      const push=async()=>{ W._caSig=null; await caSettingsPush(); };
+      const push=async()=>{ W._caSig=null; await caSettingsPush(); await (W._acP||null); };
       clean(); cap(3,true,true); apStatus={ok:true, orders:[], autoCap:{cap:5, ap:true, hf:true, countedToday:0}}; apAt=Date.now(); acPaint();
       await push(); await push(); await push(); R.nb_periodic={wk:JSON.stringify(wk.v.autoCap), carried:bodies.filter(b=>'autoCap' in b).length, n:bodies.length, box:String(document.getElementById('acCap').value), cfg:acCfg().cap, line:acLineHtml().replace(/<[^>]+>/g,'')};
       bodies.length=0; fail=true; const el=document.getElementById('acCap'); el.value='4'; el.dispatchEvent(new Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,100)); R.nb_fail={carried:bodies.filter(b=>'autoCap' in b).map(b=>b.autoCap.cap), dirty:localStorage.getItem('mbev.autoCapDirty'), wk:wk.v.autoCap.cap, line:acLineHtml().replace(/<[^>]+>/g,'')};
@@ -110,6 +111,19 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
       W.apStatusLoad=kL; W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
     /* re-review 2, nit 2: countedToday is judged by the Worker day when it sends one */
     clean(); apStatus={ok:true, day:'2000-01-01', orders:[], autoCap:{cap:4, ap:true, hf:true, countedToday:3}}; apAt=Date.now(); R.nd_old=apNames().length; apStatus.day=todayCT(); R.nd_today=apNames().length;
+    /* re-review 3, blocker: the Worker refuses the cap (400): the other settings still reach it, the flag is cleared, the error is shown, nothing loops */
+    { const wk={v:{}}, bodies=[]; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{};
+      W.apFetch=async(p,m,body)=>{ if(p==='/ca/settings'){ const b=JSON.parse(JSON.stringify(body||{})); bodies.push(b); if(b.autoCap && b.autoCap.cap>0 && !b.autoCap.ap && !b.autoCap.hf) return {status:400, j:{ok:false, error:'neither the Autopilot nor the Hands-free ticked counts nothing'}}; wk.v=Object.assign({}, wk.v, b); } return {status:200, j:{ok:true}}; };
+      clean(); localStorage.setItem('mbev.autoCap', JSON.stringify({cap:3, ap:false, hf:false})); dirty(); W._caSig=null; await caSettingsPush(); await (W._acP||null); acPaint();
+      R.b400={bank:('bank' in wk.v), apAuto:('apAuto' in wk.v), dirty:localStorage.getItem('mbev.autoCapDirty'), line:(document.getElementById('acLine')||{}).textContent||''};
+      bodies.length=0; W._caSig=null; await caSettingsPush(); await (W._acP||null); R.b400again=bodies.filter(b=>'autoCap' in b).length;
+      /* the normal settings push failing is said in the line too */
+      clean(); W.apFetch=async()=>({status:503, j:{ok:false, error:'worker busy'}}); W._caSig=null; await caSettingsPush(); acPaint(); R.bSetErr=(document.getElementById('acLine')||{}).textContent||'';
+      W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY; }
+    /* re-review 3, blocker (b): cap > 0 with both unticked is refused in the box, the previous values are kept */
+    { clean(); cap(2,true,true); acPaint(); const a=document.getElementById('acAp'), h=document.getElementById('acHf'), bx=document.getElementById('acCap'), c4=[], kS=W.caSettingsPush, kP=W.caPicksPush; W.caSettingsPush=()=>{ c4.push('s'); }; W.caPicksPush=()=>{ c4.push('p'); };
+      bx.value='2'; a.checked=false; h.checked=false; h.dispatchEvent(new Event('change',{bubbles:true})); W.caSettingsPush=kS; W.caPicksPush=kP;
+      R.bBoth={saved:localStorage.getItem('mbev.autoCap'), dirty:localStorage.getItem('mbev.autoCapDirty'), calls:c4, ap:a.checked, hf:h.checked, line:(document.getElementById('acLine')||{}).textContent||''}; a.checked=true; h.checked=true; }
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
@@ -118,7 +132,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     /* S4: changing the cap sends the settings and the pick list to the Worker at once */
     clean(); const calls=[]; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{}; W.apFetch=async(p,m,body)=>{ calls.push({p,m,body:JSON.parse(JSON.stringify(body||null))}); return {status:200,j:{ok:true}}; };
     W._caSig=null; W._caPSig=null; const el=document.getElementById('acCap'); if(el){ el.value='3'; el.dispatchEvent(new Event('change',{bubbles:true})); } await new Promise(r=>setTimeout(r,300));
-    R.s4={paths:calls.map(c=>c.p), cap:(calls.find(c=>c.p==='/ca/settings')||{body:{}}).body.autoCap, picksAp:((calls.find(c=>c.p==='/ca/picks')||{body:{picks:[]}}).body.picks||[]).filter(p=>p.ap).length, saved:localStorage.getItem('mbev.autoCap')};
+    R.s4={paths:calls.map(c=>c.p), cap:(calls.find(c=>c.p==='/ca/settings' && c.body && c.body.autoCap)||{body:{}}).body.autoCap, picksAp:((calls.find(c=>c.p==='/ca/picks')||{body:{picks:[]}}).body.picks||[]).filter(p=>p.ap).length, saved:localStorage.getItem('mbev.autoCap')};
     W.apFetch=keep.apFetch; W.caApQuotes=keep.caApQuotes; SY=save.SY;
     /* re-review S3: an empty box, a negative or a typo keeps the cap, says so and sends nothing */
     { const el3=document.getElementById('acCap'); R.s3=[]; for(const v of ['', '-3', '5abc', 'abc']){ clean(); cap(4,true,false); const calls3=[], kS=W.caSettingsPush, kP=W.caPicksPush; W.caSettingsPush=()=>{ calls3.push('/ca/settings'); }; W.caPicksPush=()=>{ calls3.push('/ca/picks'); };
@@ -138,6 +152,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('the fixture is not vacuous: at least 3 picks are marked for the Autopilot by the old code', R.apN>=3, R.apN);
   check('DEFAULT: cap 0, both types counted; the candidate list is returned untouched (same array)', R.cfgDef==='{"cap":0,"ap":true,"hf":true}' && R.planSame, [R.cfgDef,R.planSame]);
   check('B1 (re-review N1, N1-b): the settings for the Worker carry autoCap {cap, ap, hf} only when a cap changed on this device is waiting for the Worker: nothing saved = omitted; a set cap is sent; at most 200; a string cap is not a saved cap = omitted; the body stays small', R.b1def==='omitted' && R.b1set==='{"cap":5,"ap":true,"hf":false}' && R.b1max===200 && R.b1str==='omitted' && R.b1len<4000, [R.b1def,R.b1set,R.b1max,R.b1str,R.b1len]);
+  check('re-review 3 (a): the normal settings body never carries autoCap, even while a cap change is waiting (it goes in a request of its own)', R.b1main===false, R.b1main);
   check('cap 2, nothing placed: the two best scores are marked', R.cap2.join()==='Pick 2,Pick 3', R.cap2);
   check('cap 2 with one Autopilot bet logged today: only the best is marked; with one Hands-free too: none; Hands-free not counted: one', R.afterOne.join()==='Pick 2' && R.afterTwo.length===0 && R.hfOff.join()==='Pick 2', [R.afterOne,R.afterTwo,R.hfOff]);
   check('a bet placed yesterday does not count', R.yday===2, R.yday);
@@ -178,6 +193,9 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('S1 (re-review 2): a Worker cap read 6 minutes ago is not used (no cap here, nothing held, the Worker alone enforces)', R.s1old.cfg===0 && R.s1old.picks===4 && R.s1old.w===null, R.s1old);
   check('S1 (re-review 2): the pick push reads the status again when the last read is older than 5 minutes, once (then it is fresh)', R.s1load.l1===1 && R.s1load.l2===1 && R.s1load.cfg===1, R.s1load);
   check('nit 2 (re-review 2): countedToday from a Worker day that is not today is not used (4 places); on the Worker day of today it is (3 counted: 1 place)', R.nd_old===4 && R.nd_today===1, [R.nd_old,R.nd_today]);
+  check('re-review 3 blocker: the Worker refuses cap 3 with nothing ticked (400): the other settings still reach it, the flag is cleared, the line says The Worker did not accept this cap with its words, and the next push does not send it again', R.b400.bank && R.b400.apAuto && R.b400.dirty===null && /The Worker did not accept this cap: neither the Autopilot nor the Hands-free ticked counts nothing/.test(R.b400.line) && R.b400again===0, [R.b400,R.b400again]);
+  check('re-review 3: a failed settings push is shown in the cap line, not silent', /Your settings did not reach the Worker: worker busy/.test(R.bSetErr), R.bSetErr);
+  check('re-review 3 blocker (b): cap 2 with both unticked is refused in the box: nothing saved or sent, the ticks are put back, the line has the Worker words', R.bBoth.saved==='{"cap":2,"ap":true,"hf":true}' && R.bBoth.dirty===null && R.bBoth.calls.length===0 && R.bBoth.ap===true && R.bBoth.hf===true && /neither the Autopilot nor the Hands-free ticked counts nothing/.test(R.bBoth.line), R.bBoth);
   check('B2: ProphetX at the default is sent as before', R.pxDef.sent.join()==='Pick 8' && R.pxDef.o.sent, R.pxDef);
   check('B2: ProphetX with cap 1 and one Autopilot bet logged: held (not sent, not marked sent), the words say the cap', R.pxHeld.sent.length===0 && R.pxHeld.o.skip==='cap' && R.pxHeld.sentKeys===0 && /daily cap/.test(R.pxHeld.words), R.pxHeld);
   check('B2: ProphetX with room (cap 2): sent', R.pxRoom.sent.join()==='Pick 8', R.pxRoom);
