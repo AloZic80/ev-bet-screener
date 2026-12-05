@@ -293,6 +293,7 @@ const runs = [
   ['v5.136: Bet log: Suggest a match for the Kalshi double row (queue B)', 'v5136-kalshi-twin-test.js', []],
   ['v5.137: Board: an outlier card says Not approved, by hand only (look only)', 'v5137-outlier-look-test.js', []],
   ['v5.137: Bet log: a saved bet keeps the outlier rule and limits (outlierRule, outlierCut)', 'v5137-outlier-snap-test.js', []],
+  ['v5.138: Bet log: the two cards at the bottom, Year then Month then Week then Day dropdowns', 'v5138-betlog-layout-test.js', []],
   ['v5.138: Reports and control page: Autopilot and Hands-free profit headline equals Automated only', 'v5138-auto-headline-test.js', []],
   ['v5.138: Bet calendar: Cover range breakdown shows results, a Who select, All days and Unknown by who', 'v5138-band-results-test.js', []],
   ['v5.138: Bet log: a game not started says Waiting for the game, starts H:MM', 'v5138-waiting-label-test.js', []],
