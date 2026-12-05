@@ -8768,7 +8768,7 @@ function renderDays(){
   const stats=dayStats(), today=ctDay(Date.now());
   const shift=n=>ctDay(Date.parse(today+'T12:00:00Z')+n*86400e3);
   const list=[]; for(let i=0;i<7;i++) list.push(shift(-i));                          // today and the 6 days before
-  Object.keys(stats).forEach(k=>{ if(!list.includes(k)) list.push(k); });   // v5.138: every game day with a bet (before: only today, 6 days back and upcoming days)
+  Object.keys(stats).forEach(k=>{ if(!list.includes(k) && /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(Date.parse(k+'T12:00:00Z'))) list.push(k); });   /* v5.140: a bad or missing date key never reaches the Year > Month > Week grouping (it threw Invalid time value) */   // v5.138: every game day with a bet (before: only today, 6 days back and upcoming days)
   list.sort().reverse();
   /* v5.138 (owner 2026-12-05): Year > Month > Week > Day, all drop-downs, newest first. A subtotal is the SUM of its days' own numbers (dayStats, the same ones the day rows use), never a recount. A week is Sunday to Saturday like the Track by box (lcWeekOf, v5.133); a week that spans two months is split by day: each day sits under its own month. The current year, month and week start open, the rest closed; what you open stays until the page reloads (not saved). */
   const OP=(window._daysOpen=window._daysOpen||{}), plus=(t,d)=>{ Object.keys(d).forEach(k=>{ if(typeof d[k]==='number') t[k]=(t[k]||0)+d[k]; }); return t; };
