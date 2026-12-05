@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.142</title>
+<title>0xBeta Screener v5.143</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2379,7 +2379,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.142</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.143</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3384,7 +3384,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.142';
+const SCREENER_VERSION='v5.143';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -14997,10 +14997,10 @@ async function scRunRow(row, how){ if(window._scBusy) return 'busy';
 async function scoutNow(){ const b=document.getElementById('scoutBtn'); if(b) b.disabled=true; try{ await scRunRow(scGet().scout, 'scout'); } finally { if(b) b.disabled=false; } }
 /* ⏰ at each row’s time (checked every minute, inside the 10 minutes after it, once per row a day); 🛰️ every N minutes */
 function scTick(){ try{ scSchedTick(); }catch(e){} try{ scAutoTick(); }catch(e){} try{ scPaintTimes(); }catch(e){} }
-function scSchedTick(){ const G=scGet(); if(!G.rows.length || window._scBusy) return; const c=scNowCT(), R=scRunGet();
+function scSchedTick(){ try{ if(ldcCfg().stop) return; }catch(e){}   /* v5.143: Stop all halts the timed scouts too */ const G=scGet(); if(!G.rows.length || window._scBusy) return; const c=scNowCT(), R=scRunGet();
   for(const row of G.rows){ const m=scMin(row.t); if(!scDayOk(row.days, c.wd) || c.min<m || c.min>=m+10 || R.fired[row.id]===c.day) continue;
     R.fired[row.id]=c.day; scRunSet(R); scRunRow(row, 'sched'); return; } }
-function scAutoTick(){ const A=scGet().auto; if(!A.on) return; const R=scRunGet(), now=Date.now();
+function scAutoTick(){ try{ if(ldcCfg().stop) return; }catch(e){}   /* v5.143: Stop all halts the auto scout too */ const A=scGet().auto; if(!A.on) return; const R=scRunGet(), now=Date.now();
   if(!R.autoLast){ R.autoLast=now; scRunSet(R); return; }
   if(now-R.autoLast < A.min*60e3-5e3 || window._scBusy) return;
   const sb=document.getElementById('shopBtn'); if(!sb || sb.disabled) return;
