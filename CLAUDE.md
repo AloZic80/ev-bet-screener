@@ -131,6 +131,8 @@
 | What is confirmed about each book | `memory/platforms/books.md` |
 | The periodic review that proposes changes (never makes them) | `memory/dream-review.md` |
 
+Why the automation exists: `memory/conference-room.md` (private notes repo).
+
 After a build: update the decision file it touched and add its line to `memory/history.md`. Keep this file short.
 
 ## Testing
