@@ -200,7 +200,7 @@ const TT_TIP='What comes back if it wins: your stake plus the profit. Some books
     const R=a.getBoundingClientRect(), vis={l:Math.round(R.left+a.clientLeft), r:Math.round(R.left+a.clientLeft+a.clientWidth)};
     const box=s=>{ const x=e.querySelector(s); if(!x || !x.getClientRects().length) return null; const r=x.getBoundingClientRect(); return {l:Math.round(r.left), r:Math.round(r.right), t:Math.round(r.top), b:Math.round(r.bottom), w:Math.round(r.width)}; };
     const mb=box('.eb-money'); let prevB=-1e9; for(const c of e.querySelectorAll('.editor-row label, .editor-row .eb-tw-chk, .editor-row > b')){ if(c.closest('.eb-money')) continue; const r=c.getBoundingClientRect(); if(r.height>0 && r.bottom<=mb.t+1) prevB=Math.max(prevB,r.bottom); }
-    return {vis, win:box('.eb-win-o'), tot:box('.eb-tot-o'), chk:box('.eb-tw-chk>span'), note:box('.eb-tw-chk .eb-tot-free'), txt:(e.querySelector('.eb-tw-chk')||{}).textContent||'', money:mb, rowL:box('.editor-row>b').l, gapAbove:Math.round(mb.t-prevB), side:document.documentElement.scrollWidth>innerWidth}; });
+    return {vis, win:box('.eb-win-o'), tot:box('.eb-tot-o'), chk:box('.eb-tw-chk>span'), note:box('.eb-tw-chk .eb-tot-free'), txt:(e.querySelector('.eb-tw-chk')||{}).textContent||'', money:mb, rowL:box('.editor-row>b').l, gapAbove:Math.round(e.querySelector('.eb-money').getBoundingClientRect().top-prevB), side:document.documentElement.scrollWidth>innerWidth}; });
   const inVis=(g,x)=>!!x && x.l>=g.vis.l && x.r<=g.vis.r;
   const g0=await geo();
   await p.fill(eq('.eb-win-o'),'3.04'); await pause(); const g1=await geo();
