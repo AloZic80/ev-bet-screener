@@ -312,7 +312,7 @@ const runs = [
   ['v5.143: Stop all also halts the timed scout and the auto scout (a hand press still works)', 'v5143-stop-scout-test.js', []],
   ['v5.145: a source on the all-day cycle shows only what is YOURS (calls left minus what the cycle still plans to press today)', 'v5145-yours-chip-test.js', []],
   ['v5.144: a ProphetX tap that cannot open a prefilled slip says why on the card (no game, no reason, HTTP error, or the Worker own reason)', 'v5144-px-miss-test.js', []],
-  ['v5.146: the ProphetX link on a real Board card (partner_id, the reason bar on a computer, a Draw is never asked, soccer asks the 3-way market, the phone link)', 'v5146-px-link-test.js', []],
+  ['v5.146: the ProphetX link on a real Board card (partner_id, the reason bar on a computer, a Draw is never asked, a soccer moneyline is not asked either (v5.148), the phone link)', 'v5146-px-link-test.js', []],
   ['v5.147 (owner: "TELL ME WHICH ONE i bet manually or was it Hands-free or Autopilot"): who placed a bet on every Reports row, in the CSV and as a Bet result study choice', 'v5147-placed-by-test.js', []],
   ['v5.147 (owner, the Chance window card: "see if these is even working"): a typed bet-mix box that is not saved is marked and named, the limit words are read live, and Results count every bet of each system (both cards)', 'v5147-chance-card-test.js', []],
   ['v5.147: the screener saves each automatic system\'s results per price band for the control page (the same money as Reports)', 'v5147-sys-bands-test.js', []],
