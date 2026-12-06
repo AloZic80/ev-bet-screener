@@ -310,6 +310,7 @@ const runs = [
   ['v5.142: player props at ProphetX (the query the Worker gets, automatic orders only on ProphetX\'s own player id and exact name and side)', 'v5142-px-props-test.js', []],
   ['v5.142: source chips show what is left for TODAY (monthly pools as N/Day after the reserve, daily pools as left today; no raw monthly totals)', 'v5142-source-chips-test.js', []],
   ['v5.143: Stop all also halts the timed scout and the auto scout (a hand press still works)', 'v5143-stop-scout-test.js', []],
+  ['v5.144: a ProphetX tap that cannot open a prefilled slip says why on the card (no game, no reason, HTTP error, or the Worker own reason)', 'v5144-px-miss-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
