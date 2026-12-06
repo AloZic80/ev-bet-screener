@@ -11658,6 +11658,7 @@ const SB_SPORTS={NFL:'NFL',NCAAF:'NCAAF',NBA:'NBA',WNBA:'WNBA',NCAAB:'NCAAB',NHL
   LA_LIGA:'LALIGA',SERIE_A:'SERIEA',DFL:'BUNDESLIGA',BUNDESLIGA:'BUNDESLIGA',LIGUE_ONE:'LIGUE1',EFLC:'EFLC',UCL:'UCL',UEL:'UEL',LIGA_MX:'LIGAMX'};
 const SB_SIDES={MONEYLINE:2,POINT_SPREAD:2,POINT_TOTAL:2,MONEYLINE_3WAY:3};
 function sbLeft(){ try{ const q=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); if(q && q.left!=null && q.day===todayCT() && (q.utc==null || q.utc===ldcUtcDay(Date.now()))) return chipYours('sbapi',q.left)+'/Day'; }catch(e){} return ''; }   /* v5.145: only what is yours (chipYours) */   /* v5.146 (review of v5.145): the pool resets at 00:00 UTC (6 PM Central), so a count saved before the reset is not shown after it (the chip reads a dash until the next call says the real number); the cycle's own count already follows the UTC day */
+function sbqFresh(q){ try{ return !!(q && q.day===todayCT() && (q.utc==null || q.utc===ldcUtcDay(Date.now()))); }catch(e){ return false; } }   /* v5.150: the saved Sportsbook API count is good only for the Central day AND the UTC day it was saved in (the pool resets at 00:00 UTC, 6 PM Central). sbLeft has had this since v5.146; the two places below still showed the old count after the reset. Display only. */
 function todayCT(){ return new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}); }
 function sbToRows(data){
   const A=(data&&data.advantages)||[], now=Date.now(), skip={};
@@ -12295,7 +12296,7 @@ function apiSpare(){ const out=[], B=(typeof lastBudget!=='undefined'&&lastBudge
   if(((srcInfo||[]).find(x=>x.id==='sgo')||{}).key && g.left>0) out.push('SportsGameOdds: '+g.left+' games left this month, about '+chipMonthN('sportsgameodds',g.left)+' a day (the same number as the Loads tab); pick a league in Sources and press Load.');
   const ou=window._opUsage; if(ou && ou.limit && ou.left>0) out.push('OddsPapi: '+ou.left+' calls left this month'+(ou.per_day?', about '+ou.per_day+' a day':'')+'; one call loads one NFL game.');
   let oq=null; try{ oq=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); }catch(e){} if(oq && oq.left>0) out.push('The Odds API: '+oq.left.toLocaleString()+' credits left, about '+chipMonthN('oddsapi',oq.left)+' a day; each market in each league costs credits (exchanges cost double).');
-  let sq=null; try{ sq=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); }catch(e){} if(sq && sq.day===todayCT() && sq.left>0) out.push('Sportsbook API: '+sq.left+' loads left today; one call per load.');
+  let sq=null; try{ sq=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); }catch(e){} if(sbqFresh(sq) /* v5.150: was sq.day===todayCT() alone */ && sq.left>0) out.push('Sportsbook API: '+sq.left+' loads left today; one call per load.');
   return out; }
 function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; const J=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
   const card=(name,big,sub,lines,lvl)=>'<div class="cr-card'+(lvl?' '+lvl:'')+'"><h3>'+esc(name)+'</h3><div class="cr-big">'+esc(big)+'</div><div class="meta">'+esc(sub)+'</div>'+(lines&&lines.length?'<ul class="cr-lines">'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>';
@@ -12305,7 +12306,7 @@ function crPaint(){ const el=document.getElementById('crGrid'); if(!el) return; 
   el.innerHTML=
     card('BettingPros', bl!=null?bl+' left':'?', B?'of '+(B.limit||50)+' calls '+(B.window==='24h'?'in any 24 hours':'today')+' (Worker count)':'press Refresh', B&&B.used!=null?[B.used+' used']:[], bl!=null&&bl<=10?(bl<=0?'out':'low'):'')+
     card('The Odds API', oq&&oq.left!=null?oq.left.toLocaleString()+' left':'?', oq&&oq.at?'credits, reported '+crAgo(oq.at):'shows after your first Odds API load', [keyOf('oddsapi')], oq&&oq.left!=null&&oq.left<50?'low':'')+
-    card('Sportsbook API', sq&&sq.left!=null&&sq.day===todayCT()?sq.left+' left':'?', sq&&sq.day===todayCT()?'of '+(sq.limit||150)+' today':'shows after your first load today', [keyOf('sbapi')], '')+
+    card('Sportsbook API', sq&&sq.left!=null&&sbqFresh(sq)?sq.left+' left':'?', sbqFresh(sq) /* v5.150: both were sq.day===todayCT() alone, so the count from before the 6 PM Central reset stayed up */ ?'of '+(sq.limit||150)+' today':'shows after your first load today', [keyOf('sbapi')], '')+
     card('OddsPapi', ou&&ou.limit?(chipMonthDay('oddspapi',ou.left)||ou.left+' left'):'?', ou&&ou.limit?ou.left+' left of '+ou.limit+' this month (monthly: carries over)':'press Refresh', ou&&ou.error?[String(ou.error)]:[], ou&&ou.limit&&ou.left<25?'low':'')+
     card('Pinnacle live (pinnapi)', (LE_PINN_DAY-lp.n)+' left', 'of '+LE_PINN_DAY+' Scan presses today on this device', ['trial: 100 requests a day in all'], LE_PINN_DAY-lp.n<=5?'low':'')+
     (()=>{ const g=sgoUse(); return card('SportsGameOdds', g.left+' left', 'of '+SGO_MONTH+' games this month, counted on this device ('+g.n+' used) · resets on the 1st', [keyOf('sgo')], g.left<=100?(g.left<=0?'out':'low'):''); })()+   /* v5.31 */
