@@ -116,5 +116,18 @@ const mixRule=(base,sent)=>{ const o={}; for(let lo=35; lo<80; lo+=5){ const raw
   check('a summary saved on an earlier day: Today is empty (never yesterday\u2019s "today"), and the line says to open the screener', R.rows.every(x=>x.res==='none yet') && /Saved by the screener on 2026-12-01: open the screener on this device to bring it up to date \(Today is empty until then\)\./.test(R.note), [R.rows.map(x=>x.res), R.note]);
   await p.click('#cwTbl .cwb[data-m="a"]'); R=await hfRows();
   check('and All still shows what was saved (45-50% 1W-4L)', rowOf(R,'45-50%').res==='1W-4L \u2212$4.22 1 open', rowOf(R,'45-50%'));
+  // the Autopilot card reads the same summary (its own bets)
+  const apRows=()=>p.evaluate(()=>({rows:[...document.querySelectorAll('#apcwBody tr')].map(t=>({band:t.children[0].textContent, box:t.children[1].querySelector('input')?'input':t.children[1].textContent, res:t.children[3].innerText.replace(/\s+/g,' ').trim(), cls:(t.children[3].querySelector('.up,.dn')||{}).className||''})), note:document.getElementById('apcwResNote').textContent}));
+  await loadWith(SB(day)); await p.waitForTimeout(2600); await p.click('#tab-ap'); await p.evaluate(()=>{ document.getElementById('apcwMixD').open=true; }); let Q=await apRows();
+  check('Autopilot card, Today: nothing placed today, every band "none yet"; the band outside its window that has results (70-75%) is listed', Q.rows.map(x=>x.band).join()==='50-55%,55-60%,60-65%,70-75%' && Q.rows.every(x=>x.res==='none yet'), Q.rows);
+  await p.click('#apcwTbl .apcwb[data-m="a"]'); Q=await apRows();
+  check('Autopilot card, All: 60-65% 2W-1L +$2.40 (green) and 70-75% 0W-1L \u2212$2.00 (red)', (Q.rows.find(x=>x.band==='60-65%')||{}).res==='2W-1L +$2.40' && (Q.rows.find(x=>x.band==='60-65%')||{}).cls==='up' && (Q.rows.find(x=>x.band==='70-75%')||{}).res==='0W-1L \u2212$2.00' && (Q.rows.find(x=>x.band==='70-75%')||{}).cls==='dn', Q.rows);
+  check('Autopilot card: the line under the table says every Autopilot bet in the Bet log is counted', /^Results: every bet the Autopilot placed that is in your Bet log on this device \(moneylines, spreads, totals and props\), by the price paid, in real dollars\. Only settled bets win or lose\. Saved by the screener today at /.test(Q.note) && !/left out/.test(Q.note), Q.note);
+  check('the Hands-free Today / All buttons did not move with the Autopilot ones', await p.evaluate(()=>{ const x=document.querySelector('#cwTbl .cwb.on'); return !!x && x.dataset.m==='d'; }), 0);
+  for(const w of [390,1000,1280,1960]){ await p.setViewportSize({width:w,height:900}); const g={};
+    for(const [tab,pre] of [['#tab-hf','cw'],['#tab-ap','apcw']]){ await p.click(tab); await p.evaluate(i=>{ document.getElementById(i+'MixD').open=true; }, pre);
+      g[pre]=await p.evaluate(i=>{ const n=document.getElementById(i+'ResNote'), t=document.getElementById(i+'Tbl'), r=n.getBoundingClientRect(), tr=t.getBoundingClientRect(); return {page:document.documentElement.scrollWidth-innerWidth, note:r.width>40 && r.right<=innerWidth+1, tblIn:tr.right<=innerWidth+1 && tr.left>=0, rows:t.querySelectorAll('tbody tr').length}; }, pre); }
+    check('at '+w+' px: both cards with the summary rows and the line under the table fit the page', g.cw.page<=1 && g.cw.note && g.cw.tblIn && g.cw.rows===7 && g.apcw.page<=1 && g.apcw.note && g.apcw.tblIn && g.apcw.rows===4, g); }
+  await p.setViewportSize({width:390,height:900});
   check('no page error', errs.length===0, errs);
   await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0); })();
