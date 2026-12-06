@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.145</title>
+<title>0xBeta Screener v5.146</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2371,6 +2371,8 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 .rp-dh #dhDl{margin-top:6px}
 /* v5.140: calendar Month | Week toggle */
 .lc-vw{display:inline-flex; gap:4px; margin-left:auto} .lc-vw .ghost.on{border-color:var(--accent); background:var(--accent-bg); font-weight:700}
+/* v5.146: the slip bar is now also shown on a computer (a ProphetX bet that could not be prefilled says why): not the whole width of a wide screen */
+@media (min-width:1000px){ .slip-go{max-width:900px; margin-left:auto; margin-right:auto; bottom:124px /* above the bottom dock (the sources row and the tabs, 112 px), not over its buttons */} }
 </style>
 </head>
 <body>
@@ -2379,7 +2381,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.145</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.146</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3384,7 +3386,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.145';
+const SCREENER_VERSION='v5.146';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -5344,7 +5346,7 @@ function apiDockOpen(mode){ window._dockOpen=mode||''; const sheet=document.getE
 function apiDockPaint(){ const chip=document.getElementById('bpChip'); if(!chip) return; const txt=sel=>{ const e=document.querySelector(sel); return e?e.textContent.replace(/\s+/g,' ').trim():''; };
   let sp=''; try{ const sel=document.getElementById('apiSport'); sp=(sel && sel.selectedIndex>=0)?sel.options[sel.selectedIndex].textContent.replace(/\s+/g,' ').trim():''; }catch(e){}
   const bud=txt('#apiBudget').replace(/^API today:\s*/i,'').replace(/\s*\/\s*/,'/'), notLive=/not live/i.test(txt('#savedNote'));
-  chip.innerHTML='BettingPros <small>'+esc(sp)+(window._bpLeft!=null?' · '+chipYours('bettingpros',window._bpLeft)+'/Day':'')+(notLive?' · <span class="hf-warn">not live</span>':'')+'</small>';   /* v5.97 (owner: "make it 2 lines ... the same size as the others"): BettingPros on the first line, the sport and what is left on the second, the same two-line chip as the other sources */
+  chip.innerHTML='BettingPros <small>'+esc(sp)+(window._bpLeft!=null?' · '+chipYours('bettingpros',window._bpLeft)+'/Day':'')+(notLive?' · <span class="hf-warn">not live</span>':'')+'</small>';   /* v5.97 (owner: "make it 2 lines ... the same size as the others"): BettingPros on the first line, the sport and what is left on the second, the same two-line chip as the other sources */   /* v5.145: only what is yours (chipYours) */
   chip.title='BettingPros'+(bud?': '+bud+' API calls used today':'')+'. Opens the panel: sport, bet type, how many props, Save, Copy, Open, Clear.'; }
 /* v4.92 (Alonzo: "leagues, Parole, moneylines, can be removed or moved elsewhere. i have board on the bottom already"): the row under Board is gone;
    its views open from a More menu in the board panel (the Board tab in the bar brings the board back). Hoisted. */
@@ -11389,7 +11391,7 @@ function paintSources(){
     const sb = x.id==='sbapi' && sbLeft();
     const oq = x.id==='oddsapi' && chipMonthDay('oddsapi',oaLeftN());   /* v5.142 (owner 2026-12-05: "only leaving the amounts that should be left per day ... only Monthly will Carry Over"): a monthly pool shows what it gives for TODAY, (left - reserve) / days left, the same number as the Loads tab; a daily pool shows what is left today and nothing carries */
     const pn5=/pinn/i.test(String(x.id||'')+String(x.name||'')), pl5=pn5?LE_PINN_DAY-lePinnUse().n:null;   /* v5.92 */
-    const sub = x.id==='bettingpros' ? (left!=null?chipYours('bettingpros',left)+'/Day':'') : sb ? sb : oq ? oq : pn5 ? (x.key?pl5+'/Day':'add key') : x.key ? (x.id==='sgo'?chipMonthDay('sportsgameodds',sgoUse().left):(x.loads?'–':'key set · test it')) : 'add key';   /* v5.92; v5.97 (owner: "connected doesnt tell me shit"): the number left, from what this browser counted; a dash when nothing has been read yet */
+    const sub = x.id==='bettingpros' ? (left!=null?chipYours('bettingpros',left)+'/Day':'') : sb ? sb : oq ? oq : pn5 ? (x.key?pl5+'/Day':'add key') : x.key ? (x.id==='sgo'?chipMonthDay('sportsgameodds',sgoUse().left):(x.loads?'–':'key set · test it')) : 'add key';   /* v5.92; v5.97 (owner: "connected doesnt tell me shit"): the number left, from what this browser counted; a dash when nothing has been read yet */   /* v5.145: BettingPros shows only what is yours (chipYours) */
     return '<button type="button" class="src-chip '+(x.key?'on':'off')+'" data-src="'+esc(x.id)+'">'+esc(pn5?'pinnapi':x.name)+(sub?' <small>'+esc(sub)+'</small>':'')+'</button>'; }).join('');
   const ou=window._opUsage; const opSub = ou && ou.limit ? chipMonthDay('oddspapi',ou.left) : 'usage ?'   /* v5.97 (owner: "just say 19/month") */;
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="oddspapi">OddsPapi <small>'+esc(opSub)+'</small></button>');
@@ -11428,7 +11430,7 @@ const PLB_SPORTS=['basketball_nba','hockey_nhl','football_nfl','baseball_mlb','b
 const PLB_BOOKS=[['bovada','Bovada'],['heritage','Heritage'],['betus','BetUS'],['kalshi','Kalshi'],['polymarket_us','Polymarket US'],['betonlineag','BetOnline'],['fliff','Fliff'],['underdog','Underdog'],['novig','Novig'],['prophetx','ProphetX']];   /* v5.128 (owner 2026-12-03: "not sure why you have Hard Rock if i dont have that. And, also add Novig and ProphetX"): Hard Rock out, Novig and ProphetX in (their cards are for hand betting, never sent by the Autopilot) */
 const PLB_ON_BY_DEFAULT=['bovada','heritage','betus','kalshi','polymarket_us'];
 function plbBookName(k){ const x=PLB_BOOKS.find(b=>b[0]===k); return x?x[1]:String(k||''); }
-function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); let d=''; try{ const l=ldcLeft().propline; if(l!=null && isFinite(+l)) d=' · '+chipYours('propline',l)+'/Day'; }catch(e){} return n&&n.rows!=null?n.rows+' rows'+d:'load'+d; }   /* v5.142: and what is left of its day (no carry-over) */
+function plbSub(){ const n=lsGetJSON('mbev.plb.last',null); let d=''; try{ const l=ldcLeft().propline; if(l!=null && isFinite(+l)) d=' · '+chipYours('propline',l)+'/Day'; }catch(e){} return n&&n.rows!=null?n.rows+' rows'+d:'load'+d; }   /* v5.142: and what is left of its day (no carry-over) */   /* v5.145: only what is yours (chipYours) */
 /* v5.142: the chip helpers (declarations, so a render can reach them) */
 function oaLeftN(){ try{ const q=JSON.parse(localStorage.getItem('mbev.oaq')||'null'); if(q && q.left!=null && isFinite(+q.left)) return +q.left; }catch(e){} return null; }
 function chipMonthN(src,left){ try{ const a=allowanceOf(src,{left}); return (a && a.n!=null)?a.n:0; }catch(e){ return 0; } }   /* never throws: the Loads constants are declared further down the file */
@@ -11636,7 +11638,7 @@ function sbBook(src){
 const SB_SPORTS={NFL:'NFL',NCAAF:'NCAAF',NBA:'NBA',WNBA:'WNBA',NCAAB:'NCAAB',NHL:'NHL',MLB:'MLB',MLS:'MLS',EPL:'EPL',
   LA_LIGA:'LALIGA',SERIE_A:'SERIEA',DFL:'BUNDESLIGA',BUNDESLIGA:'BUNDESLIGA',LIGUE_ONE:'LIGUE1',EFLC:'EFLC',UCL:'UCL',UEL:'UEL',LIGA_MX:'LIGAMX'};
 const SB_SIDES={MONEYLINE:2,POINT_SPREAD:2,POINT_TOTAL:2,MONEYLINE_3WAY:3};
-function sbLeft(){ try{ const q=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); if(q && q.left!=null && q.day===todayCT()) return chipYours('sbapi',q.left)+'/Day'; }catch(e){} return ''; }
+function sbLeft(){ try{ const q=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); if(q && q.left!=null && q.day===todayCT() && (q.utc==null || q.utc===ldcUtcDay(Date.now()))) return chipYours('sbapi',q.left)+'/Day'; }catch(e){} return ''; }   /* v5.145: only what is yours (chipYours) */   /* v5.146 (review of v5.145): the pool resets at 00:00 UTC (6 PM Central), so a count saved before the reset is not shown after it (the chip reads a dash until the next call says the real number); the cycle's own count already follows the UTC day */
 function todayCT(){ return new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}); }
 function sbToRows(data){
   const A=(data&&data.advantages)||[], now=Date.now(), skip={};
@@ -14605,13 +14607,15 @@ function pxPropQs(b,AH){ const start=b.start||(b.gameInfo&&b.gameInfo.startISO),
   if(!player || !/^[OU]$/.test(side) || !(typeof line==='number' && isFinite(line)) || !PX_PROP_FAMS.includes(stat)) return null;
   return new URLSearchParams({home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind:'prop', player, stat, side, line:String(line)}).toString(); }
 function pxSlipQs(b){ const AH=giTeamsOf(b), kind=String(b&&b.kind||''); if(!AH || !/^(moneyline|spread|total|prop)$/.test(kind)) return null; if(kind==='prop') return pxPropQs(b,AH);   // v5.142
+  if(kind!=='total' && isDrawRow(b)) return null;   /* v5.146: a Draw row carries the home team’s name: asking for it would put the HOME TEAM’s bet in the ticket, so a Draw is not asked */
   const full=x=>x.name||((x.loc||'')+' '+(x.nick||'')).trim(), start=b.start||(b.gameInfo&&b.gameInfo.startISO), d=start?new Date(start):null; if(!d || isNaN(d)) return null;
   const mk=String(b.market||'').match(/^([+-]?[\d.]+)/), line=mk?parseFloat(mk[1]):null, tx=kind==='total'?null:giTeamFor(b,b.team||b.name); if(kind!=='total' && !tx) return null;
   const p={home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind}; if(tx) p.team=full(tx); if(kind!=='moneyline' && line!=null && isFinite(line)) p.line=String(line); if(kind==='total') p.side=String(b.side||sideOf(b)||'');
+  try{ if(kind==='moneyline' && isSoccer(b.sport)) p.way='3'; }catch(e){}   /* v5.146: a soccer moneyline here is the 3-way one (a draw loses). ProphetX also has a 2-way moneyline, which is another bet: the Worker (v3.167) gives the 3-way only when asked this way, and refuses when it is not said */
   return new URLSearchParams(p).toString(); }
 function pxNoPrefill(r){ try{ return /prophetx/i.test(String(r&&r.book||'')) && !pxSlipQs(rowAsBet(r)); }catch(e){ return false; } }   /* v5.128: a ProphetX card that cannot be prefilled says so in its tooltip */
-function pxSlipUrl(j){ const id=encodeURIComponent(j.strikeId), od=j.odds!=null?encodeURIComponent(j.odds):'';
-  return isPhone() ? 'https://prophetx.onelink.me/E5Yi/autofill?deep_link_value=addtobetslip&deep_link_sub2='+id+(od?'&deep_link_sub3='+od:'') : 'https://www.prophetx.co/?action=addtobetslip&line_id='+id+'&line_ids='+id+(od?'&odds='+od:''); }
+function pxSlipUrl(j){ const id=encodeURIComponent(j.strikeId), od=j.odds!=null?encodeURIComponent(j.odds):'';   /* v5.146 (owner 2026-12-06: "LINK is STILL NOT WORKING"): + partner_id. Tested on ProphetX’s own site with his real bet: without partner_id it ignores the link and shows its home page; with it the ticket opens filled. The value is the one in ProphetX’s own examples (docs, Auto-Fill guide); since 2026-09-30 it credits nobody. */
+  return isPhone() ? 'https://prophetx.onelink.me/E5Yi/autofill?deep_link_value=addtobetslip&deep_link_sub1=ProphetX&deep_link_sub2='+id+(od?'&deep_link_sub3='+od:'') : 'https://www.prophetx.co/?action=addtobetslip&line_id='+id+'&line_ids='+id+'&partner_id=ProphetX'+(od?'&odds='+od:''); }
 function bookUrl(src, q, amount){
   if(!q || (!q.ok && !q.outcome)) return BOOK_HOME[src]||null;
   if(src==='novig' && q.outcome){
@@ -16087,7 +16091,7 @@ document.addEventListener('click', async e=>{
   e.preventDefault(); e.stopPropagation();
   const w=isPhone()?null:(src==='px'?window.open('about:blank','_blank'):slipWindow());   /* v5.123: ProphetX gets a normal tab, its site refuses the narrow side window */   // open now (pop-up blockers), point it once we know where   // v4.04: not on a phone (see slipReady)
   let url=BOOK_HOME[src], miss=null, kq=null;   // v5.20: kq = the Kalshi quote, for the market name
-  if(src==='px'){ try{ const qs=pxSlipQs(obj); if(qs){ const r=await fetch(API_BASE+'/mine/prophetx/slip?'+qs,{headers:apiHeaders()}); const j=r.ok?await r.json():null; if(j && j.ok && j.strikeId) url=pxSlipUrl(j); else if(j && j.why) miss='ProphetX: '+j.why+'; its home page is opened'; else miss='ProphetX: the Worker answered '+(r.ok?'with no reason':'HTTP '+r.status+(r.status===401?' (wrong or missing passphrase)':''))+'; its home page is opened'; } else miss='ProphetX: this card has no game, side, line or stat the app can send ('+(obj.gameInfo?'':'no game found for it, ')+String(obj.market||'no market')+'); its home page is opened'; }catch(e){ miss='ProphetX: the Worker could not be reached; its home page is opened'; } if(miss){ const note=host.querySelector('.pp-open'); if(note){ note.textContent='⚠ '+miss; note.style.color='var(--warn)'; } } }   /* v5.144: a miss always says why (also on the card on a computer, where it was never shown) (before: a card with nothing to send, or an answer with no reason, opened the home page in silence) */   /* v5.81 */
+  if(src==='px'){ try{ const qs=pxSlipQs(obj); if(qs){ const r=await fetch(API_BASE+'/mine/prophetx/slip?'+qs,{headers:apiHeaders()}); const j=r.ok?await r.json():null; if(j && j.ok && j.strikeId) url=pxSlipUrl(j); else if(j && j.why) miss=(/^ProphetX\b/.test(String(j.why))?'':'ProphetX: ')+j.why+'. Not prefilled: find the bet at ProphetX yourself'; else miss='ProphetX: the Worker answered '+(r.ok?'with no reason':'HTTP '+r.status+(r.status===401?' (wrong or missing passphrase)':''))+'. Not prefilled: find the bet at ProphetX yourself'; } else miss='ProphetX: this card has no game, side, line or stat the app can send ('+(obj.gameInfo?'':'no game found for it, ')+String(obj.market||'no market')+'). Not prefilled: find the bet at ProphetX yourself'; }catch(e){ miss='ProphetX: the Worker could not be reached. Not prefilled: find the bet at ProphetX yourself'; } if(miss){ const note=host.querySelector('.pp-open'); if(note){ note.textContent='⚠ '+miss; note.style.color='var(--warn)'; } } }   /* v5.146: the words no longer say the home page is opened (on a computer it is not, see below) */   /* v5.144: a miss always says why (v5.146: the card of a ProphetX bet has no such note line, so on a computer this never showed: the bar below does it now) (before: a card with nothing to send, or an answer with no reason, opened the home page in silence) */   /* v5.81 */
   try{ if(src!=='dk' && src!=='pp' && src!=='px'){ const q=await quoteFor(obj, obj.book, true); kq=q;   /* v5.31: fresh, never the saved quote */
     const lim0=slipRow?jvMax(slipRow):null, over=!!(q && q.ok && lim0!=null && +slipRow.stake>0 && +q.price>lim0+1e-9);   /* v5.31 fix: only a pick with a stake is refused above its limit; a just-missed or skipped row (no stake) opens as before */   /* v5.31: the price now is above OK up to (the unrounded limit): no prefilled slip */
     // v3.05: a book price far from the card's price means the book matched a different bet (a half, the other side of
@@ -16111,6 +16115,7 @@ document.addEventListener('click', async e=>{
     else if(slipRow && (slipRow.awol || slipRow.exClosed || (slipRow.qGone && slipRow.qGone.tap) /* v4.83 */) && LIVE_BOOK(slipRow.book)===src && !(p0!=null && Math.abs(q.price-p0)>SLIP_GUARD) /* v4.81: a price far from the card may be another market: not a find */){ delete slipRow.awol; delete slipRow.exClosed; if(slipRow.qGone && slipRow.qGone.tap) delete slipRow.qGone; /* v4.81: found */ setTimeout(()=>{ try{ refresh(); }catch(_e){} }, 800); } } }catch(_){ jvClearPrefill(); }   /* v5.31: a failed check carries no prefill data */
   const kinfo=src==='kalshi'?kalshiCopyInfo(slipRow, kq&&kq.ok?kq:null, slipRow?slipRow.offeredProb:0, null, slipRow||obj):null;   // v5.20: the market name, side and limit (the strip's own)
   if(isPhone()){ slipReady(url, src, miss, kinfo); return; }   // v4.04 · v5.20: the bar link copies on its tap (a fresh tap, so the phone allows it)
+  if(src==='px' && miss){ try{ if(w) w.close(); }catch(_e){} slipReady(url, src, miss, kinfo); return; }   /* v5.146 (owner: "LINK is STILL NOT WORKING", a tab opened on ProphetX’s home page and nothing said why): on a computer a ProphetX miss no longer opens the home page in silence. The empty tab is closed and the reason shows in the bar, with a link to ProphetX. */
   if(kinfo) kalshiCopyMarket(kinfo);   // v5.20
   if(w) w.location.href=url; else location.href=url;
 }, true);
@@ -16121,7 +16126,7 @@ function slipReady(url, src, msg, kinfo){ if(!url) return; /* v5.20: + kinfo (Ka
   if(!el){ el=document.createElement('div'); el.id='slipGo'; el.className='slip-go'; el.setAttribute('role','status'); document.body.appendChild(el);
     el.addEventListener('click',e=>{ if(e.target.closest('.slip-go-x')){ el.hidden=true; return; } if(e.target.closest('a')) setTimeout(()=>{ el.hidden=true; },800); }); }
   const nm=BOOK_NAME[src]||(src==='dk'?'DraftKings':src==='pp'?'PrizePicks':src==='px'?'ProphetX':'the book'), web=/^novigapp:\/\//.test(url)?url.replace(/^novigapp:\/\//,'https://novig.com/'):'';
-  el.innerHTML='<span class="slip-go-t">'+(msg?'⚠ '+esc(msg):src==='dk'||src==='pp'||(src==='px'&&url===BOOK_HOME.px)?esc(nm)+': no prefilled slip, find the bet in the app':esc(nm)+' slip is ready')+'</span><a class="slip-go-a" href="'+esc(url)+'"'+(src==='kalshi'?kalshiAnchorAttrs(kinfo):'')+(src==='kalshi'&&kinfo&&kinfo.name?' title="Opens the game on Kalshi and copies the market name"':'')+'>Open in '+esc(nm)+' ›</a>'+(web?'<a class="slip-go-w" href="'+esc(web)+'" target="_blank" rel="noopener">website (if the app did not open)</a>':'')+'<button type="button" class="slip-go-x" aria-label="Close">×</button>';
+  el.innerHTML='<span class="slip-go-t">'+(msg?'⚠ '+esc(msg):src==='dk'||src==='pp'||(src==='px'&&url===BOOK_HOME.px)?esc(nm)+': no prefilled slip, find the bet in the app':esc(nm)+' slip is ready')+'</span><a class="slip-go-a" href="'+esc(url)+'"'+(isPhone()?'':' target="_blank" rel="noopener"' /* v5.146: on a computer the bar is only used for a ProphetX miss, and its link opens a new tab */)+(src==='kalshi'?kalshiAnchorAttrs(kinfo):'')+(src==='kalshi'&&kinfo&&kinfo.name?' title="Opens the game on Kalshi and copies the market name"':'')+'>Open in '+esc(nm)+' ›</a>'+(web?'<a class="slip-go-w" href="'+esc(web)+'" target="_blank" rel="noopener">website (if the app did not open)</a>':'')+'<button type="button" class="slip-go-x" aria-label="Close">×</button>';
   el.hidden=false; }
 // mark clickable logos
 const _markGo=()=>document.querySelectorAll('#logBody img.blogo, #tbody img.blogo, #placeCards img.blogo, #liveBody img.blogo').forEach(i=>{ if(/kalshi|polymarket|novig|draftkings|prizepicks|prophetx/i.test(i.alt||'')){ i.classList.add('go'); i.title=/kalshi/i.test(i.alt||'')?'Kalshi — opens the game page and copies the market name (v5.20)':(i.alt||'')+' — open this bet'; } });
