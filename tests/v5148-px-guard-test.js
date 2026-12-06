@@ -1,5 +1,6 @@
 // node tests/v5148-px-guard-test.js — v5.148 (from the review of v5.146, pull request 256): since v5.146 the ProphetX ticket really fills (partner_id), and the ProphetX tap skipped the check every other exchange gets before a slip opens.
 // Now the ticket opens only when the price the Worker read at ProphetX (1) is readable American odds, (2) is not above the pick's "OK up to" (a pick with a stake), and (3) is within the same guard as the other books (8 points) of the card's price.
+// (4, from the review of v5.148 itself) An ANSWER that is ProphetX’s “Moneyline (2 Way)” is never opened or sent: that name means the game also has a 3-way moneyline, and a soccer league the app does not know by its code still asks a plain moneyline.
 // Any refusal: no tab, nothing sent to ProphetX, the reason in the slip bar. No new number: SLIP_GUARD and jvMax are the app's own. The REAL Board card is tapped; a fake Worker, no real API.
 const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L;
 const NOW=Date.parse('2026-12-06T15:00:00Z'), iso=ms=>new Date(ms).toISOString();
@@ -14,12 +15,12 @@ const IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit
 const INIT=phone=>'try{ '+(phone?'Object.defineProperty(navigator,"userAgent",{get:function(){ return '+JSON.stringify(IPHONE)+'; }}); ':'')+'localStorage.setItem("mbev.cfg",JSON.stringify({books:"Novig, Kalshi, ProphetX",bank:"500",cfgVer:3.03})); localStorage.setItem("mbev.board",JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:"2026-12-06",rows:'+JSON.stringify([ROW])+'})); }catch(e){}';
 async function board(b, W, phone){ const X=await open(b, W, {at:NOW, init:INIT(phone), ctxRoute:true}); const S={odds:105, asks:[], seen:[], pages:[]}; const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
   await X.ctx.route(/api\.0xbeta\.dev\/mine\/prophetx\/slip/, r=>{ if(r.request().method()==='OPTIONS') return r.fulfill({status:204, headers:Object.assign({'access-control-allow-methods':'GET, OPTIONS'},cors)});
-    S.asks.push(1); const a=ANS(S.odds); if(S.odds===undefined) delete a.odds; return r.fulfill({headers:cors, contentType:'application/json', body:JSON.stringify(a)}); });
+    S.asks.push(1); const a=ANS(S.odds); if(S.odds===undefined) delete a.odds; if(S.market) a.market=S.market; return r.fulfill({headers:cors, contentType:'application/json', body:JSON.stringify(a)}); });
   X.ctx.on('request', q=>{ if(/prophetx\.co|onelink\.me/.test(q.url())) S.seen.push(q.url()); }); X.ctx.on('page', pg=>S.pages.push(pg));
   await ev(X.p, ()=>{ const t=document.querySelector('#v-board button[data-mode="dado"]'); if(t) t.click(); }); await X.p.waitForTimeout(400);
   X.S=S; return X; }
 // tap the price box of the real card with the Worker answering these odds, then say what happened
-async function tap(X, odds){ const S=X.S; S.odds=odds; S.asks.length=0; S.seen.length=0; S.pages.length=0; await ev(X.p, ()=>{ const g=document.getElementById('slipGo'); if(g) g.remove(); });
+async function tap(X, odds, market){ const S=X.S; S.odds=odds; S.market=market||null; S.asks.length=0; S.seen.length=0; S.pages.length=0; await ev(X.p, ()=>{ const g=document.getElementById('slipGo'); if(g) g.remove(); });
   const had=await ev(X.p, ()=>{ const c=document.querySelector('#placeCards .pcard.sc-card'), box=c&&c.querySelector('.sc-price.book'); if(!box) return false; box.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); return true; });
   await X.p.waitForTimeout(900);
   const bar=await ev(X.p, ()=>{ const el=document.getElementById('slipGo'), a=el&&el.querySelector('.slip-go-a'), t=el&&el.querySelector('.slip-go-t'), r=el&&!el.hidden?el.getBoundingClientRect():null;
@@ -63,7 +64,41 @@ async function tap(X, odds){ const S=X.S; S.odds=odds; S.asks.length=0; S.seen.l
     check('odds as text ("+105") are read too; a bet with no price of its own (nothing to compare) is not refused for distance', F.str==='' && F.noCard==='', [F.str,F.noCard]);
     check('the limit refuses only a pick WITH a stake (as on the other books): the same price on a row with no stake, or on a logged bet, is not refused by the limit', F.p125>F.lim && /above your limit/.test(F.withStake) && F.noStake==='' && F.logged==='', [F.withStake,F.noStake,F.logged,F.lim]);
     check('0, 50, text, an empty value and no answer are never a price: no ticket', [F.zero,F.small,F.nul,F.txt,F.empty].every(x=>/no price could be read/.test(x)), [F.zero,F.small,F.nul,F.txt,F.empty]);
+    // 6. (the review of v5.148 itself, finding 1) the ANSWER is ProphetX’s “Moneyline (2 Way)”: it uses that name only in a game that also has a 3-way moneyline (a draw loses), and a card does not say which one its price is for
+    const tw=await tap(X,105,'Moneyline (2 Way)');
+    check('the Worker answers ProphetX’s “Moneyline (2 Way)” at the card’s own price: NO ticket, no tab left open, nothing sent to ProphetX', tw.asks===1 && tw.seen.length===0 && tw.tabsOpen===0, {seen:tw.seen, open:tw.tabsOpen});
+    check('and the bar says ProphetX has two moneylines for this game and to find the bet there yourself, with a link to its home page only', tw.bar.shown && /ProphetX has two moneylines for this game \(a 2-way one and a 3-way one where a draw loses\) and the app cannot tell yet which one this price is for\. Not prefilled: find the bet at ProphetX yourself/.test(tw.bar.text) && tw.bar.href==='https://www.prophetx.co/', tw.bar);
+    const tw1=await tap(X,105,'Moneyline');
+    check('a market named just “Moneyline” (one moneyline in the game) still opens', tw1.seen.length===1 && tw1.bar.shown===false, {seen:tw1.seen, bar:tw1.bar.text});
+    const W2=await ev(X.p, ()=>{ const y=['Moneyline (2 Way)','MONEYLINE (2-WAY)','Moneyline 2way','Moneyline (Two Way)'].map(m=>!!pxTwoWayWhy({market:m})), n=['Moneyline','Newcastle United FC to Win (90 Min)','Draw (90 Min)','Jabari Smith Jr. Total Assists','Total Points 212.5','Moneyline (3 Way)','12 Way Parlay','',null,undefined].map(m=>pxTwoWayWhy({market:m}));
+      const T=(ha,abbr,loc,nick)=>({ha,id:abbr,abbr,name:loc+' '+nick,loc,nick}), gi={startISO:'2026-12-06T22:00:00.000Z',teams:[T('away','FLA','Flamengo','RJ'),T('home','PAL','Palmeiras','SP')]};
+      const q=sp=>{ const r=pxSlipQs({kind:'moneyline', name:'Palmeiras SP', team:'PAL', market:'Moneyline', sport:sp, gameInfo:gi, start:gi.startISO}); return r?Object.fromEntries(new URLSearchParams(r)):null; };
+      return {y, n, none:pxTwoWayWhy(null), noMarket:pxTwoWayWhy({ok:true}), known:q('EPL'), unknown:q('COPA_LIBERTADORES'), isS:[isSoccer('EPL'), isSoccer('COPA_LIBERTADORES')], first:pxSlipGuard({odds:null, market:'Moneyline (2 Way)'}, {odds:'+105'}, null)}; });
+    check('the name is read whatever its spelling (2 Way, 2-WAY, 2way, Two Way); a plain Moneyline, a 3-way “to Win (90 Min)”, a Draw, a prop, a total and an empty or missing name are not refused by it', W2.y.every(Boolean) && W2.n.every(x=>x==='') && W2.none==='' && W2.noMarket==='', W2);
+    check('why the answer is checked: a soccer league the app does not know by its code (COPA_LIBERTADORES) is still asked as a plain moneyline, while one it knows (EPL) is not asked at all', W2.isS[0]===true && W2.isS[1]===false && W2.known===null && !!W2.unknown && W2.unknown.kind==='moneyline' && W2.unknown.team==='Palmeiras SP' && !W2.unknown.way, W2);
+    check('the two-moneylines reason comes before the price reason (it is the one that matters)', /two moneylines for this game/.test(W2.first), W2.first);
     check('no page errors (computer)', X.errs.length===0, X.errs.slice(0,3)); await X.ctx.close(); });
+  // 7. (the same finding) the Place button and the Autopilot find the bet through the same lookup: an answer that is the 2-way moneyline sends NO order
+  await safe('place', async()=>{ const X=await open(b,1280); const errs=X.errs||[]; if(!X.errs) X.p.on('pageerror',e=>errs.push(String(e)));
+    const posts=[], cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, GET, OPTIONS'}; let slip=null, slips=0;
+    await X.p.route(/api\.0xbeta\.dev\/mine\/prophetx\/slip/, r=>{ if(r.request().method()==='OPTIONS') return r.fulfill({status:204, headers:cors}); slips++; return r.fulfill({headers:cors, contentType:'application/json', body:JSON.stringify(slip)}); });
+    await X.p.route(/api\.0xbeta\.dev\/autobet/, r=>{ const q=r.request(); if(q.method()==='OPTIONS') return r.fulfill({status:204, headers:cors}); if(q.method()==='POST' && /\/autobet\/prophetx/.test(q.url())) posts.push(JSON.parse(q.postData()||'{}')); return r.fulfill({status:200, headers:cors, contentType:'application/json', body:JSON.stringify({ok:true,placed:true,orderId:'O'+(posts.length),filled:1,price:150})}); });
+    X.p.on('dialog', d=>d.accept());
+    const run=async(market, auto, sport)=>{ slip={ok:true,strikeId:'s2way',eventId:'777',event:'Flamengo RJ at Palmeiras SP',market,selection:'Palmeiras SP',odds:150,levels:1}; posts.length=0; slips=0;
+      return await ev(X.p, async(a)=>{ const T=(ha,abbr,loc,nick)=>({ha,id:abbr,abbr,name:loc+' '+nick,loc,nick}), gi={startISO:new Date(Date.now()+6*3600e3).toISOString(),teams:[T('away','FLA','Flamengo','RJ'),T('home','PAL','Palmeiras','SP')]};
+        SY.on=true; SY.key='sk-test-key'; SY.dev='Test'; const r={idx:1,book:'ProphetX',kind:'moneyline',sport:a.sport,name:'Palmeiras SP',team:'PAL',market:'Moneyline',offeredRaw:'+150',stake:5,gameInfo:gi,game:'FLA @ PAL',apiKey:'k1'};
+        const o=await pxPlaceOrder(r,'k1',m=>{},null,a.auto); return {ok:!!(o&&o.ok), notSent:!!(o&&o.notSent), said:(o&&o.said)||'', reason:o&&o.j&&o.j.reason, asked:!!pxSlipQs(rowAsBet(r))}; }, {auto, sport}); };
+    let o=await run('Moneyline', false, 'COPA_LIBERTADORES');
+    check('a league the app does not know as soccer, ProphetX answers a market named “Moneyline”: by hand the order goes, with the bet’s id and the exact limit +150 (as before)', o.asked && o.ok && slips===1 && posts.length===1 && posts[0].strikeId==='s2way' && posts[0].limit===150, [o,posts]);
+    o=await run('Moneyline (2 Way)', false, 'COPA_LIBERTADORES');
+    check('the same pick, ProphetX answers its “Moneyline (2 Way)”: by hand NO order is sent, and it says why', o.asked && !o.ok && o.notSent && slips===1 && posts.length===0 && /^Not placed: ProphetX has two moneylines for this game \(a 2-way one and a 3-way one where a draw loses\) and the app cannot tell yet which one this price is for\. Nothing was sent\.$/.test(o.said), [o,posts]);
+    o=await run('Moneyline (2 Way)', true, 'COPA_LIBERTADORES');
+    check('the Autopilot’s own call: the same refusal, NO order is sent', !o.ok && o.notSent && slips===1 && posts.length===0 && /two moneylines for this game/.test(o.said) && /2-way moneyline/.test(String(o.reason||'')), [o,posts]);
+    o=await run('Moneyline', true, 'COPA_LIBERTADORES');
+    check('the Autopilot’s own call, a market named “Moneyline” and the exact team: one order (as before)', o.ok && posts.length===1 && posts[0].limit===150, [o,posts]);
+    o=await run('Moneyline', false, 'EPL');
+    check('a soccer league the app knows (EPL) is not asked at all: no lookup, no order, and the soccer reason', !o.asked && !o.ok && slips===0 && posts.length===0 && /^Not placed: ProphetX has two moneylines for a soccer game/.test(o.said), [o,posts,slips]);
+    check('no page errors (place)', errs.length===0, errs.slice(0,3)); await X.ctx.close(); });
   await safe('phone', async()=>{ const X=await board(b,390,true);
     const ok=await tap(X,105);
     check('phone, same price: the bar says the slip is ready and links ProphetX’s app link with the odds', ok.bar.shown && /ProphetX slip is ready/.test(ok.bar.text) && ok.bar.href==='https://prophetx.onelink.me/E5Yi/autofill?deep_link_value=addtobetslip&deep_link_sub1=ProphetX&deep_link_sub2='+STRIKE+'&deep_link_sub3=105', ok.bar);
