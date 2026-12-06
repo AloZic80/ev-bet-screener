@@ -1,5 +1,6 @@
 // node tests/v5147-chance-card-test.js — v5.147 (owner 2026-12-06, a picture of the Hands-free Chance window card: "Look into thse, and see if these is even working"). The card showed 2 / 6 / 2 typed in three bet-mix boxes while the Worker held one band (55-60%, cap 5): the numbers were typed, "Save" saved only the window, and nothing on the card said so.
 // Part 1: a typed box that is not saved is marked, counted on the dropdown line and named above Save mix; "Save" reads "Save window" and says when boxes are still not saved; an untouched box follows the saved number. Both cards (Hands-free and Autopilot).
+// Part 2: the "How this works" words read the Hands-free limits in force, never a fixed "$1".
 const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,600))); };
 // the Worker's own rule for a bet-mix box (src/handsfree.js): a whole number from 1 to 10 is saved, a blank box clears the band, anything else keeps the last good cap
@@ -71,5 +72,16 @@ const mixRule=(base,sent)=>{ const o={}; for(let lo=35; lo<80; lo+=5){ const raw
       g[pre]=await p.evaluate(i=>{ const n=document.getElementById(i+'Dirty'), t=document.getElementById(i+'Tbl'), r=n.getBoundingClientRect(), tr=t.getBoundingClientRect(); return {page:document.documentElement.scrollWidth-innerWidth, shown:!n.hidden && r.width>40, noteIn:r.right<=innerWidth+1, tblIn:tr.right<=innerWidth+1 && tr.left>=0}; }, pre); }
     check('at '+w+' px: both cards show the warning line and nothing spills', ['cw','apcw'].every(k=>g[k].page<=1 && g[k].shown && g[k].noteIn && g[k].tblIn), g); }
   await p.setViewportSize({width:390,height:900});
+  // ---- Part 2: the "How this works" words read the Hands-free limits in force (the card said "Up to 10 bets of $1 a day (your Hands-free limit)" whatever they were)
+  const how=()=>p.evaluate(()=>({lim:(document.getElementById('cwHowLim')||{}).textContent||null, card:document.getElementById('cwCard').textContent}));
+  let h=await how();
+  check('limits $15 a day and $1.50 a bet: the card says so (fails without the fix: a fixed "$1 a day")', h.lim==='Each box takes 1 to 10 bets a day for its band. Your Hands-free limit now: $15 a day, up to $1.50 a bet (about 10 bets a day in all).' && !/Up to 10 bets of \$1 a day/.test(h.card), h.lim);
+  state.limits={daily:22.5, order:1.5}; await p.reload(); await p.waitForTimeout(1800); h=await how();
+  check('limits changed to $22.50 a day: the words follow (about 15 bets a day in all)', h.lim==='Each box takes 1 to 10 bets a day for its band. Your Hands-free limit now: $22.50 a day, up to $1.50 a bet (about 15 bets a day in all).', h.lim);
+  state.limits={daily:1, order:1}; await p.reload(); await p.waitForTimeout(1800); h=await how();
+  check('limits $1 a day and $1 a bet: "about 1 bet a day in all" (one bet, no s)', h.lim==='Each box takes 1 to 10 bets a day for its band. Your Hands-free limit now: $1 a day, up to $1 a bet (about 1 bet a day in all).', h.lim);
+  state.limits=null; await p.reload(); await p.waitForTimeout(1800); h=await how();
+  check('limits not readable: no amount is named (never a guessed "$1")', h.lim==='Each box takes 1 to 10 bets a day for its band. Your Hands-free day limit still applies.' && !/\$1 a day/.test(h.card), h.lim);
+  check('the rest of the sentence is unchanged (a blank box: Hands-free decides on its own for that band)', /A blank box: Hands-free decides on its own for that band\. A band that is full is skipped; an empty band is left empty\./.test(h.card), 0);
   check('no page error', errs.length===0, errs);
   await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0); })();
