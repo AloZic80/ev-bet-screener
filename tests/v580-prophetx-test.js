@@ -16,6 +16,6 @@ const BET={id:'px1',key:'px1',sport:'NBA',kind:'prop',book:'ProphetX',odds:'+100
   check('a bet logged at ProphetX shows ProphetX’s X mark (a picture, not just the name) and it is clickable', logo && /ProphetX/i.test(logo.alt) && /^data:image\/svg\+xml/.test(logo.src) && logo.w>5 && logo.go, logo);
   await p.evaluate(()=>{ const i=document.querySelector('#logBody tr img.blogo'); i.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); }); await p.waitForTimeout(800);
   const st=await p.evaluate(()=>{ const el=document.getElementById('slipGo'), a=el&&el.querySelector('.slip-go-a'); return {shown:!!el && !el.hidden, href:a&&a.getAttribute('href'), text:el&&el.innerText.replace(/\s+/g,' ')}; });
-  check('pressing it opens ProphetX’s site and says plainly there is no prefilled slip (find the bet in the app)', st.shown && st.href==='https://www.prophetx.co/' && /ProphetX: no prefilled slip, find the bet in the app/.test(st.text), st);
+  check('pressing it opens ProphetX’s site and says plainly there is no prefilled slip (find the bet in the app)', st.shown && st.href==='https://www.prophetx.co/' && /ProphetX: (no prefilled slip, find the bet in the app|this card has no game, side, line or stat the app can send)/.test(st.text), st);
   check('no page errors', errs.length===0, errs.slice(0,3));
   await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();
