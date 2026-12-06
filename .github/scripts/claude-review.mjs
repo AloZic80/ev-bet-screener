@@ -8,7 +8,7 @@ export const MODEL = "claude-fable-5-2";
 export const PRICE = { in: 8, out: 40 };          // USD per million tokens (Fable 5.2 list price)
 export const DIFF_MAX = 150 * 1024;               // the diff sent, in bytes
 export const RUN_CAP_USD = 1.5;                   // a run is never started when its worst case is over this, and never trimmed above it
-export const MAX_TOKENS = 8000;
+export const MAX_TOKENS = 16000;                // v5.149: was 8000. This model always thinks first and the thinking counts in this limit: on pull requests 257 and 258 the whole 8000 went on thinking and no text came back ("empty answer"). The run cap above is unchanged (worst case about $1.16)
 export const MONEY = ["autobet.js", "autobet_logic.js", "aplimits.js", "novig_sign.js", "handsfree.js", "pxorder.js", "pmorder.js", "contadora.js", "glscreen.js", "apworker.js", "closewatch.js", "addToLog", "evOkFor", "betProfit", "actNet", "okProb", "maxPriceFor", "kelly"];
 export const FOOTER = "\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 const moneyScore = (name, body) => { let s = 0; for (const m of MONEY) { if (name.includes(m)) s += 10; if (body.includes(m)) s += 1; } return s; };
@@ -28,6 +28,14 @@ export function promptFor(rules, diffText, cut) {
     user: "Pull request diff" + (cut ? " (cut to fit: money files first, the rest may be missing)" : "") + ":\n\n" + diff_(diffText) };
 }
 const diff_ = (t) => "<diff>\n" + t + "\n</diff>";
+
+// v5.149: why an answer has no text, from the API's own stop reason (never the answer itself): cut at the token limit while still thinking, declined by a safety check, or unknown
+export function emptyWhy(j) {
+  const s = String((j && j.stop_reason) || "").replace(/[^a-z_]/gi, "").slice(0, 30), o = +((j && j.usage && j.usage.output_tokens) || 0), d = j && j.stop_details;
+  if (s === "max_tokens") return "empty answer: cut at the " + MAX_TOKENS + "-token limit before any text (" + o + " tokens used, all of it thinking)";
+  if (s === "refusal") return "empty answer: declined by a safety check" + (d && d.category ? " (" + String(d.category).replace(/[^a-z_]/gi, "").slice(0, 40) + ")" : "");
+  return "empty answer" + (s ? " (stop reason " + s + ")" : "");
+}
 
 // pure decision: should this run happen at all
 export function gate(event, env) {
@@ -51,9 +59,10 @@ export async function run(env, fetchImpl = fetch, readFile = (f) => (fs.existsSy
     body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, system: P.system, messages: [{ role: "user", content: P.user }], output_config: { effort: "high" } }) });
   if (!ares.ok) return { posted: false, why: "anthropic " + ares.status };
   const j = await ares.json(), text = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim(), cost = costOf(j.usage || {});
-  if (!text) return { posted: false, why: "empty answer" };
-  const body = "### Claude review (comments only)\n\n" + text.replace(/sk-ant-[A-Za-z0-9_-]{8,}/g, "[removed]") + "\n\n<sub>Model " + MODEL + " · about $" + cost.toFixed(2) + " · " + t.files + " file(s)" + (t.cut ? " · diff cut to 150 KB" : "") + ". It never approves, merges or blocks.</sub>" + FOOTER;
+  if (!text) return { posted: false, why: emptyWhy(j), cost };   // v5.149: the reason and what it cost (it was a bare "empty answer")
+  const capped = j.stop_reason === "max_tokens";   // v5.149: text came back but was cut at the limit: post it and say so
+  const body = "### Claude review (comments only)\n\n" + text.replace(/sk-ant-[A-Za-z0-9_-]{8,}/g, "[removed]") + "\n\n<sub>Model " + MODEL + " · about $" + cost.toFixed(2) + " · " + t.files + " file(s)" + (t.cut ? " · diff cut to 150 KB" : "") + (capped ? " · the answer was cut at the token limit, so it may stop early" : "") + ". It never approves, merges or blocks.</sub>" + FOOTER;
   const cres = await fetchImpl("https://api.github.com/repos/" + repo + "/issues/" + g.number + "/comments", { method: "POST", headers: { ...gh, "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
   return { posted: cres.ok, why: cres.ok ? "posted" : "comment " + cres.status, cost };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run(process.env).then((r) => console.log("claude-review:", r.posted ? "comment posted" : "no comment (" + r.why + ")")).catch((e) => { console.log("claude-review: stopped (" + String(e && e.message).replace(/sk-ant-\S+/g, "[removed]").slice(0, 120) + ")"); });   // never fails the pull request
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run(process.env).then((r) => console.log("claude-review:", r.posted ? "comment posted" : "no comment (" + r.why + ")" + (r.cost != null ? ", about $" + r.cost.toFixed(2) : "") /* v5.149 */)).catch((e) => { console.log("claude-review: stopped (" + String(e && e.message).replace(/sk-ant-\S+/g, "[removed]").slice(0, 120) + ")"); });   // never fails the pull request
