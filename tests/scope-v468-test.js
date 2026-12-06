@@ -117,9 +117,9 @@ async function open(b, o){ const ctx=await b.newContext({timezoneId:'America/Chi
     check('Bet result study, Slight Lean (m2, typed after the start): 1–0–0, no expected % and no hit rate (not judged)', sl && sl[3]==='1–0–0' && sl[4]==='—' && sl[5]==='—', sl);
     // CSV
     const csv=await p.evaluate(()=>logCsv('')); const lines=csv.replace(/^﻿/,'').split('\r\n'), head=lines[0].split(',');
-    check('CSV: the four new columns come last: market chance %, La Contadora chance %, policy, app version', head.slice(25,29).join('|')==='market chance %|La Contadora chance %|policy|app version' && head.length===36 /* v4.86 adds six after them, v4.88 one more */, head.slice(24,30));
+    check('CSV: the four new columns come last: market chance %, La Contadora chance %, policy, app version', head.slice(25,29).join('|')==='market chance %|La Contadora chance %|policy|app version' && head.length===37 /* v4.86 adds six after them, v4.88 one more, v5.147 one more (placed by) */, head.slice(24,30));
     const c1=lines.find(l=>/Snap/.test(l)).split(','), d1=lines.find(l=>/Tuipulotu/.test(l)).split(',');
-    check('CSV: c1 shows 52.0, 52.6, act-v2, v4.67 from its snapshot; an older bet without them leaves the four blank', c1.slice(-11,-7).join('|')==='52.0|52.6|act-v2|v4.67' && d1.slice(-11,-7).join('|')==='|||' /* v4.86: six columns after them; v4.88: band source */, {c1:c1.slice(-11,-7), d1:d1.slice(-11,-7)});
+    check('CSV: c1 shows 52.0, 52.6, act-v2, v4.67 from its snapshot; an older bet without them leaves the four blank', c1.slice(-12,-8).join('|')==='52.0|52.6|act-v2|v4.67' && d1.slice(-12,-8).join('|')==='|||' /* v4.86: six columns after them; v4.88: band source; v5.147: placed by */, {c1:c1.slice(-12,-8), d1:d1.slice(-12,-8)});
     // the phone: the Cover % box fits
     check('no page errors (Bet log)', !S.errs.length, S.errs); await S.ctx.close(); }
   { const NOW=Date.parse('2026-11-11T18:00:00Z');
