@@ -316,6 +316,7 @@ const runs = [
   ['v5.147 (owner: "TELL ME WHICH ONE i bet manually or was it Hands-free or Autopilot"): who placed a bet on every Reports row, in the CSV and as a Bet result study choice', 'v5147-placed-by-test.js', []],
   ['v5.147 (owner, the Chance window card: "see if these is even working"): a typed bet-mix box that is not saved is marked and named, the limit words are read live, and Results count every bet of each system (both cards)', 'v5147-chance-card-test.js', []],
   ['v5.147: the screener saves each automatic system\'s results per price band for the control page (the same money as Reports)', 'v5147-sys-bands-test.js', []],
+  ['v5.148: a ProphetX ticket opens only when its price passes the other books’ check (within 8 points of the card, not above OK up to, readable American odds); else no tab and the reason in the bar', 'v5148-px-guard-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
