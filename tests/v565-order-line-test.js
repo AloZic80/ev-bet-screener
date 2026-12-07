@@ -13,6 +13,6 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   const t=await p.evaluate(()=>document.getElementById('orders').innerText);
   check('a new order shows the game under the pick', /Under 40\.5 Total/.test(t) && /NDSU @ SJSU/.test(t), t);
   check('it shows the dollars: $0.95 to pay 1.96 back', /\$0\.95 to pay 1\.96 back/.test(t), t);
-  check('an old order without a game or cost still shows as before', /Old order/.test(t) && /2\.00 contracts at up to 50\.0%/.test(t), t);
+  check('an old order without a game or cost still shows as before', /Old order/.test(t) && /2\.00 contracts at a price up to 50\.0%/ /* v5.151 */.test(t), t);
   check('no page errors', !errs.length, errs);
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail?1:0); })();

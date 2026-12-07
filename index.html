@@ -2557,8 +2557,8 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <div class="scroll board"><table>
     <thead><tr id="boardHead">
       <th class="sortable c-name" data-col="name">Team / Player</th>
-      <th class="sortable" data-col="market" style="text-align:center">Market</th><th class="sortable" data-col="odds" style="text-align:center">Odds</th>
-      <th class="num sortable" data-col="cover" title="BettingPros' probability this bet wins (fair odds underneath)">Cover %</th>
+      <th class="sortable" data-col="market" style="text-align:center">Market</th><th class="sortable" data-col="odds" style="text-align:center" title="The price the book charges: its odds, and under them the same price as a % (&quot;price 41.7%&quot;). Not the chance to win.">Odds</th><!-- v5.151: both rulers labelled -->
+      <th class="num sortable" data-col="cover" title="The chance this bet wins: La Contadora’s (the model’s when there is no market price), with the model’s and the market’s chances underneath. The tabs go by this number. Not the price: that is under Odds.">Chance to win</th><!-- v5.151: was "Cover %" with a hover text that named BettingPros’ number; the cell shows La Contadora’s chance -->
       <th class="num sortable" data-col="net" title="La Contadora's expected value after the book's fee: the number the stake uses. The model's own EV is noted underneath.">+EV</th>
       <th class="num sortable" data-col="stake" title="What to do with this bet, and how much">Decision</th>
       <th class="num sortable" data-col="stars" title="BettingPros' bet rating, 1-5">Stars</th>
@@ -5018,7 +5018,7 @@ function renderCore(rows,cfg){
     cells.market='<td style="text-align:center">'+mktCell+'</td>';
     cells.odds='<td style="text-align:center"><div class="odds-stack">'+(bookLogo(r.book)?logoTag(r.book):'<span class="meta">'+esc(bookLabel(r.book)||'book?')+'</span>')+
         '<span>'+esc(fmtOdds(r.offeredRaw))+'</span>'+orderTagHtml(r)+impTagHtml(r)+shopTagHtml(r)+maxTagHtml(r)+'<span class="mk-slot" data-idx="'+r.idx+'">'+makeTagHtml(r)+'</span></div></td>';
-    cells.cover='<td class="num">'+(r.fairProb==null?'—':'<span class="cover" title="La Contadora’s chance (the one the stake uses)">'+pct(r.actProb!=null?r.actProb:r.fairProb)+'</span>'+cvChipActHtml(r)+   // v4.31: Augi's cover band; v4.88: La Contadora first
+    cells.cover='<td class="num">'+(r.fairProb==null?'—':'<span class="cover" title="La Contadora’s chance to win (the one the stake uses). Not the price: the price is under Odds.">'+pct(r.actProb!=null?r.actProb:r.fairProb)+'</span>' /* v5.151: says chance to win, not price */+cvChipActHtml(r)+   // v4.31: Augi's cover band; v4.88: La Contadora first
         (r.actProb!=null && Math.abs(r.actProb-r.fairProb)>=0.0005?'<div class="meta">model '+pct(r.fairProb)+'</div>':'')+'<div class="meta">fair '+esc(fmtOdds(r.fairRaw))+'</div>'+
         (r.mktProb!=null?'<div class="meta" title="'+(r.mktSharp?'Market benchmark: BettingPros Market EV fair price, from the sharpest books':'Market benchmark: BettingPros consensus odds (mostly retail books), both sides devigged')+(r.logitGap!=null?' · logit gap '+(r.logitGap>=0?'+':'')+r.logitGap.toFixed(2):'')+'">mkt '+pct(r.mktProb)+(r.mktSharp?' <b>sharp</b>':'')+'</div>':''))+'</td>';
     cells.stars='<td class="num">'+starsHtml(r.stars)+'</td>';
@@ -6776,12 +6776,12 @@ function placeCardHtml(r,cfg,o){
   const chart=pxChartSvg(r,mx,bk,okTo);
   const why='<details class="sc-why" data-pck="'+esc(pxKey(r))+'"'+(open?' open':'')+'><summary>Why this play?</summary><div class="sc-why-b">'+
       '<div class="sc-grid2">'+
-        tile('Market', r.mktProb!=null?pct(r.mktProb):'—', r.mktProb!=null?(r.mktSharp?'sharp no-vig':'consensus no-vig'):'no market price')+   /* v5.14 (Las Karens review 2, item 2): the three chances in order, Market (no-vig) · Model · La Contadora, before the EVs */
+        tile('Market', r.mktProb!=null?pct(r.mktProb):'—', r.mktProb!=null?(r.mktSharp?'the market’s chance · sharp no-vig':'the market’s chance · consensus no-vig' /* v5.151: says it is a chance */):'no market price')+   /* v5.14 (Las Karens review 2, item 2): the three chances in order, Market (no-vig) · Model · La Contadora, before the EVs */
         tile('Model', r.fairProb!=null?pct(r.fairProb):'—', r.fairProb!=null?esc(fmtOdds(Math.round(americanOf(r.fairProb))))+' · the model’s chance':'')+   /* v5.14: was “Fair”, but it is the model’s number (r.fairProb), not a no-vig price */
         tile('La Contadora', r.fairProb!=null&&okProbR(r)!=null?pct(okProbR(r)):'—', r.fairProb!=null?'the chance the bet uses':'')+   /* v5.14: min(model, market + 0.35 × gap), what the stake and OK up to use */
         tile('La Contadora EV', evA==null?'—':(evA>0?'+':'')+pct(evA), r.mktProb!=null?'after fees, with the market':'after fees, the model alone', (evA>0?'up':'down')+(evSt==='actionable'?dCls(evA):''))+ /* v5.04: ▲/▼ on the La Contadora EV tile (actionable only) */
         tile('Model EV', r.net==null?'—':(r.net>0?'+':'')+pct(r.net), (r.evModel?(r.evModel==='market'?'market model':'projection model'):'the model alone')+(r.mktProb!=null && r.net!=null && Math.abs(r.net-evA)>=0.0005?' · not used for the stake':''), '')+
-        tile('OK up to', mx!=null?esc(okTo(mx)):'—', mx!=null?'La Contadora’s most at '+esc(bk):'nothing passes here')+
+        tile('OK up to', mx!=null?esc(okTo(mx)):'—', mx!=null?'the highest price to pay at '+esc(bk) /* v5.151: says it is a price (was "La Contadora’s most at") */:'nothing passes here')+
         tile('Consensus', esc(line||'—'), esc(cons||''))+
         tile('Projection', r.projValue!=null?String(Math.round(r.projValue*10)/10):'—', esc(shortStat(mname))+(()=>{ const ln=parseFloat(line); if(r.projValue==null||!isFinite(ln)||!ou) return ''; const g=(r.side==='U'?ln-r.projValue:r.projValue-ln); return ' · '+(Math.round(Math.abs(g)*10)/10)+(g>=0?' with you':' against you'); })() /* v5.113: how far the projection sits from the line */)+
         tile('Rating', nS==null?'—':'<span class="pc-stars">'+'★'.repeat(nS)+'<span>'+'★'.repeat(5-nS)+'</span></span>', nS==null?'no rating':nS+'-star')+
@@ -14791,7 +14791,7 @@ function impTagHtml(r, card){   /* v5.11 (bug L4): card = the Sentinels card, wh
   const cfg=cfgRead(), mx=r.fairProb!=null?maxPriceFor(okProbR(r), r.book, cfg.eMin):null, P=x=>(x*100).toFixed(1)+'%';
   const over=r.fairProb!=null && (mx==null || p>mx+1e-9), ok=mx!=null && !over, kx=card && ok && LIVE_BOOK(r.book)==='kalshi' ? Math.min(99,Math.floor(mx*100+1e-9)) : null;   /* v5.11 (bug L4): on a Kalshi card, the limit that OK to becomes (whole cents, rounded down, as the strip under it) */
   const am=Math.round(americanOf(p)), how=am>0?'100 / ('+am+' + 100)':(-am)+' / ('+(-am)+' + 100)';
-  const tip=fmtOdds(am)+' means the book charges for a '+P(p)+' chance ('+how+').'+(r.fairProb!=null?' The model puts it at '+P(r.fairProb)+(r.mktProb!=null?', the market at '+P(r.mktProb)+', and La Contadora sizes on '+P(okProbR(r)):'')+(mx!=null?'; at '+bookLabel(r.book)+' you can pay up to '+P(mx)+' after its fee and still clear your floor on that.':'; no price at '+bookLabel(r.book)+' clears your EV floor after its fee.'):'')+(over?' Look for a book whose price is a lower %.':'')+(kx!=null?' On Kalshi that is a '+kx+'¢ limit: Kalshi takes whole cents, so '+P(mx)+' rounds down.':'');   /* v5.11 (bug L4) */
+  const tip=fmtOdds(am)+' is a price of '+P(p)+' ('+how+'): what the book charges, not the chance to win.'+(r.fairProb!=null?' Chance to win: the model '+P(r.fairProb)+(r.mktProb!=null?', the market '+P(r.mktProb)+', La Contadora '+P(okProbR(r))+' (the one the stake uses)':'')+(mx!=null?'; at '+bookLabel(r.book)+' you can pay a price up to '+P(mx)+' after its fee and still clear your floor on that.':'; no price at '+bookLabel(r.book)+' clears your EV floor after its fee.'):'')+(over?' Look for a book whose price is a lower %.':'')+(kx!=null?' On Kalshi that is a '+kx+'¢ limit: Kalshi takes whole cents, so '+P(mx)+' rounds down.':'');   /* v5.11 (bug L4) */   /* v5.151: the hover text names the price as a price and each chance as a chance (was "charges for a 41.7% chance") */
   return '<span class="imp'+(ok?' ok':over?' over':'')+'" title="'+esc(tip)+'">price '+P(p)+(ok?' · OK to '+P(mx)+(kx!=null?' ('+kx+'¢ limit)':''):over?(mx!=null?' · need ≤ '+P(mx):'')+' · look elsewhere':'')+'</span>';   /* v5.11 (bug L4): "OK to 64.9% (64¢ limit)" over the strip’s "Limit 64¢" */
 }
 function maxTagHtml(r){
@@ -15381,7 +15381,7 @@ document.addEventListener('click', async e=>{ const b=e.target && e.target.close
     if(j && j.reason==='not_armed_today' && confirm('Proceed for today? Your Worker may then place real orders of about $1 each at Novig, inside your limits, until midnight (Central). It asks again tomorrow.')){ await apFetch('/autobet/arm','POST',{on:true}); apStatus=null; res=await post(); j=null; try{ j=await res.json(); }catch(_){} }   // v5.33
     const ok=!!(j && j.ok && j.placed);
     try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); L.push({t:new Date().toISOString(), pick:body.name, game:r.game||null, kind:r.kind||null, ok, mode:(j&&j.mode)||null, reason:ok?null:((j&&(j.reason||j.error))||('HTTP '+res.status)), qty:(j&&j.qty)||null, price:(j&&j.price)||null, cost:(j&&j.cost)||null}); while(L.length>60) L.shift(); localStorage.setItem('mbev.autobet', JSON.stringify(L)); }catch(_){}
-    if(ok){ jvSaid(cur, '✓ Order placed at Novig ('+(j.mode||'?')+'): '+((+j.qty||0)/100).toFixed(2)+' contracts at up to '+(+j.price*100).toFixed(1)+'% for about $'+(+j.cost).toFixed(2)+'. Nothing else to press; the fill shows up in your Bet log by itself.');
+    if(ok){ jvSaid(cur, '✓ Order placed at Novig ('+(j.mode||'?')+'): '+((+j.qty||0)/100).toFixed(2)+' contracts at a price up to ' /* v5.151: says price */+(+j.price*100).toFixed(1)+'% for about $'+(+j.cost).toFixed(2)+'. Nothing else to press; the fill shows up in your Bet log by itself.');
       /* v5.133 (owner 2026-12-03: "after i Autobet, i cant even X it, and have to wait"): a placed order marks the pick done and the next pick shows after 2.5 seconds */
       { const R=jvRun(); R.done[cur.k]=1; jvRunSet(R); try{ jvNote('🤖 Jarvis: order placed for '+(cur.t||'that pick')+'.'); }catch(_){} setTimeout(()=>{ if(window._jvCur===cur) jvNext(); }, 2500); } }
     else jvSaid(cur, 'Not placed: '+jvAutoWords(j||{error:'HTTP '+res.status})+(j&&j.killed?' (the kill switch is now ON)':'')+'.');
