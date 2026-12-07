@@ -35,15 +35,20 @@ const PROMISE=/\$1 each|\bup to \d+ a (game )?day|\d+ a (game )?day|smallest bet
     const S=await open(b,W), p=S.p;
     await p.evaluate(()=>setMode('clair')); await p.waitForTimeout(400);
     const R=await p.evaluate(()=>{ const g=k=>{ const r=lastRows.find(x=>x.apiKey===k); return {pass:!!r.pass, stake:+(+r.stake||0).toFixed(2), tier:r.tier||'', xc:r.xc||'', xFit:r.xFit||'', xStake:r.xStake||0, fam:modeFamOf(r)}; }; return {hmw:g('hmw'), hmn:g('hmn'), ls:g('ls'), off:EXTRAS.hailBets===false}; });
-    check(W+' px: under 45%: both +400 long shots La Contadora does not approve (Diggs, a Watch row; Allen, the math says no) are listed in under 45% with no offer: no tier, no stake, no Hail Mary amount (EXTRAS.hailBets false)',
-      R.off && ['hmw','hmn'].every(k=>R[k].xc==='hail' && R[k].fam==='hail' && !R[k].tier && !R[k].xFit && !R[k].xStake && !R[k].stake), R);
+    check(W+' px: under 45%: both +400 long shots La Contadora does not approve (Diggs, a Watch row; Allen, the math says no) are not offered: no tier, no stake, no Hail Mary amount (EXTRAS.hailBets false); v5.151: they are listed in the 👀 Watch tab',
+      R.off && ['hmw','hmn'].every(k=>R[k].xc==='hail' && R[k].fam==='watch' /* v5.151 */ && !R[k].tier && !R[k].xFit && !R[k].xStake && !R[k].stake), R);
     const B=await p.evaluate(()=>{ const rowOf=name=>{ const tr=[...document.querySelectorAll('#tbody tr:not(.group-row):not(.notes-row)')].find(x=>x.textContent.includes(name)); return tr?{dec:(tr.querySelector('.dec')||{}).textContent||'', txt:tr.innerText.replace(/\s+/g,' ')}:null; };
       const cardOf=name=>[...document.querySelectorAll('#placeCards .sc-card')].find(c=>c.textContent.includes(name));
       return {diggs:rowOf('Stefon Diggs'), allen:rowOf('Josh Allen'), diggsCard:!!cardOf('Stefon Diggs'), allenCard:!!cardOf('Josh Allen'), groups:[...document.querySelectorAll('#tbody tr.group-row')].map(g=>g.textContent.replace(/\s+/g,' ').trim()),
         heads:[...document.querySelectorAll('#placeCards .pc-head')].map(h=>h.textContent.replace(/\s+/g,' ').trim()), lsCard:(()=>{ const c=cardOf('Ty Smith'); return c?c.innerText.replace(/\s+/g,' '):null; })(), lsStake:+(+lastRows.find(x=>x.apiKey==='ls').stake||0).toFixed(2)}; });
-    check(W+' px: under 45% lists them under "👀 Watch · long shots, not offered as bets", each "👀 WATCH" with no $ amount, no card and no BET NOW / Place at / slip',
-      B.diggs && B.allen && !B.diggsCard && !B.allenCard && B.groups.some(g=>/^👀 Watch · long shots, not offered as bets: La Contadora only offers the bets she approves · 2$/.test(g))
-      && [B.diggs, B.allen].every(r=>/^👀 WATCH$/.test(r.dec) && !/\$\d/.test(r.dec) && !/BET NOW|Place at|slip|HAIL MARY/i.test(r.txt)), B);
+    await p.evaluate(()=>setMode('watch')); await p.waitForTimeout(400);   /* v5.151: Watch rows have their own tab */
+    const BW=await p.evaluate(()=>{ const rowOf=name=>{ const tr=[...document.querySelectorAll('#tbody tr:not(.group-row):not(.notes-row)')].find(x=>x.textContent.includes(name)); return tr?{dec:(tr.querySelector('.dec')||{}).textContent||'', txt:tr.innerText.replace(/\s+/g,' ')}:null; };
+      const cardOf=name=>[...document.querySelectorAll('#placeCards .sc-card')].find(c=>c.textContent.includes(name));
+      return {diggs:rowOf('Stefon Diggs'), allen:rowOf('Josh Allen'), diggsCard:!!cardOf('Stefon Diggs'), allenCard:!!cardOf('Josh Allen'), groups:[...document.querySelectorAll('#tbody tr.group-row')].map(g=>g.textContent.replace(/\s+/g,' ').trim())}; });
+    await p.evaluate(()=>setMode('clair')); await p.waitForTimeout(400);
+    check(W+' px: v5.151: under 45% no longer lists them; the 👀 Watch tab does, under "👀 Watch · not offered as bets, never placed", each "👀 WATCH" with no $ amount, no card and no BET NOW / Place at / slip',
+      !B.diggs && !B.allen && !B.diggsCard && !B.allenCard && !B.groups.some(g=>/Watch/.test(g)) && BW.diggs && BW.allen && !BW.diggsCard && !BW.allenCard && BW.groups.some(g=>/^👀 Watch · not offered as bets, never placed: .* · 3$/.test(g)) /* Diggs, Allen and the near-miss Cuylle */
+      && [BW.diggs, BW.allen].every(r=>/^👀 WATCH$/.test(r.dec) && !/\$\d/.test(r.dec) && !/BET NOW|Place at|slip|HAIL MARY/i.test(r.txt)), {B, BW});
     check(W+' px: the 🔮 Hail Marys header is one plain line: "👀 Watch only", not offered as bets, the app only offers the bets La Contadora approves, + Add a bet to log one yourself',
       B.heads.some(h=>/🔮 Hail Marys · 👀 Watch only/.test(h) && /Not offered as bets: the app only offers the bets La Contadora approves\./.test(h) && /log it with \+ Add a bet\./.test(h)), B.heads);
     check(W+' px: an approved long shot (Ty Smith, La Contadora 40%) is still a best bet in under 45% with its stake on its card', R.ls.pass && R.ls.stake>0 && R.ls.fam==='hail' && B.lsCard && B.lsCard.includes('$'+B.lsStake.toFixed(2)), {ls:R.ls, card:B.lsCard});

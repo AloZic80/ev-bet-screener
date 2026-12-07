@@ -27,7 +27,7 @@ const ROWS=[row('a','Fresh Machin',0.62,0.58,60e3), row('b','Stale Machin',0.62,
     const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     const t1=await tabs();
     if(W===1280){
-      check('six tabs: ⏱ Old after under 45%; it holds 3 (Stale Machin 13 h, Stale Brujo 5 d, the Stale Hail Hail Mary 20 h); v4.81: then 👻 AWOL (0 here)', t1.length===10 /* v5.16 (owner: more tabs): eight chance tabs; the 62% bets are 60–65% */ && /^👻 AWOL 0$/.test(t1[9]) && /^⏱ Old 3$/.test(t1[8]) && /^60–65% 1$/.test(t1[3]) && /^55–60% 1$/.test(t1[4]) && /^under 45% 1$/.test(t1[7]) /* v5.10: My plan (50% and up since 11/11) marks under 45% */, t1);
+      check('six tabs: ⏱ Old after under 45%; it holds 3 (Stale Machin 13 h, Stale Brujo 5 d, the Stale Hail Hail Mary 20 h); v4.81: then 👻 AWOL (0 here)', t1.length===11 /* v5.16 (owner: more tabs): eight chance tabs; the 62% bets are 60–65% */ /* v5.151: + 👀 Watch last */ && /^👻 AWOL 0$/.test(t1[9]) && /^⏱ Old 3$/.test(t1[8]) && /^60–65% 1$/.test(t1[3]) && /^55–60% 1$/.test(t1[4]) && /^under 45% 1$/.test(t1[7]) /* v5.10: My plan (50% and up since 11/11) marks under 45% */, t1);
       const st=await p.evaluate(()=>{ const g=n=>lastRows.find(r=>r.name===n); return {fresh:g('Fresh Machin').stake, stale:g('Stale Machin').stake, hold:g('Stale Machin').hold||null, held:modeFamOf(g('Held Old')), eleven:modeFamOf(g('Eleven Volado'))}; });
       check('v4.83 (agreed with Sally): Stale Machin is $0 and holds no daily max; "if refreshed: up to $X" is what Fresh Machin gets (same chance, same price)', st.stale===0 && st.hold && st.hold.why==='old' && Math.abs(st.hold.stake-st.fresh)<0.005, st);
       check('a bet you hold stays where it is (Held Old, 2 days old, already bet: 65–70%); 11 hours is not old (55–60%)', st.held==='parejo' && st.eleven==='volado', st);
@@ -43,7 +43,7 @@ const ROWS=[row('a','Fresh Machin',0.62,0.58,60e3), row('b','Stale Machin',0.62,
       fresh=true; await p.evaluate(async()=>{ await shopExchanges(); }); await p.waitForTimeout(400);
       const t2=await tabs();
       check('after a Sentinels press reads Stale Machin fresh at Novig, it is back under 65–70% (2); ⏱ Old 2', /^60–65% 2$/.test(t2[3]) && /^⏱ Old 2$/.test(t2[8]), t2); }
-    const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); check(W+' px: seven tabs (v4.81: + 👻 AWOL), no sideways scroll', over<=0 && t1.length===10 /* v5.16 (owner: more tabs): eight chance tabs; the 62% bets are 60–65% */, {over, n:t1.length});
+    const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); check(W+' px: seven tabs (v4.81: + 👻 AWOL), no sideways scroll', over<=0 && t1.length===11 /* v5.151: + 👀 Watch */ /* v5.16 (owner: more tabs): eight chance tabs; the 62% bets are 60–65% */, {over, n:t1.length});
     check('no page errors ('+W+')', !errs.length, errs); await ctx.close(); }
   // v4.78 (Los Chismosos): a price whose read time is unknown counts from the board load; a card that turns 12 hours old while the page sits open
   // moves on its own (the 30-second check), with no tap; and on a pasted board the words say to paste it again

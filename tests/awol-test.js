@@ -29,7 +29,7 @@ const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), ro
     const tabs=()=>p.evaluate(()=>[...document.querySelectorAll('#modeBar button')].map(x=>x.textContent.replace(/\s+/g,' ').trim())).then(a=>a.map(legacyTab));
     const press=async()=>{ await p.evaluate(async()=>{ await shopExchanges(); }); await p.waitForTimeout(400); };
     const t0=await tabs();
-    if(W===1280) check('seven tabs: 👻 AWOL after ⏱ Old, 0 at first; the three bets under 65–70%', t0.length===10 /* v5.16 (owner: more tabs): eight chance tabs, then Old and AWOL; the 64% bets are 60–65% */ && /^👻 AWOL 0$/.test(t0[9]) && /^60–65% 3$/.test(t0[3]), t0);
+    if(W===1280) check('seven tabs: 👻 AWOL after ⏱ Old, 0 at first; the three bets under 65–70%', t0.length===11 /* v5.16 (owner: more tabs): eight chance tabs, then Old and AWOL; the 64% bets are 60–65% */ /* v5.151: + 👀 Watch last */ && /^👻 AWOL 0$/.test(t0[9]) && /^👀 Watch \d+$/.test(t0[10]) && /^60–65% 3$/.test(t0[3]), t0);
     // a 🦑 press: Novig cannot find Gillespie's market; Booker is busy (our side); Bridges is found
     ANS['Collin Gillespie']={ok:false, note:'Novig: no market at your line'}; ANS['Devin Booker']={ok:false, busy:true, note:'Novig: busy — too many markets to read in one go, try again in a minute'};
     await press();
