@@ -325,6 +325,7 @@ const runs = [
   ['v5.152: Kinds of bet (Hands-free tab, Worker v3.171): a row per sport, Props / Moneyline / Spread / Total each Off / Shadow / Live; Live asks first; a Worker without it reads Not available yet', 'v5152-kinds-test.js', []],
   ['v5.152: the Autopilot’s Polymarket chip works (OFF by default, ON asks first: a $1 test, YES-side only; picks not published by the screener yet)', 'v5152-polymarket-chip-test.js', []],
   ['v5.152: the brake: 8 losses in the last 10 settled bets of one system in one price band pauses it (7 of 10 or fewer than 10 settled never); the control page sends the list only when Apply the brake is pressed', 'v5152-brake-test.js', []],
+  ['v5.153: the Polymarket market for a moneyline pick (pmap-pure): exact league, game, YES team and day, else none; Polymarket only when no worse than Novig after both fees', 'v5153-pm-match-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
