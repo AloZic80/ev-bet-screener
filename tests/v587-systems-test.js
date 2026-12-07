@@ -6,7 +6,7 @@ async function open(b, st){ const calls=[]; const ctx=await b.newContext({viewpo
   await p.route(/api\.0xbeta\.dev\//,r=>{ const q=r.request(), pth=new URL(q.url()).pathname, cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, GET, OPTIONS'}; if(q.method()==='OPTIONS') return r.fulfill({status:204,headers:cors});
     const body=q.postData()?JSON.parse(q.postData()):null; calls.push({path:pth,method:q.method(),body}); let out={ok:true};
     if(/^\/autobet\/system/.test(pth)){ const x=st.sys[body.system]; if(body.kill!==undefined){ x.killed=body.kill; x.killedOwn=body.kill; } if(body.arm!==undefined){ x.armed=body.arm; x.armedOwn=body.arm; } out={ok:true,systems:st.sys,books:st.books}; }
-    else if(/^\/autobet\/books/.test(pth)){ st.books[body.system||'autopilot'][body.book]=body.on; out={ok:true,books:st.books}; }
+    else if(/^\/autobet\/books/.test(pth)){ if(body) st.books[body.system||'autopilot'][body.book]=body.on; out={ok:true,books:st.books}; }   /* v5.152: the page also reads GET /autobet/books (the Polymarket chip) */
     else if(/^\/autopilot\/limits/.test(pth)) out={ok:true,now:{daily:10,order:1},pending:[],ceiling:{daily:25,order:5},floor:{daily:1,order:1},usingDefaults:false,log:[]};   /* v5.99 */
     else if(/^\/handsfree\/sport/.test(pth)){ st.sports[body.sport]=body.mode; out={ok:true,sports:st.sports}; }
     else if(/^\/handsfree\/scan/.test(pth)) out={ok:true,mode:'live',sports:{...st.sports},burst:false,config:{eMin:0.03,eMax:0.12,pMin:0.12,pMax:0.88,leadMin:20,stake:1},games:[],log:[]};
