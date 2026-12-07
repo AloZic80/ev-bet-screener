@@ -323,6 +323,7 @@ const runs = [
   ['v5.152: control.html#datacheck (the phone alert link) opens the Data and tools tab with the Auto loads card open', 'v5152-datacheck-test.js', []],
   ['v5.152: Stake per book (Autopilot tab, Worker v3.171): asks only when opened, sends only on Save or Clear, checks 0 < least <= most <= 10 first, a 409 is said plainly, a Worker without it reads Not available yet', 'v5152-book-limits-test.js', []],
   ['v5.152: Kinds of bet (Hands-free tab, Worker v3.171): a row per sport, Props / Moneyline / Spread / Total each Off / Shadow / Live; Live asks first; a Worker without it reads Not available yet', 'v5152-kinds-test.js', []],
+  ['v5.152: the Autopilot’s Polymarket chip works (OFF by default, ON asks first: a $1 test, YES-side only; picks not published by the screener yet)', 'v5152-polymarket-chip-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
