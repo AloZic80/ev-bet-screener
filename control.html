@@ -167,6 +167,11 @@ table.tape td.c-m .m1{font-weight:700}
 .cw-ruler b{color:var(--tx)}.cwt th .cw-thn{font-weight:400;font-size:11px}
 /* v5.152: Stake per book rows (Autopilot tab) */
 .bkl-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.bkl-row:last-child{border-bottom:0}.bkl-row>b{flex:0 0 90px;align-self:center}.bkl-row .ld-f{margin:0}.bkl-row button{padding:7px 12px}.bkl-now{flex:1 1 100%;font-size:12px;color:var(--mut)}
+/* v5.152: Kinds of bet table (Hands-free tab) */
+.hfk{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}.hfk th,.hfk td{padding:6px 3px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}.hfk th{font-size:12px;color:var(--soft);font-weight:600}.hfk td:first-child,.hfk th:first-child{text-align:left;width:22%}
+.hfk .seg{display:inline-flex;flex-direction:column;width:100%;max-width:120px}.hfk .seg button{padding:5px 2px;font-size:12px;border-right:0;border-bottom:1px solid var(--line);min-width:0}.hfk .seg button:last-child{border-bottom:0}
+@media(max-width:699px){.hfk th{font-size:10px;letter-spacing:0;hyphens:manual}.hfk td:first-child,.hfk th:first-child{width:24%;font-size:12px;hyphens:manual}}
+@media(min-width:700px){.hfk .seg{flex-direction:row;max-width:none}.hfk .seg button{flex:1 1 0;border-bottom:0;border-right:1px solid var(--line)}.hfk .seg button:last-child{border-right:0}}
 </style>
 </head>
 <body><div class="wrap">
@@ -297,6 +302,11 @@ table.tape td.c-m .m1{font-weight:700}
 
 </div>
 
+<div class="card" id="hfkCard"><h2>Kinds of bet</h2>   <!-- v5.152 (Worker v3.171): each sport's mode for each kind of bet; opened by you, changed only when you tap -->
+<details class="hf-d" id="hfkBox"><summary id="hfkSum">Kinds of bet · open to check</summary>
+<div class="hint">Every kind starts in Shadow: it looks and logs what it would bet, and places nothing. A kind places real bets only when its sport AND its kind are Live (and Hands-free itself is Live). Off: it does not even look.</div>
+<div id="hfkBody" class="hint">Checking…</div>
+<div class="hint" id="hfkMsg" role="status"></div></details></div>
 <div hidden id="ordersBox"><table id="orders"><tr><td>Not loaded yet.</td></tr></table></div>   <!-- v5.120 (owner: closed dropdown) -->
 <div class="card" id="limCard"><h2>Hands-free limits (you set these)</h2>
 <details class="hf-d" id="limBox"><summary id="limSum">Limits · checking…</summary>
@@ -1077,6 +1087,22 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
       if(r.status===409){ bklMsg('Not saved: the Worker cannot read the saved stake for each book, so saving now could drop the other books. Nothing was changed.',true); if(r.j&&r.j.readable===false){ BKL=Object.assign({},BKL||{},{readable:false}); bklPaint(); } return; }
       if(!r.ok){ bklMsg(v152Note(r), !(r.status===404||r.status===0||r.status>=500||!r.j)); return; }
       BKL=r.j; bklPaint(); bklMsg(body.clear?nm+' now uses the shared amounts.':'Saved: '+nm+' '+money(body.least)+' to '+money(body.most)+' a bet.'); }); })();
+  /* v5.152 (Worker v3.171, owner 2026-12-07: Hands-free switchable per kind of bet): GET /handsfree/kind when the card is opened; a tap sends {sport, kind, mode}. Live asks first, as the sport switch does. Every kind starts in Shadow on the Worker. */
+  var HFK=null, HFK_KIND={props:'Props',moneyline:'Moneyline',spread:'Spread',total:'Total'}, HFK_SPORT={football:'Football',basketball:'Basketball',hockey:'Hockey',tennis:'Tennis'};
+  function hfkSportName(sp){ return HFK_SPORT[sp]||(String(sp).charAt(0).toUpperCase()+String(sp).slice(1)); }
+  function hfkMsg(t,bad){ var m=document.getElementById('hfkMsg'); if(m){ m.textContent=t||''; m.className='hint'+(bad?' err':''); } }
+  function hfkPaint(){ var el=document.getElementById('hfkBody'), sum=document.getElementById('hfkSum'); if(!el||!sum||!HFK) return; var K=HFK.kinds||{}, list=(Array.isArray(HFK.list)&&HFK.list.length?HFK.list:['props','moneyline','spread','total']).filter(function(k){ return /^[a-z]+$/.test(k); }), sports=(Array.isArray(HFK.sports)&&HFK.sports.length?HFK.sports:Object.keys(K)).filter(function(k){ return /^[a-z]+$/.test(k); }), nL=0, nS=0, nO=0;
+    var seg=function(sp,k){ var cur=(K[sp]&&K[sp][k])||HFK.default||'shadow'; if(cur==='live') nL++; else if(cur==='off') nO++; else nS++; return '<div class="seg" role="group" aria-label="'+esc(hfkSportName(sp)+' '+(HFK_KIND[k]||k))+'">'+[['off','Off'],['shadow','Shadow'],['live','Live']].map(function(m){ return '<button type="button" data-sp="'+sp+'" data-k="'+k+'" data-m="'+m[0]+'" aria-pressed="'+(cur===m[0]?'true':'false')+'"'+(m[0]==='live'?' class="stop"':'')+'>'+m[1]+'</button>'; }).join('')+'</div>'; };
+    el.className=''; el.innerHTML='<table class="hfk"><thead><tr><th>Sport</th>'+list.map(function(k){ return '<th>'+esc(HFK_KIND[k]||k).replace('Moneyline','Money\u00adline')+'</th>'; }).join('')+'</tr></thead><tbody>'+sports.map(function(sp){ return '<tr><td>'+esc(hfkSportName(sp)).replace('Basketball','Basket\u00adball')+'</td>'+list.map(function(k){ return '<td>'+seg(sp,k)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>';
+    sum.textContent='Kinds of bet \u00b7 '+nL+' Live, '+nS+' Shadow'+(nO?', '+nO+' Off':''); }
+  async function hfkLoad(){ var el=document.getElementById('hfkBody'), sum=document.getElementById('hfkSum'); if(!el) return; var r=await call('/handsfree/kind'); if(!r.ok||!r.j||!r.j.kinds){ HFK=null; el.className='hint'; el.textContent=v152Note(r); if(sum) sum.textContent='Kinds of bet \u00b7 '+(r.noSync||r.status===401||r.status===403?'not loaded':'not available yet'); return; } HFK=r.j; hfkPaint(); }
+  (function(){ var bx=document.getElementById('hfkBox'); if(!bx) return; bx.addEventListener('toggle',function(){ if(bx.open){ hfkMsg(''); hfkLoad(); } });
+    document.getElementById('hfkBody').addEventListener('click',async function(e){ var b=e.target.closest&&e.target.closest('button[data-m]'); if(!b||!HFK) return; var sp=b.getAttribute('data-sp'), k=b.getAttribute('data-k'), m=b.getAttribute('data-m'), cur=(HFK.kinds&&HFK.kinds[sp]&&HFK.kinds[sp][k])||'shadow', lab=hfkSportName(sp)+' '+String(HFK_KIND[k]||k).toLowerCase();
+      if(m===cur) return;
+      if(m==='live' && !confirm('Let your Worker place '+(hfOrderTxt()||'real')+' orders on '+lab+' bets by itself? It only places while Hands-free and '+hfkSportName(sp)+' are also Live, and it follows the Autopilot rules: armed today, '+(hfDayTxt()?hfDayTxt()+' a day':'your day limit')+', the kill switch, no duplicates.')) return;
+      hfkMsg('Saving\u2026'); var r=await call('/handsfree/kind','POST',{sport:sp, kind:k, mode:m});
+      if(!r.ok){ hfkMsg(v152Note(r), !(r.status===404||r.status===0||r.status>=500||!r.j)); return; }
+      if(r.j&&r.j.kinds) HFK.kinds=r.j.kinds; else { HFK.kinds=HFK.kinds||{}; HFK.kinds[sp]=HFK.kinds[sp]||{}; HFK.kinds[sp][k]=m; } hfkPaint(); hfkMsg(lab.charAt(0).toUpperCase()+lab.slice(1)+' is now '+(m==='live'?'LIVE':m==='off'?'OFF (it does not look)':'SHADOW (places nothing)')+'.'); }); })();
   /* v5.62: tabs. The tab you were on is remembered; a dot shows when something needs you (red: stopped, orange: not armed or a source used up) */
   function tabDots(){ var a=document.getElementById('dot-hf'), b=document.getElementById('dot-settings'); if(!a||!b) return; var st=(typeof S!=='undefined')?S:null, hf=(typeof HF!=='undefined')?HF:null; var red=!!(st&&st.killed), warn=!red&&!!(hf&&hf.mode==='live'&&st&&st.requireArm&&!st.armed); a.hidden=!(red||warn); a.className='tdot'+(red?' red':''); a.title=red?'Stopped':'Live but not armed today'; b.hidden=!SRCFULL; b.title='A price source is used up for today'; }
   function tabShow(name){ var ok=['ap','hf','games','settings','loads','other','all'].indexOf(name)>=0?name:'hf'; ['ap','hf','games','settings','loads','other'].forEach(function(n){ var t=document.getElementById('tab-'+n), p=document.getElementById('pane-'+n); if(t) t.setAttribute('aria-selected',n===ok?'true':'false'); if(t) t.tabIndex=(n===ok||(ok==='all'&&n==='hf'))?0:-1; if(p) p.hidden=!(n===ok||ok==='all'); });   /* the saved value all shows every section at once (used by the tests and for printing) */ try{ localStorage.setItem('mbev.ctl.tab',ok); }catch(e){} }

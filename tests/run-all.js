@@ -322,6 +322,7 @@ const runs = [
   ['v5.151 (owner: Watch rows were filed under 45–50% and under 45% whatever their chance): 👀 Watch is its own Board tab, each tab’s count matches its list, the same decisions and stakes in every tab; chance and price labelled on the Board table, the price hover text and the control page; the automatic bets’ 1,000-bet test counts since Nov 27', 'v5151-display-test.js', []],
   ['v5.152: control.html#datacheck (the phone alert link) opens the Data and tools tab with the Auto loads card open', 'v5152-datacheck-test.js', []],
   ['v5.152: Stake per book (Autopilot tab, Worker v3.171): asks only when opened, sends only on Save or Clear, checks 0 < least <= most <= 10 first, a 409 is said plainly, a Worker without it reads Not available yet', 'v5152-book-limits-test.js', []],
+  ['v5.152: Kinds of bet (Hands-free tab, Worker v3.171): a row per sport, Props / Moneyline / Spread / Total each Off / Shadow / Live; Live asks first; a Worker without it reads Not available yet', 'v5152-kinds-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
