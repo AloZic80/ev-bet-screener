@@ -10,7 +10,8 @@ const P=o=>Object.assign({sport:'NBA', kind:'moneyline', team:'LAL', away:'LAL',
 const Q=o=>Object.assign({ok:true, src:'poly', price:0.46, ref:'aec-nba-lal-bos-2026-12-05', title:'Lakers vs. Celtics'}, o||{});
 const r=pmMatch(P(), Q());
 check('exact: the YES team of this game on its Eastern game day → the slug and the league', r.ok===true && r.pmSlug==='aec-nba-lal-bos-2026-12-05' && r.league==='nba', r);
-check('the same game read on its UTC day also matches (one game, two calendars)', pmMatch(P({startISO:'2026-12-05T20:00:00Z'}), Q()).ok===true, null);
+check('the same game on its Eastern day matches; a game whose Eastern day is another day than the slug does not (UTC day no longer counts)', pmMatch(P({startISO:'2026-12-05T20:00:00Z'}), Q()).ok===true && pmMatch(P({startISO:'2026-12-06T14:00:00Z'}), Q()).ok===false && pmMatch(P({sport:'NHL',startISO:'2026-12-12T00:00Z'}), Q({ref:'aec-nhl-lal-bos-2026-12-12'})).ok===false, null);
+check('baseball gets no pick (doubleheader or series)', pmMatch(P({sport:'MLB'}), Q({ref:'aec-mlb-lal-bos-2026-12-05'})).ok===false, null);
 check('a team code alias the Worker uses (GS = gsw)', pmMatch(P({team:'GS', away:'GS', home:'BOS'}), Q({ref:'aec-nba-gsw-bos-2026-12-05'})).ok===true, null);
 // no market -> no pick
 check('no Polymarket answer → none', pmMatch(P(), null).ok===false, null);
@@ -30,7 +31,7 @@ check('no start time, or one that cannot be read → none', pmMatch(P({startISO:
 check('a spread, a total, a prop, or a Draw → none', ['spread','total','prop'].every(k=>pmMatch(P({kind:k}), Q()).ok===false) && pmMatch(P({draw:true}), Q()).ok===false, null);
 check('a league Polymarket does not list here (soccer, tennis) → none; the slug of another league → none', pmMatch(P({sport:'EPL'}), Q()).ok===false && pmMatch(P({sport:'TENNIS'}), Q()).ok===false && pmMatch(P(), Q({ref:'aec-nfl-lal-bos-2026-12-05'})).ok===false, null);
 check('a slug with anything after the day (a second game, a spread market) is not read → none', pmMatch(P(), Q({ref:'aec-nba-lal-bos-2026-12-05-2'})).ok===false && pmMatch(P(), Q({ref:'aec-nba-lal-bos-2026-12-05-spread-4pt5'})).ok===false, null);
-check('the slug parts, the leagues the Worker reads, the two calendars', JSON.stringify(pmSlugParts('aec-nba-lal-bos-2026-12-05'))==='{"league":"nba","t1":"lal","t2":"bos","date":"2026-12-05"}' && pmLeagueOf('ncaab')==='cbb' && pmLeagueOf('EPL')===null && JSON.stringify(pmDaysOf('2026-12-06T00:30:00Z'))==='["2026-12-06","2026-12-05"]', null);
+check('the slug parts, the leagues the Worker reads, the two calendars', JSON.stringify(pmSlugParts('aec-nba-lal-bos-2026-12-05'))==='{"league":"nba","t1":"lal","t2":"bos","date":"2026-12-05"}' && pmLeagueOf('ncaab')==='cbb' && pmLeagueOf('EPL')===null && JSON.stringify(pmDaysOf('2026-12-06T00:30:00Z'))==='["2026-12-05"]', null);
 check('a broken pick or answer never throws: none', pmMatch(null, Q()).ok===false && pmMatch(P(), 'x').ok===false && pmMatch({kind:'moneyline', sport:'NBA'}, Q()).ok===false, null);
 // pmNoWorse: after both fees
 const kal=p=>0.0695*(1-p), nov=p=>0.03*(1-p);
