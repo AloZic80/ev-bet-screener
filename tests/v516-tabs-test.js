@@ -21,7 +21,7 @@ const row = (id, player, c, gap) => ({ name: player, team: 'T' + id, game: 'T' +
 const CH = [['a', 'Alpha', 0.80], ['b', 'Bravo', 0.75], ['c', 'Charlie', 0.7499], ['d', 'Delta', 0.70], ['e', 'Echo', 0.6999], ['f', 'Foxtrot', 0.65], ['g', 'Golf', 0.60], ['h', 'Hotel', 0.55], ['i', 'India', 0.50], ['j', 'Juliet', 0.45], ['k', 'Kilo', 0.44]];
 const ROWS = CH.map(x => row(x[0], x[1] + ' Edge', x[2], x[2] >= 0.8 ? 0.06 : 0.04));   // 80% at 74% (−285) stays inside the default −300 to +500 range
 const WANT = { boring: ['Alpha Edge', 'Bravo Edge'], tranqui: ['Charlie Edge', 'Delta Edge'], safe: ['Echo Edge', 'Foxtrot Edge'], parejo: ['Golf Edge'], volado: ['Hotel Edge'], dado: ['India Edge'], lucky: ['Juliet Edge'], clair: ['Kilo Edge'] };
-const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky', 'clair', 'old', 'awol'];
+const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky', 'clair', 'old', 'awol', 'watch'];   // v5.151: + 👀 Watch last
 (async () => {
   const b = await chromium.launch();
   // ---- 1. pure rule: the edges
@@ -32,7 +32,7 @@ const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky',
     const W = await p.evaluate(() => ['boring', 'tranqui', 'machin', 'parejo', 'volado', 'dado', 'suertudo', 'brujo'].map(tabWord));
     check('tabWord names all eight', JSON.stringify(W) === JSON.stringify(['75%\+', '70–75%', '65–70%', '60–65%', '55–60%', '50–55%', '45–50%', 'under 45%']), W);
     const btn = await p.evaluate(() => [...document.querySelectorAll('#modeBar button')].map(x => ({ m: x.dataset.mode, t: x.textContent.replace(/\s+/g, ' ').trim(), title: x.title }))).then(a => a.map(o => Object.assign(o, { t: legacyTab(o.t) })));
-    check('the tab row, safest to riskiest: 75%\+, 70–75%, 65–70%, 60–65%, 55–60%, 50–55%, 45–50%, under 45%, then Old and AWOL', JSON.stringify(btn.map(x => x.m)) === JSON.stringify(ORDER) && /^75%\+/.test(btn[0].t) && /^70–75%/.test(btn[1].t) && /^65–70%/.test(btn[2].t) && /^60–65%/.test(btn[3].t) && /^55–60%/.test(btn[4].t) && /^50–55%/.test(btn[5].t), btn.map(x => x.t));
+    check('the tab row, safest to riskiest: 75%\+, 70–75%, 65–70%, 60–65%, 55–60%, 50–55%, 45–50%, under 45%, then Old and AWOL (v5.151: then 👀 Watch)', JSON.stringify(btn.map(x => x.m)) === JSON.stringify(ORDER) && /^75%\+/.test(btn[0].t) && /^70–75%/.test(btn[1].t) && /^65–70%/.test(btn[2].t) && /^60–65%/.test(btn[3].t) && /^55–60%/.test(btn[4].t) && /^50–55%/.test(btn[5].t), btn.map(x => x.t));
     const rng = { boring: /75% or better/, tranqui: /70 to 75%/, safe: /65 to 70%/, parejo: /60 to 65%/, volado: /55 to 60%/, dado: /50 to 55%/, lucky: /45 to 50%/, clair: /under 45%/i };
     check('each chance tab has a tooltip with its range', btn.slice(0, 8).every(x => rng[x.m].test(x.title)), btn.slice(0, 8).map(x => x.m + ': ' + x.title));
     const st = await p.evaluate(() => lastRows.filter(r => /^v516/.test(r.apiKey)).map(r => [r.apiKey, !!r.pass, +(+r.stake || 0).toFixed(2), +(+r.actProb).toFixed(4)]));
@@ -71,7 +71,7 @@ const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky',
     const v = await p.evaluate(() => { const bar = document.getElementById('modeBar'), B = [...bar.querySelectorAll('button')].map(x => x.getBoundingClientRect());
       const ov = B.some((a, i) => B.some((c, j) => j > i && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1));
       return { n: B.length, right: Math.max(...B.map(r => r.right)), left: Math.min(...B.map(r => r.left)), minH: Math.min(...B.map(r => r.height)), barH: Math.round(bar.getBoundingClientRect().height), rows: new Set(B.map(r => Math.round(r.top))).size, ov, sx: document.documentElement.scrollWidth - innerWidth }; });
-    check(w + ' px ' + theme + ': all ten tab buttons on screen, none overlapping, at least 30 px tall, no sideways scroll' + (w <= 390 ? ', at most ' + (w < 390 ? 5 : 4) + ' rows' : ''), v.n === 10 && v.left >= 0 && v.right <= w && !v.ov && v.minH >= 30 && v.sx <= 0 && (w > 390 || v.rows <= (w < 390 ? 5 : 4)), v);
+    check(w + ' px ' + theme + ': all ten tab buttons on screen, none overlapping, at least 30 px tall, no sideways scroll' + (w <= 390 ? ', at most ' + (w < 390 ? 5 : 4) + ' rows' : ''), v.n === 11 /* v5.151: + 👀 Watch */ && v.left >= 0 && v.right <= w && !v.ov && v.minH >= 30 && v.sx <= 0 && (w > 390 || v.rows <= (w < 390 ? 5 : 4)), v);
     check('no page errors (' + w + ' ' + theme + ')', !errors.length, errors);
     await ctx.close(); }
   // ---- 2. cover range rows: fixed 2.5-point steps, the same totals

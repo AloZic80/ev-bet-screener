@@ -15,7 +15,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   const rows=await p.evaluate(()=>[...document.querySelectorAll('#orders tr.pinrow td')].map(td=>({t:td.textContent, fs:getComputedStyle(td).fontSize, span:td.colSpan})));
   check('a line under each placed order that has Pinnacle data (3 of 4; the old order has none)', rows.length===3, rows.length);
   const first=rows.find(r=>/Chiefs|1\.82/.test(r.t))||{t:''};
-  check('the first line: the time, both Pinnacle prices, the fair chance, what we ordered at, the edge after fees, and the provider', /Pinnacle at .*: home 1\.82 \/ away 2\.08 → fair chance 53\.3% · ordered at 48\.5% on Novig · edge \+6\.7% after fees · from pinnapi/.test(first.t), first.t);
+  check('the first line: the time, both Pinnacle prices, the fair chance, what we ordered at, the edge after fees, and the provider', /Pinnacle at .*: home 1\.82 \/ away 2\.08 → fair chance 53\.3% · ordered at a price of 48\.5% on Novig · edge \+6\.7% after fees · from pinnapi/.test(first.t), first.t);
   check('an order whose game has not started says the closing look comes just before kickoff', /closing look comes just before kickoff/.test(first.t), first.t);
   const second=rows.find(r=>/pinnodds/.test(r.t))||{t:''};
   check('a closed one shows Pinnacle at kickoff, how the fair chance moved since the order, and whether it beat our price', /5 min before kickoff: home 2\.3 \/ away 1\.65 → fair 58\.0% \(\+1\.8 points since we ordered; beat our price by 8\.0 points\)/.test(second.t), second.t);
