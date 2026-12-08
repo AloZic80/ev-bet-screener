@@ -54,7 +54,7 @@ const blk=s=>{ const a=s.indexOf('/* DH-BEGIN'), b=s.indexOf('/* DH-END */'); re
   const B1=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B1.page;
   await Q.evaluate(()=>{ localStorage.setItem('mbev.pass','REAL-PASS-123456'); localStorage.setItem('mbev.syncKey','REAL-SYNC-654321'); localStorage.setItem('mbev.somethingToken','REAL-TOKEN-111222'); document.querySelector('.tab[data-view="v-reports"]').click(); });
   await Q.waitForTimeout(600);
-  const [dl]=await Promise.all([Q.waitForEvent('download'), Q.click('#dhDl')]); const fp=await dl.path(); const txt=fs.readFileSync(fp,'utf8'); let j=null; try{ j=JSON.parse(txt); }catch(e){}
+  await Q.evaluate(()=>{ const d=document.getElementById('dhDet'); if(d) d.open=true; }); const [dl]=await Promise.all([Q.waitForEvent('download'), Q.click('#dhDl')]); const fp=await dl.path(); const txt=fs.readFileSync(fp,'utf8'); let j=null; try{ j=JSON.parse(txt); }catch(e){}
   check('the real download: valid JSON, named 0xbeta-my-data-DATE.json, has mbev.* keys', !!j && j.kind==='mbev-local-copy' && /^0xbeta-my-data-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()) && Object.keys(j.keys).length>0 && Object.keys(j.keys).every(k=>k.indexOf('mbev.')===0), [dl.suggestedFilename(), j&&Object.keys(j.keys).slice(0,5)]);
   check('the real download holds no passphrase, sync key or token (names or values)', !/REAL-PASS-123456|REAL-SYNC-654321|REAL-TOKEN-111222|mbev\.pass"|mbev\.syncKey|mbev\.somethingToken/.test(txt), txt.length);
   const after=await Q.evaluate(()=>({ld:+localStorage.getItem('mbev.lastBackupDl'), now:Date.now(), txt:document.getElementById('rpDataHealth').innerHTML.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), sum:localStorage.getItem('mbev.dataHealth')}));
