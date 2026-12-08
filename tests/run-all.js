@@ -329,6 +329,7 @@ const runs = [
   ['v5.153: a Polymarket pick is published next to an approved Novig Autopilot moneyline only on an exact market, no worse after both fees, $2.50 or more, nothing already bet; YES side only; the Novig picks byte for byte the same', 'v5153-pm-publish-test.js', []],
   ['v5.153: the Control page Polymarket line says what the screener published (count now, none yet, a Worker that dropped the market, unreadable); the chip stays OFF by default', 'v5153-pm-control-test.js', []],
   ['v5.154: the PLACED strip on the Control page shows the date of a bet from another day', 'v5154-strip-date-test.js', []],
+  ['v5.155: a bet counts on the day the book says it was placed (placedAt), in the day total and in the Bets made today list', 'v5155-placedat-day-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
