@@ -55,5 +55,18 @@ async function boot(seed){ const b=await chromium.launch(); const ctx=await b.ne
       return logged.map(x=>x.id).join(); });
     check('joining the sync: a copy of a removed bet (same fill, new id) is left out, a different bet stays', r==='keep-1', r);
     await S.b.close(); }
+  { const S=await boot();   // review: a hand-saved bet (no fills) survives a join when the cloud removed list is not empty; a pending fill of a removed bet is dropped
+    const r=await S.p.evaluate(()=>{ const mk=(id,fl)=>({id, name:'Hand Bet', sport:'WTA', market:'Moneyline', side:'', book:'Novig', odds:'+155', stake:1, kind:'moneyline', date:'2026-12-01', fills:fl});
+      const gone=Object.assign(mk('old-2',['o:ord-lep']),{removedAt:'2026-12-02T01:00:00.000Z', lost:0});
+      logged=[mk('hand-1',[]), mk('hand-2',undefined)]; removedBets=[]; SY={on:true, ready:true, key:'x', dev:'t', meta:syncNewMeta(), busy:false, applying:false, err:''};
+      const doc={v:1, coll:{log:{}, removed:{['old-2@'+gone.removedAt]:{v:gone, m:5}}}, del:{}, set:{}};
+      SY.applying=true; try{ syncMergeAll(doc, true); } finally{ SY.applying=false; }
+      return logged.map(x=>x.id).sort().join(); });
+    check('joining the sync: hand-saved bets with no fills are never dropped', r==='hand-1,hand-2', r);
+    const q=await S.p.evaluate(()=>{ logged=[]; removedBets=[{id:'r1', name:'x', fills:['o:ord-lep'], removedAt:'2026-12-02T01:00:00.000Z', lost:0}]; fillSeen={};
+      fillPending=[{book:'novig', id:'o:ord-lep', ids:['f-ord-lep'], qty:4, price:0.22, cost:1, action:'buy', ts:Date.now()-7*3600e3, desc:'V. Lepchenko', title:'V. Lepchenko', start:new Date(Date.now()-6*3600e3).toISOString()}];
+      try{ pendingAutoAdd(); }catch(e){ return {err:String(e)}; } return {pending:fillPending.length, logged:logged.length}; });
+    check('a pending fill of a removed bet is dropped, not logged', q && q.pending===0 && q.logged===0, q);
+    await S.b.close(); }
   console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0);
 })();

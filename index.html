@@ -16816,7 +16816,7 @@ function addFillNow(f){ if(!f) return false; const key=f.book+':'+f.id;
   fillPending=fillPending.filter(x=>!(x.book===f.book && x.id===f.id)); saveFills(); saveLog();
   try{ renderLog(); renderPerf(); refresh(); }catch(e){} renderFromBooks(); renderMyBooks(); return true; }
 // v3.91: a fill marked added or linked whose bet is not in the log (and that you did not remove) is logged again
-function removedHasFill(f){ return !!f && (removedBets||[]).some(R=>R && (R.fills||[]).includes(f.id)); }   // v5.160: a book fill that belongs to a bet you removed (never to be logged again by itself)
+function removedHasFill(f){ return !!f && (removedBets||[]).some(R=>R && ((R.fills||[]).includes(f.id) || (f.ids||[]).some(x=>(R.fills||[]).includes(x)))); }   // v5.160: a book fill that belongs to a bet you removed (never to be logged again by itself)
 function fillLost(f,seen){ return !!seen && (seen.s==='added'||seen.s==='linked') && f.action!=='sell' && !linkedTo(f) && !fillIsIgnored(f) && !removedBets.some(R=>(R.fills||[]).includes(f.id)); }
 function pendingAutoAdd(){ let changed=false;
   fillPending=fillPending.filter(p=>{ if(!p || p.action==='sell' || fillIsIgnored(p)) return true; const key=p.book+':'+p.id;
@@ -16882,7 +16882,7 @@ async function syncFills(force){
       }
       const b=betForFill(f);
       if(b){ linkFill(b,f); fillSeen[key]={s:'linked',q:+f.qty||0}; changed=true; return; }
-      if(removedHasFill(f)){ fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }   // v5.160: you removed the bet this fill made: a grown order, a new device or a lost seen mark never logs it again (only your own press on From your books does)
+      if(removedHasFill(f)){ fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }   // v5.160: you removed the bet this fill made: a grown order, a new device or a lost seen mark never logs it again (the way back is Forget on its row in Removed)
       const P=postForFill(f);
       if(P && f.price>0){ autoAddFromPost(P,f); fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }
       const r=rowForFill(f);
