@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.161</title>
+<title>0xBeta Screener v5.162</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2392,7 +2392,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.161</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.162</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3399,7 +3399,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.161';
+const SCREENER_VERSION='v5.162';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -8431,7 +8431,12 @@ function storageTopRender(){ const el=document.getElementById('storageTop'); if(
 document.addEventListener('click', e=>{ const b=e.target && e.target.closest && e.target.closest('#storageFree'); if(!b) return; if(!sure2('Clear the rebuildable caches (rosters, injuries, weather, league scan, API call counters, price history, team logos)? Your bets, notes and settings are NOT touched. The app downloads them again when needed.','Really clear only those caches?')) return;
   const before=lsSize(); LS_CACHES.forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); const after=lsSize(); try{ storageUseRender(); }catch(_){} const m=document.getElementById('storageUse'); if(m) m.textContent+=' Freed about '+Math.max(0,Math.round((before-after)/1024))+' KB.'; });
 /* v5.38 (owner 2026-11-26: "i need the storage issue to be fixed on its own. i dont want to do anything"): when this browser's space is 75% full or more, the app clears ONLY the caches it rebuilds by itself (LS_CACHES, the same list as the Free space button) without asking. Bets, notes, settings, the watch record and the fills are never touched. It runs when the page opens, when Settings or the Bet log opens, and every 10 minutes. If that is not enough, the warning names the biggest items so the cause can be fixed for good. */
-function storageAutoFree(){ try{ const I=storageUseInfo(); if(I.pct<75) return 0; const before=lsSize(); LS_CACHES.forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); const freed=Math.max(0,before-lsSize()); if(freed>0){ window._storageAuto={at:Date.now(), kb:Math.round(freed/1024), from:I.pct}; try{ localStorage.setItem('mbev.storageAuto', JSON.stringify(window._storageAuto)); }catch(e){} } return freed; }catch(e){ return 0; } }
+/* v5.162 (owner 2026-12-08, storage 97%: "i wanted you to figure out how to do it automatically so that I dont have to do it"): when clearing the caches is not enough (85% or more is still used), the app trims the two things that only grow, on this device only: (1) the audit sightings (sig) of watch records that already have a result (the same step the full-storage rescue takes), (2) the grade history older than 90 days, then 45 if still full. Bets, the journal, notes, settings and the synced copy in the cloud are never touched; the studies read the recent history. */
+function storageAutoTrim(){ try{ let I=storageUseInfo(); if(I.pct<85) return 0; const before=lsSize();
+  try{ const A=watchAll(); let n=0; A.forEach(o=>{ if(o && o.result && o.sig){ o.nSig=Math.max(+o.nSig||0, o.sig.length); delete o.sig; n++; } }); if(n){ try{ localStorage.setItem('mbev.watchObs', JSON.stringify(A)); }catch(e){} } }catch(e){}
+  [90,45].forEach(days=>{ try{ if(storageUseInfo().pct<85) return; const cut=ctDay(Date.now()-days*86400e3); let n=0; Object.keys(gradeHistory||{}).forEach(k=>{ const d=String(k).slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d) && d<cut){ delete gradeHistory[k]; n++; } }); if(n){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} } }catch(e){} });
+  return Math.max(0, before-lsSize()); }catch(e){ return 0; } }
+function storageAutoFree(){ try{ const I=storageUseInfo(); if(I.pct<75) return 0; const before=lsSize(); LS_CACHES.forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); let freed=Math.max(0,before-lsSize()); try{ freed+=storageAutoTrim(); }catch(e){} /* v5.162 */ if(freed>0){ window._storageAuto={at:Date.now(), kb:Math.round(freed/1024), from:I.pct}; try{ localStorage.setItem('mbev.storageAuto', JSON.stringify(window._storageAuto)); }catch(e){} } return freed; }catch(e){ return 0; } }
 setInterval(()=>{ try{ storageAutoFree(); storageUseRender(); }catch(e){} }, 600000);
 function storageUseRender(){ try{ storageAutoFree(); }catch(e){} try{ storageTopRender(); }catch(e){} const I=storageUseInfo(), txt='Storage used: '+I.pct+'% of this browser’s space (about '+I.more.toLocaleString('en-US')+' more bets fit)';
   let auto=''; try{ const A=window._storageAuto||JSON.parse(localStorage.getItem('mbev.storageAuto')||'null'); if(A && A.at) auto=' Cleared the rebuildable caches by itself at '+new Date(A.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' (freed about '+A.kb+' KB).'; }catch(e){}
