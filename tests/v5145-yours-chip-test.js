@@ -14,13 +14,13 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L;
       srcInfo=[{id:'bettingpros',name:'BettingPros',key:true}]; cfg(true); state(0); window._bpLeft=100; paintSources(); out.chip=[...document.querySelectorAll('#srcBar .src-chip')].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join(' | ');
       cfg(false); paintSources(); out.chipOff=[...document.querySelectorAll('#srcBar .src-chip')].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join(' | ');
       return out; });
-    check('cycle off: all 100 left are shown', o.off===100, o);
+    check('cycle off: BettingPros shows only the 10 that are his (v5.154), never the whole 100', o.off===10, o);
     check('cycle on, nothing used: 100 left minus the 90 it plans = 10 yours', o.on0===10, o);
     check('cycle used 30 (70 left, 60 still planned): still 10 yours', o.on30===10, o);
     check('cycle finished its 90 (10 left): 10 yours', o.done===10, o);
     check('fewer left than the cycle plans: 0 yours, never negative', o.never===0, o);
     check('no number yet stays no number; Sportsbook API 150 minus 140 = 10; PropLine 200 minus 100 = 100', o.nullLeft==null && o.sbapi===10 && o.pl===100, o);
-    check('the chip bar: BettingPros 10/Day with the cycle on, 100/Day with it off', /BettingPros 10\/Day/.test(o.chip) && /BettingPros 100\/Day/.test(o.chipOff), [o.chip,o.chipOff]); });
+    check('the chip bar: BettingPros 10/Day with the cycle on, 10/Day with it off too (v5.154)', /BettingPros 10\/Day/.test(o.chip) && /BettingPros 10\/Day/.test(o.chipOff), [o.chip,o.chipOff]); });
   /* v5.146 (the review of v5.145): the two chips that reach chipYours through their own helper. Sportsbook API: a count saved before the 00:00 UTC reset is not shown after it. PropLine: the Worker's number left goes through plbSub once (no double subtraction). */
   await safe('sbapi and propline helpers', async()=>{
     const o=await ev(X.p,()=>{ const out={}, utc=ldcUtcDay(Date.now()), yest=ldcUtcDay(Date.now()-86400e3), ct=todayCT();

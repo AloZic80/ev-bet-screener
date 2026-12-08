@@ -14,5 +14,5 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L;
     check('SportsGameOdds chip: '+o.sgo+' (2,500 left, 10 kept, over '+o.days+' days), never "2500/Mo"', t.includes('SportsGameOdds '+o.sgo) && !/\/Mo/.test(t), t);
     check('The Odds API chip: '+o.oa+' (447 credits left, 20 kept), never "447 cr"', t.includes('The Odds API '+o.oa) && !/\bcr\b/.test(t), t);
     check('OddsPapi chip: '+o.op+' (224 left, 10 kept), never "224/Mo"', t.includes('OddsPapi '+o.op), t);
-    check('BettingPros stays what is left today: 55/Day', t.includes('BettingPros 55/Day'), t); });
+    check('BettingPros shows only the 10 that are yours (v5.154): 10/Day, whatever is left today', t.includes('BettingPros 10/Day'), t); });
   check('no page errors', (X.errs||[]).length===0, (X.errs||[]).slice(0,3)); await b.close(); const r=L.res(); console.log('\n'+r.pass+' passed, '+r.fail+' failed'); process.exit(r.fail?1:0); })();
