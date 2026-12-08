@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.160</title>
+<title>0xBeta Screener v5.161</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2392,7 +2392,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.160</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.161</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3399,7 +3399,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.160';
+const SCREENER_VERSION='v5.161';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -16816,10 +16816,12 @@ function addFillNow(f){ if(!f) return false; const key=f.book+':'+f.id;
   fillPending=fillPending.filter(x=>!(x.book===f.book && x.id===f.id)); saveFills(); saveLog();
   try{ renderLog(); renderPerf(); refresh(); }catch(e){} renderFromBooks(); renderMyBooks(); return true; }
 // v3.91: a fill marked added or linked whose bet is not in the log (and that you did not remove) is logged again
+function removedHasFill(f){ return !!f && (removedBets||[]).some(R=>R && ((R.fills||[]).includes(f.id) || (f.ids||[]).some(x=>(R.fills||[]).includes(x)))); }   // v5.161: a book fill that belongs to a bet you removed (never to be logged again by itself)
 function fillLost(f,seen){ return !!seen && (seen.s==='added'||seen.s==='linked') && f.action!=='sell' && !linkedTo(f) && !fillIsIgnored(f) && !removedBets.some(R=>(R.fills||[]).includes(f.id)); }
 function pendingAutoAdd(){ let changed=false;
   fillPending=fillPending.filter(p=>{ if(!p || p.action==='sell' || fillIsIgnored(p)) return true; const key=p.book+':'+p.id;
     try{ const b=betForFill(p); if(b){ linkFill(b,p); fillSeen[key]={s:'linked',q:+p.qty||0}; changed=true; return false; }
+      if(removedHasFill(p)){ fillSeen[key]={s:'added',q:+p.qty||0}; changed=true; return false; }   // v5.161: a removed bet's fill is not logged again
       if(fillDescOk(p)){ autoAddFromDesc(p); fillSeen[key]={s:'added',q:+p.qty||0}; changed=true; return false; } }catch(e){ console.warn('pendingAutoAdd', e); p._why=String(e&&e.message||e).slice(0,140); }
     return true; });
   if(changed){ saveFills(); saveLog(); try{ renderLog(); renderPerf(); refresh(); }catch(e){} }
@@ -16880,6 +16882,7 @@ async function syncFills(force){
       }
       const b=betForFill(f);
       if(b){ linkFill(b,f); fillSeen[key]={s:'linked',q:+f.qty||0}; changed=true; return; }
+      if(removedHasFill(f)){ fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }   // v5.161: you removed the bet this fill made: a grown order, a new device or a lost seen mark never logs it again (the way back is Forget on its row in Removed)
       const P=postForFill(f);
       if(P && f.price>0){ autoAddFromPost(P,f); fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }
       const r=rowForFill(f);
@@ -17875,8 +17878,8 @@ function syncMergeAll(R, join){
     Object.keys(C).forEach(c=>{ const st=syncSt(c); Object.keys(st.S).forEach(k=>st.S[k]=0); st.T={}; st.B={}; });
     Object.values(M.s).forEach(x=>{ x.m=0; });
     const rl=Object.values(RC.log||{}).map(x=>x&&x.v).filter(Boolean), rf=new Set(rl.flatMap(b=>b.fills||[])), rs=new Set(rl.map(betSig));
-    const gone=new Set(Object.values(RC.removed||{}).map(x=>x&&x.v&&x.v.id).filter(Boolean)), before=logged.length;
-    { const keep=logged.filter(b=>!b || (RC.log||{})[b.id] || !((b.fills||[]).some(f=>rf.has(f)) || rs.has(betSig(b)) || gone.has(b.id))); jrForget(logged.filter(b=>b && !keep.includes(b)).map(b=>b.id)); logged=keep; }   /* v5.77: a copy of a cloud bet left out at the join is not lost */
+    const gone=new Set(Object.values(RC.removed||{}).map(x=>x&&x.v&&x.v.id).filter(Boolean)), before=logged.length, rmf=new Set(Object.values(RC.removed||{}).flatMap(x=>(x&&x.v&&x.v.fills)||[]));   // v5.160: + the fills of the bets you removed
+    { const keep=logged.filter(b=>!b || (RC.log||{})[b.id] || !((b.fills||[]).some(f=>rf.has(f)) || rs.has(betSig(b)) || gone.has(b.id) || ((b.fills||[]).length>0 && b.fills.every(f=>rmf.has(f))))); jrForget(logged.filter(b=>b && !keep.includes(b)).map(b=>b.id)); logged=keep; }   /* v5.77: a copy of a cloud bet left out at the join is not lost */
     stat.dupes=before-logged.length;
     if(stat.dupes){ const keep=new Set(logged.map(b=>b.id)), st=syncSt('log'); Object.keys(st.H).forEach(id=>{ if(!keep.has(id)){ delete st.H[id]; delete st.S[id]; } }); changed=true; }
   }
