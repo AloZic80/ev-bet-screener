@@ -16816,10 +16816,12 @@ function addFillNow(f){ if(!f) return false; const key=f.book+':'+f.id;
   fillPending=fillPending.filter(x=>!(x.book===f.book && x.id===f.id)); saveFills(); saveLog();
   try{ renderLog(); renderPerf(); refresh(); }catch(e){} renderFromBooks(); renderMyBooks(); return true; }
 // v3.91: a fill marked added or linked whose bet is not in the log (and that you did not remove) is logged again
+function removedHasFill(f){ return !!f && (removedBets||[]).some(R=>R && (R.fills||[]).includes(f.id)); }   // v5.160: a book fill that belongs to a bet you removed (never to be logged again by itself)
 function fillLost(f,seen){ return !!seen && (seen.s==='added'||seen.s==='linked') && f.action!=='sell' && !linkedTo(f) && !fillIsIgnored(f) && !removedBets.some(R=>(R.fills||[]).includes(f.id)); }
 function pendingAutoAdd(){ let changed=false;
   fillPending=fillPending.filter(p=>{ if(!p || p.action==='sell' || fillIsIgnored(p)) return true; const key=p.book+':'+p.id;
     try{ const b=betForFill(p); if(b){ linkFill(b,p); fillSeen[key]={s:'linked',q:+p.qty||0}; changed=true; return false; }
+      if(removedHasFill(p)){ fillSeen[key]={s:'added',q:+p.qty||0}; changed=true; return false; }   // v5.160: a removed bet's fill is not logged again
       if(fillDescOk(p)){ autoAddFromDesc(p); fillSeen[key]={s:'added',q:+p.qty||0}; changed=true; return false; } }catch(e){ console.warn('pendingAutoAdd', e); p._why=String(e&&e.message||e).slice(0,140); }
     return true; });
   if(changed){ saveFills(); saveLog(); try{ renderLog(); renderPerf(); refresh(); }catch(e){} }
@@ -16880,6 +16882,7 @@ async function syncFills(force){
       }
       const b=betForFill(f);
       if(b){ linkFill(b,f); fillSeen[key]={s:'linked',q:+f.qty||0}; changed=true; return; }
+      if(removedHasFill(f)){ fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }   // v5.160: you removed the bet this fill made: a grown order, a new device or a lost seen mark never logs it again (only your own press on From your books does)
       const P=postForFill(f);
       if(P && f.price>0){ autoAddFromPost(P,f); fillSeen[key]={s:'added',q:+f.qty||0}; changed=true; return; }
       const r=rowForFill(f);
@@ -17875,8 +17878,8 @@ function syncMergeAll(R, join){
     Object.keys(C).forEach(c=>{ const st=syncSt(c); Object.keys(st.S).forEach(k=>st.S[k]=0); st.T={}; st.B={}; });
     Object.values(M.s).forEach(x=>{ x.m=0; });
     const rl=Object.values(RC.log||{}).map(x=>x&&x.v).filter(Boolean), rf=new Set(rl.flatMap(b=>b.fills||[])), rs=new Set(rl.map(betSig));
-    const gone=new Set(Object.values(RC.removed||{}).map(x=>x&&x.v&&x.v.id).filter(Boolean)), before=logged.length;
-    { const keep=logged.filter(b=>!b || (RC.log||{})[b.id] || !((b.fills||[]).some(f=>rf.has(f)) || rs.has(betSig(b)) || gone.has(b.id))); jrForget(logged.filter(b=>b && !keep.includes(b)).map(b=>b.id)); logged=keep; }   /* v5.77: a copy of a cloud bet left out at the join is not lost */
+    const gone=new Set(Object.values(RC.removed||{}).map(x=>x&&x.v&&x.v.id).filter(Boolean)), before=logged.length, rmf=new Set(Object.values(RC.removed||{}).flatMap(x=>(x&&x.v&&x.v.fills)||[]));   // v5.160: + the fills of the bets you removed
+    { const keep=logged.filter(b=>!b || (RC.log||{})[b.id] || !((b.fills||[]).some(f=>rf.has(f)) || rs.has(betSig(b)) || gone.has(b.id) || ((b.fills||[]).length>0 && b.fills.every(f=>rmf.has(f))))); jrForget(logged.filter(b=>b && !keep.includes(b)).map(b=>b.id)); logged=keep; }   /* v5.77: a copy of a cloud bet left out at the join is not lost */
     stat.dupes=before-logged.length;
     if(stat.dupes){ const keep=new Set(logged.map(b=>b.id)), st=syncSt('log'); Object.keys(st.H).forEach(id=>{ if(!keep.has(id)){ delete st.H[id]; delete st.S[id]; } }); changed=true; }
   }
