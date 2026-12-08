@@ -333,6 +333,8 @@ const runs = [
   ['v5.156: a bet for a game from an earlier day is never counted as made today', 'v5156-gameday-test.js', []],
   ['v5.157: Data health and Are-they-profitable drop-downs, a by-day table, Board change sends picks at once, 4 AM text', 'v5157-batch-test.js', []],
   ['v5.158: Control, Are they profitable: a closed Total drop-down and a closed Daily drop-down per week, bars show only the day count', 'v5158-drops-test.js', []],
+  ['v5.159: the screener marks an approved ProphetX pick for the Worker Autopilot (ap) and gives its lookup question (pxq), only with the ProphetX box ticked', 'v5159-px-publish-test.js', []],
+  ['v5.160: an approved Polymarket US moneyline row is published for the Worker Autopilot by itself (YES on its team, same rules as the Novig-side pick)', 'v5160-pm-own-test.js', []],
   ['v5.133: duplicate-row notice','v5133-dup-notice-test.js', []],
   ['v5.133: Jarvis pop-up advances and has an X', 'v5133-jarvis-advance-test.js', []],
   ['v5.133: PropLine words and size label', 'v5133-propline-app-test.js', []],
