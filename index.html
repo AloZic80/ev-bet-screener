@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.155</title>
+<title>0xBeta Screener v5.157</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2369,6 +2369,10 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 .rp-dh .dh-v{flex:1 1 200px; min-width:0}
 .rp-dh .dh-note{margin:4px 0}
 .rp-dh #dhDl{margin-top:6px}
+.rp-dh>summary{cursor:pointer; list-style:none; padding:2px 0}   /* v5.157: the Data health drop-down bar */
+.rp-dh>summary::-webkit-details-marker{display:none}
+.rp-dh>summary::before{content:"\25B8  "}
+.rp-dh[open]>summary::before{content:"\25BE  "}
 /* v5.140: calendar Month | Week toggle */
 .lc-vw{display:inline-flex; gap:4px; margin-left:auto} .lc-vw .ghost.on{border-color:var(--accent); background:var(--accent-bg); font-weight:700}
 /* v5.146: the slip bar is now also shown on a computer (a ProphetX bet that could not be prefilled says why): not the whole width of a wide screen */
@@ -2388,7 +2392,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.155</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.157</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3395,7 +3399,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.155';
+const SCREENER_VERSION='v5.157';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -5580,7 +5584,7 @@ function bandResHtml(r, lab){ if(!r) return ''; const wl=r.w+r.l, win=r.hit==nul
   return '<div class="meta lc-res">'+(lab?'<b>'+esc(lab)+'</b> · ':'')+r.n+' single'+(r.n===1?'':'s')+' · '+r.w+'–'+r.l+'–'+r.p+' · '+win+' · profit <b class="'+rpCls(r.profit)+'">'+(r.settled?lcUsd(r.profit):'—')+'</b> · ROI <b class="'+rpCls(r.roi||0,0.001)+'">'+rpPct(r.roi)+'</b>'+(r.open?' · '+r.open+' open (not counted)':'')+(r.pin?' · '+r.pin+' banded by Pinnacle chance':'')+'</div>'; }
 /* v5.133 (owner 2026-12-03, control page: "So i can see the Autopilot, Hands-free and Manual bets along with its total"; A10 adds the results and the game states): a small summary of the bets MADE today (Central day of snap.at), by who placed them, kept in localStorage for the control page. By hand = hand + fill + untagged. Display only: a derived number, written in its own try, never in the way of a log save. Stake = the money put in (a free bet is $0). */
 function daySysWrite(){ try{ autoHeadWrite(); }catch(e){} /* v5.138 */ try{ sysBandsWrite(); }catch(e){} /* v5.147 */ try{ brakeWrite(); }catch(e){} /* v5.152 */ const day=ctDay(Date.now()), by={hand:[],fill:[],autopilot:[],handsfree:[],none:[]};
-  (logged||[]).forEach(b=>{ try{ const at=Date.parse(b&&(b.placedAt||(b.snap&&b.snap.at))); /* v5.155 (owner 2026-12-07: "I ONLY HAVE 1 BET TODAY" while the strip said 3): a bet from your book counts on the day the book says you placed it, not the day the screener saved it */ if(!isFinite(at) || ctDay(at)!==day) return; const y=betSysOf(b); (by[(y==='hand'||y==='fill'||y==='autopilot'||y==='handsfree')?y:'none']).push(b); }catch(e){} });
+  (logged||[]).forEach(b=>{ try{ const at=Date.parse(b&&(b.placedAt||(b.snap&&b.snap.at))); /* v5.155 (owner 2026-12-07: "I ONLY HAVE 1 BET TODAY" while the strip said 3): a bet from your book counts on the day the book says you placed it, not the day the screener saved it */ if(!isFinite(at) || ctDay(at)!==day) return; { const gd0=String(gameDayOf(b)||''); if(gd0 && gd0<day) return; } /* v5.156 (owner 2026-12-07: still "3 bets" for one): a bet is made before its game, so a game from an earlier day is never a bet made today */ const y=betSysOf(b); (by[(y==='hand'||y==='fill'||y==='autopilot'||y==='handsfree')?y:'none']).push(b); }catch(e){} });
   const out={}; Object.keys(by).forEach(k=>{ const L=by[k], a=rpAgg(L,[]) /* v5.133 (A10): the results and the profit are rpAgg's own (lcStats), never a second sum */; let played=0, playing=0, toPlay=0, later=0;
     L.forEach(b=>{ try{ if(String(gameDayOf(b)||'')>day){ later++; return; } if(betProfit(b)!=null) played++; else if(betLocked(b)) playing++; else toPlay++; }catch(e){} });   /* the same three tests as the TODAY strip (renderTodayBar): a result = played; a started game = playing; else to play; a game on a later day = later */
     out[k]={n:L.length, st:+L.reduce((t,b)=>t+(b.free?0:(+b.stake||0)),0).toFixed(2), w:a.w, l:a.l, p:a.p, profit:+a.profit.toFixed(2), played, playing, toPlay, later}; });
@@ -12109,7 +12113,7 @@ const KEEP_FIELDS=['mktSharp','mktConsensus','name','game','side','matchup','mat
   'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt','plSize'];   // v4.61: priceAt; v5.133: plSize
 function slimRow(r){ const o={}; KEEP_FIELDS.forEach(k=>{ if(r[k]!==undefined) o[k]=r[k]; }); return o; }
 function boardPayload(){ return {v:1, savedAt:new Date().toISOString(), slate:document.getElementById('slate').value, rows:lastRows.map(slimRow)}; }
-function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, lsPack(JSON.stringify(boardPayload()))); }catch(e){}   /* v5.129: compressed once big */ if(SY && SY.on && !SY.applying) syncSoon(8000); }
+function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, lsPack(JSON.stringify(boardPayload()))); }catch(e){}   /* v5.157 (owner 2026-12-07: "if the Board signals an Alert for an Approved Bet, then WORKERS should be notified and make the bet"): whenever the Board changes (a Load, a merge, a grade), the pick list goes to the Worker's Autopilot within seconds, not at the next 60-second tick. Same list, same gates; a change that alters nothing is not sent again. */ try{ clearTimeout(window._caBoardT); window._caBoardT=setTimeout(()=>{ try{ caPicksPush(); }catch(e){} }, 3000); }catch(e){}   /* v5.129: compressed once big */ if(SY && SY.on && !SY.applying) syncSoon(8000); }
 function fmtSaved(iso){ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}); }
 function useBoard(payload, label){
   if(!payload || !Array.isArray(payload.rows)) return false;
@@ -13102,7 +13106,10 @@ function autoHeadSentence(r){ if(!r.done) return 'No settled automatic bets yet:
 function autoHeadHtml(){ const D=autoHeadData(), both=D[2];
   const tr=r=>'<tr'+(r.k==='both'?' class="rp-all"':'')+'><td class="rp-bet">'+(r.k==='both'?'<b>'+esc(r.lab)+'</b>':esc(r.lab))+'</td><td class="num" data-l="Settled">'+r.done+'</td><td class="num" data-l="W–L–P">'+r.w+'–'+r.l+'–'+r.p+'</td><td class="num '+rpCls(r.profit)+'" data-l="Profit">'+lcUsd(r.profit)+'</td><td class="num '+rpCls(r.roi||0,0.001)+'" data-l="ROI">'+rpPct(r.roi)+'</td><td class="num" data-l="Of the first 1,000">'+r.done+' of 1,000</td><td class="num" data-l="Open">'+r.open+'</td></tr>';
   return '<div class="rp-box rp-autohead"><b>Are Autopilot and Hands-free profitable?</b> <span class="meta">'+autoTrialWord()+' (the first automatic bet) · only bets they placed on their own · only settled bets win or lose</span><div class="rp-tw"><table class="rp-t rp-ahead"><thead><tr><th></th><th class="num">Settled</th><th class="num">W–L–P</th><th class="num">Profit</th><th class="num">ROI</th><th class="num">Of the first 1,000</th><th class="num">Open</th></tr></thead><tbody>'+D.map(tr).join('')+'</tbody></table></div><p class="meta rp-ah-s">'+esc(autoHeadSentence(both))+'</p>'+(()=>{ const n=autoTrialBefore(); return n?'<p class="meta rp-ah-pre">'+n+' automatic bet'+(n===1?'':'s')+' placed before Nov 27 '+(n===1?'is':'are')+' left out: the 1,000-bet test counts from the day the first automatic bet was placed.</p>':''; })() /* v5.151 */+'</div>'; }
-function autoHeadWrite(){ try{ localStorage.setItem('mbev.autoHead', JSON.stringify({at:Date.now(), from:autoTrialFrom() /* v5.151 */, rows:autoHeadData().map(r=>({k:r.k, lab:r.lab, done:r.done, w:r.w, l:r.l, p:r.p, open:r.open, profit:r.profit, roi:r.roi}))})); }catch(e){} }   /* for the control page, which cannot run the screener's helpers */
+function autoHeadDays(){ const by={}; logged.forEach(b=>{ try{ const y=betSysOf(b); if(!(y==='autopilot'||y==='handsfree') || !autoTrialIn(b)) return; const t=Date.parse(b.placedAt||(b.snap&&b.snap.at)); if(!isFinite(t)) return; const d=ctDay(t); (by[d]=by[d]||{autopilot:[],handsfree:[]})[y].push(b); }catch(e){} });
+  const pk=L=>{ const x=rpAgg(L,[]); return {done:x.w+x.l+x.p, w:x.w, l:x.l, p:x.p, profit:+x.profit.toFixed(2), roi:x.roi}; };
+  return Object.keys(by).sort().reverse().slice(0,14).map(d=>({day:d, a:pk(by[d].autopilot), h:pk(by[d].handsfree), b:pk(by[d].autopilot.concat(by[d].handsfree))})); }   /* v5.157 (owner 2026-12-07: "i need TOTALS ... but i need by day as well"): the same numbers by the Central day each bet was placed, newest first, 14 days; settled bets only (rpAgg), the same helper as the totals */
+function autoHeadWrite(){ try{ localStorage.setItem('mbev.autoHead', JSON.stringify({at:Date.now(), from:autoTrialFrom() /* v5.151 */, days:autoHeadDays(), rows:autoHeadData().map(r=>({k:r.k, lab:r.lab, done:r.done, w:r.w, l:r.l, p:r.p, open:r.open, profit:r.profit, roi:r.roi}))})); }catch(e){} }   /* for the control page, which cannot run the screener's helpers */
 /* v5.147 (owner 2026-12-06, a picture of the control page’s Chance window card: every band read "none yet" under Results while Reports listed eleven Hands-free bets): the results of the bets the Hands-free and the Autopilot placed on their own, per 5-point band of the PRICE PAID (the bands of the control page’s bet mix), for today (the Central day each was placed, the book’s time first: planPlacedDay) and for all time. The control page graded only the moneylines it could find at ESPN, so props, totals and spreads never showed there. Every number is rpAgg’s own over betSysOf’s lists (the same money as Reports), kept in localStorage for the control page, which cannot run the screener’s helpers. Display only: no decision and no stake reads it. The price is the bet’s saved odds, to the nearest 0.1 cent (American odds are whole numbers: 55 cents is saved as -122, which is 54.95%, and belongs in the 55-60% band); skip = singles with no readable price, said on the control page, never guessed. */
 function sysBandPrice(b){ const p=toProb(b&&b.odds); return (p>0 && p<1) ? Math.round(p*1000)/1000 : null; }
 function sysBandsData(){ const day=ctDay(Date.now()), G={handsfree:{d:{},a:{}}, autopilot:{d:{},a:{}}}, skip={handsfree:0, autopilot:0};
@@ -13149,8 +13156,9 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
 var DH={bak:null, at:0, busy:false};
 function dhSummary(){ var o={ok:true, at:Date.now()}; try{ var s=dhStats(logged, ctDay(Date.now())); o.n=s.n; o.oldest=s.oldest; o.newest=s.newest; o.days=s.days; var by=dhBytes(localStorage); if(!by.ok) o.ok=false; o.bytes=by.ok?by.bytes:null; o.syncOn=!!(SY&&SY.on); o.syncAt=(SY&&SY.meta&&SY.meta.at)||0; var ld=0; try{ ld=+localStorage.getItem('mbev.lastBackupDl')||0; }catch(e){} o.lastDl=ld; o.bak=DH.bak||(o.syncOn?{state:'wait'}:{state:'off'}); if(!o.syncOn) o.bak={state:'off'}; }catch(e){ o={ok:false}; } return o; }
 function dhCardHtml(){ var o=dhSummary(); try{ if(o.ok) localStorage.setItem('mbev.dataHealth', JSON.stringify({at:o.at, n:o.n, oldest:o.oldest, newest:o.newest, days:o.days, bytes:o.bytes, syncOn:o.syncOn, syncAt:o.syncAt, lastDl:o.lastDl, bak:o.bak})); }catch(e){}   /* counts only, for the control page; no key, no passphrase */
-  return '<div class="rp-box rp-dh"><b>Data health</b> <span class="meta">what is saved on this device and in the cloud</span>'+dhHtml(o, Date.now(), true)+dhStaleLine(o)+dhRestoreUi()+'</div>'; }   /* v5.140: restore button */
-function dhPaint(){ try{ var el=document.getElementById('rpDataHealth'); if(el) el.innerHTML=dhCardHtml(); }catch(e){ console.error(e); } }
+  var sum7=''; try{ if(o.ok) sum7=o.n+' bets saved'+(o.bytes!=null?' · browser storage '+Math.min(100,Math.round(o.bytes/5242880*100))+'%':''); }catch(e){}   /* v5.157 (owner 2026-12-07: "make this drop down ... i dont need all that info showing"): closed by default; the bar says the two numbers that matter */
+  return '<details class="rp-box rp-dh" id="dhDet"><summary><b>Data health</b> <span class="meta">'+sum7+' · open to check</span></summary>'+dhHtml(o, Date.now(), true)+dhStaleLine(o)+dhRestoreUi()+'</details>'; }   /* v5.140: restore button */
+function dhPaint(){ try{ var el=document.getElementById('rpDataHealth'); if(el){ var was=el.querySelector('details'), op=!!(was&&was.open); el.innerHTML=dhCardHtml(); if(op){ var d7=el.querySelector('details'); if(d7) d7.open=true; } } }catch(e){ console.error(e); } }   /* v5.157: a repaint keeps the drop-down open if it was open */
 async function dhBackupCheck(){ if(DH.busy) return; if(!(SY&&SY.on)){ DH.bak={state:'off'}; return; } if(DH.bak && DH.bak.state!=='fail' && Date.now()-DH.at<300000) return; DH.busy=true;
   try{ var r=await syncCall('GET','/sync/backups'); DH.at=Date.now(); if(!r.ok) DH.bak={state:'fail', why:syncErrText(r)}; else { var d=(r.j&&r.j.days)||[]; DH.bak=d.length?{state:'ok', day:String(d[0]), newestAt:(r.j&&typeof r.j.newestAt==='string')?r.j.newestAt:'', stale:!!(r.j&&r.j.stale===true)}:{state:'none'}; }   /* v5.140: the Worker (v3.163) also sends newestAt and stale; absent before that, then nothing extra shows */ }catch(e){ DH.at=Date.now(); DH.bak={state:'fail', why:'no answer'}; }
   DH.busy=false; dhPaint(); }
