@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Novig cash check</title>
+<style>body{margin:0;padding:16px;background:#10201a;color:#e6f2ea;font:15px/1.5 -apple-system,system-ui,sans-serif}h1{font-size:18px;margin:0 0 6px}p{color:#8fae9d;margin:6px 0}button{background:#1f6b4a;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;margin:10px 0}pre{white-space:pre-wrap;word-break:break-word;background:#16291f;border:1px solid #24402f;border-radius:10px;padding:12px;font-size:13px}.ok{color:#3ddc84}.bad{color:#ff6b6b}</style></head>
+<body>
+<!-- v5.163 (owner 2026-12-08: "lets do the check so we wont be guessing"; Worker v3.183): one read-only question to your Worker. It asks Novig, with the same trading key that places orders, what cash the connection can use, and shows the answer with every id taken out.
+     It never places, changes or cancels anything, and it uses the sign-in already saved in this browser (never shown, never sent anywhere but your own Worker). -->
+<h1>Novig cash check</h1>
+<p>Asks your Worker what Novig's trading connection says about your cash. Read only: nothing is placed or changed.</p>
+<button id="go">Ask Novig</button>
+<div id="out"></div>
+<script>
+(function(){
+  var API='https://api.0xbeta.dev';
+  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function hdr(){ var h={}, pass=ls('mbev.pass'), key=ls('mbev.syncKey'); if(pass) h['x-screener-pass']=pass; if(key){ h['x-sync-key']=key; h['x-sync-device']='Cash check'; } return h; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var out=document.getElementById('out'), btn=document.getElementById('go');
+  btn.addEventListener('click',async function(){
+    btn.disabled=true; out.innerHTML='<p>Asking the Worker…</p>';
+    try{
+      var res=await fetch(API+'/autobet/novig-cash',{headers:hdr(),cache:'no-store'}), j=null; try{ j=await res.json(); }catch(e){}
+      if(res.status===401){ out.innerHTML='<p class="bad">The Worker did not accept the passphrase or the sync password saved in this browser. Sign in in the screener on this device first.</p>'; }
+      else if(res.status===404){ out.innerHTML='<p class="bad">The Worker does not have the cash check yet (it needs Worker v3.183).</p>'; }
+      else if(!j||!j.ok){ out.innerHTML='<p class="bad">'+esc((j&&j.error)||('No usable answer (status '+res.status+').'))+'</p>'; }
+      else { out.innerHTML='<p class="ok">Answer from the Worker ('+esc(j.mode)+'). Each line is one question to Novig; a 404 only means that name does not exist.</p>'+j.results.map(function(r){ return '<p><b>'+esc(r.path)+'</b> → '+(r.status||'no answer')+'</p><pre>'+esc(JSON.stringify(r.answer,null,2))+'</pre>'; }).join(''); }
+    }catch(e){ out.innerHTML='<p class="bad">Could not reach the Worker. Check your connection.</p>'; }
+    btn.disabled=false; });
+})();
+</script></body></html>

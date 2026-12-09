@@ -285,6 +285,7 @@ const runs = [
   ['v5.161: a bet you removed that came from a book fill is not logged again (grown order, empty seen marks, joining the sync)', 'v5160-dup-return-test.js', []],
   ['v5.162: when clearing the caches is not enough, the app trims graded audit sightings and old grade history by itself (storage 85% or more)', 'v5162-storage-trim-test.js', []],
   ['v5.163: the Control page Tab-free mode card: ACTIVATE (asks first) and TURN OFF talk to the Worker keeper switch, OFF by default', 'v5163-keeper-button-test.js', []],
+  ['v5.163: the Novig cash check page: one read-only question to the Worker with the saved sign-in, the answer shown, a wrong password and a missing route said plainly', 'v5163-cash-check-test.js', []],
   ['v5.134: suggest a match (J5)', 'v5134-ai-suggest-test.js', []],
   ['v5.134: pick check warning labels (J3 + J4)', 'v5134-ai-pickcheck-test.js', []],
   ['v5.133: control page: By hand box and day total', 'v5133-control-by-hand-test.js', []],
