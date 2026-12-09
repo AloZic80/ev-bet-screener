@@ -75,7 +75,7 @@ const { chromium } = require('playwright'); const FILE='file://'+path.join(__dir
       check('today\'s numbers: BettingPros 90 a day, Sportsbook API 140, PropLine 100, Pinnapi 100, SportsGameOdds not tracked yet, OddsPapi and The Odds API as "N a day" from the Worker', /BettingPros \d+ a day/.test(t.nums) && /Sportsbook API \d+ a day/.test(t.nums) && /PropLine Books \d+ a day/.test(t.nums) && /Pinnapi 100 a day/.test(t.nums) && /SportsGameOdds not tracked yet/.test(t.nums) && /OddsPapi \d+ a day/.test(t.nums) && /The Odds API \d+ a day/.test(t.nums), t.nums);
       check('last ran lists the four sources and says it only happens while the screener tab is open', /BettingPros not yet today/.test(t.last) && /the Sentinels not yet today/.test(t.last) && /only happen while the screener tab is open/.test(t.last), t.last);
       check('the graph draws two charts of 24 bars (loads, approved rows) from /loads/log', t.svgs===2 && t.bars===48, [t.svgs,t.bars]);
-      check('the version on the Control page is v5.163', t.ver==='v5.163', t.ver);
+      check('the version on the Control page is v5.165', t.ver==='v5.165', t.ver);
       // save a setting and a break window
       await p.evaluate(()=>{ document.getElementById('ldOn').checked=true; document.getElementById('ldDry').checked=false; document.querySelector('#ldSrc .ld-src[data-k="bettingpros"] .ldPer').value='999'; document.querySelector('#ldSrc .ld-src[data-k="bettingpros"] .ldGap').value='1'; document.getElementById('ldAddDead').click(); document.getElementById('ldSave').click(); });
       const s=await p.evaluate(()=>JSON.parse(localStorage.getItem('mbev.loadCycle')));

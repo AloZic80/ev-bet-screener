@@ -1,0 +1,20 @@
+// node tests/v5165-who-day.js — v5.165 (owner 2026-12-09: "I WANT a DAILY just for THE DAY ... not the WHOLE ONGOING"): Reports > "Who placed it · just this period" has only Bets, W-L-P, Risked, Profit, Open (no all-time columns) and its numbers equal the "This period" half of the full table.
+const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,500))); };
+(async()=>{ const b=await chromium.launch(); try{ const A=await openPractice(b,{html,width:1280,height:900,settleMs:2000}); const P=A.page;
+  const out=await P.evaluate(()=>{ const save=logged.slice(), mk=(id,sys,res,day)=>({id, name:'Player '+id, sport:'NBA', market:'Over 20.5 Points', side:'O', book:'Novig', odds:'+100', stake:5, date:day, dateSet:true, manual:true, result:res, gradedBy:'manual', wsys:sys==='hand'?undefined:sys, placedBy:sys});
+    logged.length=0; logged.push(mk('h1','handsfree','win','2026-12-01'), mk('a1','autopilot','loss','2026-12-01'), mk('a2','autopilot','pending','2026-12-01'), mk('a3','autopilot','win','2026-12-02'), mk('x1','hand','loss','2026-12-01'));
+    const per=logged.filter(b=>b.date==='2026-12-01'), Sp={R:{lo:'2026-12-01',hi:'2026-12-01',lab:'Mon, Dec 1'}, L:per, Rm:[]};
+    const day=document.createElement('div'); day.innerHTML=whoDailyHtml(Sp), full=document.createElement('div'); full.innerHTML=whoPlacedHtml(Sp);
+    const rows=t=>{ const r={}; t.querySelectorAll('tbody tr').forEach(tr=>{ r[tr.cells[0].textContent.trim()]=[...tr.cells].map(c=>c.textContent.trim()); }); return r; };
+    const o={head:[...day.querySelectorAll('thead th')].map(x=>x.textContent.trim()), txt:day.textContent, d:rows(day), f:rows(full)}; logged.length=0; save.forEach(x=>logged.push(x)); return o; });
+  check('six columns: Placed by, Bets, W–L–P, Risked (settled), Profit, Open', JSON.stringify(out.head)===JSON.stringify(['Placed by','Bets','W–L–P','Risked (settled)','Profit','Open']), out.head);
+  check('no Ongoing, no all time, no ROI on the daily table', !/Ongoing|all time|ROI/i.test(out.txt.replace(/Mon, Dec 1/,'')), out.txt.slice(0,200));
+  check('Autopilot day row: 2 bets (1 settled loss, 1 open)', out.d['Autopilot'] && out.d['Autopilot'][1]==='2' && out.d['Autopilot'][5]==='1', out.d['Autopilot']);
+  check('every daily number equals the This period half of the full table', Object.keys(out.d).every(k=>out.f[k] && [1,2,3,4].every(i=>out.d[k][i]===out.f[k][i])), {d:out.d, f:out.f});
+  const B=await openPractice(b,{html,width:390,height:800,settleMs:2000}); const Q=B.page;
+  await Q.evaluate(()=>{ document.querySelector('.tab[data-view="v-reports"]').click(); }); await Q.waitForTimeout(500);
+  const w=await Q.evaluate(()=>({sw:document.documentElement.scrollWidth, has:!!document.querySelector('#rpWhoDay table')}));
+  check('the daily table is drawn in Reports and nothing scrolls sideways at 390 px', w.has && w.sw<=390, w);
+ } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();
