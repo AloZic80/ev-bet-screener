@@ -181,7 +181,7 @@ table.tape td.c-m .m1{font-weight:700}
 </style>
 </head>
 <body><div class="wrap">
-<div class="ctlhead"><h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.162</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1><div id="dayTot" class="daytot" role="group" aria-label="Today, all bets"></div></div>   <!-- v5.133 (owner 2026-12-03: "top right, we have a ... total, sort of big"): the day total, top right -->
+<div class="ctlhead"><h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.163</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1><div id="dayTot" class="daytot" role="group" aria-label="Today, all bets"></div></div>   <!-- v5.133 (owner 2026-12-03: "top right, we have a ... total, sort of big"): the day total, top right -->
 <div class="prompt" aria-hidden="true"><b>0xbeta@control</b>:~$ autopilot --status</div>
 <div class="sub"><a id="toBoard" class="goback" href="index.html">← BOARD</a> · <span id="when">not loaded yet</span></div>   <!-- v5.97 (owner: "a way to go back from Board ... to Autopilot, Hands-free, back to Board") -->
 <div class="ticker" id="ticker" role="status" aria-label="Recent bets the Hands-free placed"><span class="tk-l">PLACED</span><span class="tk-b"><span class="tk-t" id="tkText">No bets placed yet</span></span></div>
@@ -263,6 +263,11 @@ table.tape td.c-m .m1{font-weight:700}
 <div class="card" id="apTabsCard"><h2>Autopilot: tabs it may send from</h2>
 <div class="hint">The same tabs shown green on the Board. Change them as the seasons and your results change.</div>
 <div id="apTabsBoxes2" class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"></div></div>
+
+<div class="card" id="kpCard"><h2>Tab-free mode <span class="hint" id="kpState">checking…</span></h2>   <!-- v5.163 (owner 2026-12-08: "let me have a Button so that i can activate"; Worker v3.182): the Keeper switch, OFF by default -->
+<div class="hint">OFF (the normal way): the Autopilot needs the Screener tab open in Chrome on a computer. ON: the Worker keeps placing Novig props with no tab open, using the settings you last saved and the Bet log you sync, for up to 3 days. Your floors, stakes and prices are exactly as saved. Only Novig props: game lines, Polymarket and ProphetX still need the tab. Stop and Proceed still apply: press Proceed (or NEXT DAY) before you leave.</div>
+<div class="row" style="margin-top:8px"><button class="go" id="kpOn" type="button">ACTIVATE</button><button id="kpOff" type="button">TURN OFF</button></div>
+<div class="hint" id="kpNote"></div></div>
 
 <div class="card"><h2>What the screener tab did (this browser only)</h2>
 <div id="looks" class="hint">Nothing yet.</div></div>
@@ -1203,6 +1208,24 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
   ['pointerdown','keydown','touchstart','wheel'].forEach(function(e){ document.addEventListener(e,function(){ lastTouch=Date.now(); if(!document.hidden && Date.now()-lastPoll>60000) pollNow(); },{passive:true}); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden && Date.now()-lastPoll>60000) pollNow(); });
   pollNow(); setInterval(function(){ if(!document.hidden && Date.now()-lastPoll>=pollGap()) pollNow(); }, 10000);
+})();
+</script>
+<script>
+/* v5.163 (owner 2026-12-08: "let me have a Button so that i can activate. for example, if i go out of town and take my laptop but have no internet"; Worker v3.182): the Tab-free mode switch. It only asks the Worker (GET and POST /keeper/switch, both locks). Pressing it changes no floor, stake or price. */
+(function(){
+  var API='https://api.0xbeta.dev';
+  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function hdr(json){ var h={}, pass=ls('mbev.pass'), key=ls('mbev.syncKey'); if(pass) h['x-screener-pass']=pass; if(key){ h['x-sync-key']=key; h['x-sync-device']='Control page'; } if(json) h['Content-Type']='application/json'; return h; }
+  var st=document.getElementById('kpState'), note=document.getElementById('kpNote'), bOn=document.getElementById('kpOn'), bOff=document.getElementById('kpOff');
+  if(!st||!note||!bOn||!bOff) return;
+  function when(at){ try{ return new Date(at).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'})+' Central'; }catch(e){ return ''; } }
+  function say(on, at, extra){ st.textContent=on?'ON'+(at?' since '+when(at):''):'OFF'; st.className='hint'+(on?' on':''); bOn.disabled=!!on; bOff.disabled=!on; note.textContent=extra||''; }
+  function oops(r){ var m=(r&&r.j&&r.j.error)||''; if(r&&r.status===401) return 'The Worker did not accept the passphrase or the sync password on this device. Sign in on this device first (the card above).'; if(!r||!r.status) return 'Could not reach the Worker. You need a connection to switch this.'; return 'The Worker said: '+(m||('status '+r.status))+'.'; }
+  async function call(method, body){ try{ var res=await fetch(API+'/keeper/switch',{method:method,headers:hdr(!!body),body:body?JSON.stringify(body):undefined}); var j=null; try{ j=await res.json(); }catch(e){} return {status:res.status, j:j}; }catch(e){ return {status:0, j:null}; } }
+  async function load(){ var r=await call('GET'); if(r.status===200 && r.j && r.j.ok){ var extra=r.j.on && r.j.log ? 'The Worker has read your synced Bet log ('+r.j.log.recent+' bets from the last 10 days, as of '+when(r.j.log.at)+').' : (r.j.on?'It has not read your synced Bet log yet; it does that when the Autopilot next looks for a pick.':''); say(!!r.j.on, r.j.at, extra); } else { st.textContent='unknown'; bOn.disabled=false; bOff.disabled=false; note.textContent=oops(r); } }
+  async function set(on){ if(on && !window.confirm('Turn on Tab-free mode? The Worker will keep placing Novig props with no screener tab open, up to 3 days, using your last-saved settings. Press Proceed (or NEXT DAY) first or nothing is placed.')) return; bOn.disabled=true; bOff.disabled=true; note.textContent='Asking the Worker…'; var r=await call('POST',{on:on}); if(r.status===200 && r.j && r.j.ok){ await load(); note.textContent=(on?'Tab-free mode is ON. ':'Tab-free mode is OFF. ')+note.textContent; } else { await load(); note.textContent=oops(r); } }
+  bOn.addEventListener('click',function(){ set(true); }); bOff.addEventListener('click',function(){ set(false); });
+  load();
 })();
 </script>
 </body></html>
