@@ -11,7 +11,7 @@ const bet=(id,o)=>Object.assign({id,key:id,sport:'NBA',kind:'prop',book:'Novig',
 // fair odds by hand: +150 → 100/250 = 40.0% (Unlikely); +120 → 100/220 = 45.5% (Coin Flip); -138 → 138/238 = 58.0% (Slight Lean); -150 → 150/250 = 60.0% (Lean)
 const LOG=[bet('u1',{fair:'+150',odds:'+200',result:'win',gradedBy:'manual'}), bet('u2',{fair:'+150',odds:'+200',result:'loss',gradedBy:'manual'}), bet('u3',{fair:'+150',odds:'+200',result:'loss',gradedBy:'manual'}),
   bet('c1',{fair:'+120',odds:'+130',result:'loss',gradedBy:'manual'}), bet('s1',{fair:'-138',odds:'-108',result:'win',gradedBy:'manual'}), bet('l1',{fair:'-150',odds:'-120',result:'pending',start:iso(NOW+5*H)}),
-  bet('nf',{fair:'',odds:'+100',result:'loss',gradedBy:'manual'}),
+  bet('nf',{fair:'',odds:'',result:'loss',gradedBy:'manual'}),
   {id:'pl1',key:'pl1',kind:'parlay',date:DAY,dateSet:true,start:null,name:'Parlay · 2 picks',sport:'PARLAY',market:'2-pick parlay',book:'Kalshi',odds:'+250',fair:'',stake:2,result:'pending',closing:''}];
 async function open(b,W){ const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:W,height:1000}}); await ctx.clock.install({time:new Date(NOW)});
   await ctx.addInitScript(L=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorage.setItem('s','1'); localStorage.clear(); localStorage.setItem('mbev.log',JSON.stringify(L)); }catch(e){} }, LOG);

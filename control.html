@@ -181,12 +181,13 @@ table.tape td.c-m .m1{font-weight:700}
 </style>
 </head>
 <body><div class="wrap">
-<div class="ctlhead"><h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.163</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1><div id="dayTot" class="daytot" role="group" aria-label="Today, all bets"></div></div>   <!-- v5.133 (owner 2026-12-03: "top right, we have a ... total, sort of big"): the day total, top right -->
+<div class="ctlhead"><h1>Autopilot · Hands-free <span id="pill" class="pill">…</span> <span class="hint" id="ctlVer" title="The version of this page. It is the same number as the screener.">v5.164</span> <span class="hint" id="wkVer" title="The version of your Worker (the backend at api.0xbeta.dev), as it says itself."></span></h1><div id="dayTot" class="daytot" role="group" aria-label="Today, all bets"></div></div>   <!-- v5.133 (owner 2026-12-03: "top right, we have a ... total, sort of big"): the day total, top right -->
 <div class="prompt" aria-hidden="true"><b>0xbeta@control</b>:~$ autopilot --status</div>
 <div class="sub"><a id="toBoard" class="goback" href="index.html">← BOARD</a> · <span id="when">not loaded yet</span></div>   <!-- v5.97 (owner: "a way to go back from Board ... to Autopilot, Hands-free, back to Board") -->
 <div class="ticker" id="ticker" role="status" aria-label="Recent bets the Hands-free placed"><span class="tk-l">PLACED</span><span class="tk-b"><span class="tk-t" id="tkText">No bets placed yet</span></span></div>
 <div id="msg" class="hint" role="status" aria-live="polite"></div>
 <div class="hint" id="hfMsg" role="status"></div>
+<div class="card" id="fundCard"><h2>Autobet wallet (Novig)</h2><div id="fundBox" class="hint">Asking the Worker…</div><div id="fundForm" style="display:none;margin-top:8px"><label for="fundAmt">Add how much? (dollars, $1 to $50)</label> <input id="fundAmt" type="number" inputmode="decimal" min="1" max="50" step="0.01" style="width:7em"> <button id="fundGo" type="button">Add to the autobet wallet</button><div id="fundMsg" class="hint" role="status" aria-live="polite"></div></div></div>   <!-- v5.164 (owner 2026-12-09: "I need to press it ... NO MORE than $50 ... NO automation"): you type the amount, you press; the Worker holds every limit -->
 <div class="card" id="dhCard"><h2>Data health</h2><div id="dhBox" class="hint">Open the screener on this device once (Reports tab) and this fills in.</div></div>   <!-- v5.140: Data health, a copy of the screener card; the download button lives on Reports -->
 <div class="card" id="autoHeadCard"><h2>Are they profitable?</h2><div id="autoHead" class="hint">Open the screener on this device once and this fills in.</div></div>   <!-- v5.138 (owner 2026-12-05: "i need to know if my AUTOPILOT and HANDS-FREE are profitable") -->
 <div class="card" id="siCard" hidden><h2>Sign in on this device</h2>
@@ -640,6 +641,27 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
 /* DH-END */
   /* v5.140: Data health. The screener works the counts out and saves them in mbev.dataHealth (counts only); this page only shows them. */
   function dhPaint(){ var el=document.getElementById('dhBox'); if(!el) return; var o=null; try{ o=JSON.parse(ls('mbev.dataHealth')||'null'); }catch(e){} if(!o){ return; } o.ok=true; el.className=''; el.innerHTML='<div class="rp-dh">'+dhHtml(o, Date.now(), false)+'</div><div class="hint">As of the last time Reports was open in the screener on this device.</div>'; }
+
+  /* v5.164 (owner 2026-12-09): the Novig fund box. Shows the autobet wallet, your cash and the most you may add; moves money only when you type an amount and press the button (the Worker checks $1 to $50 and the $50 wallet ceiling again). */
+  var FUND=null;
+  function fundPaint(){ var b=document.getElementById('fundBox'), f=document.getElementById('fundForm'); if(!b||!f) return; if(!FUND){ f.style.display='none'; return; }
+    if(FUND.err){ b.className='hint err'; b.textContent=FUND.err; f.style.display='none'; return; }
+    var room=Math.max(0,Math.min(+FUND.room||0,+FUND.cash||0,+FUND.max||50)); b.className='hint';
+    b.textContent='Autobet wallet '+money(FUND.wallet)+' · Novig cash '+money(FUND.cash)+(FUND.pending>0?' · '+money(FUND.pending)+' on its way':'')+' · you may add up to '+money(room)+' now (the wallet never goes above '+money(FUND.ceiling||50)+').';
+    f.style.display=FUND.enabled?'':'none'; if(!FUND.enabled) b.textContent+=' The fund button is not switched on at your Worker yet.';
+    var a=document.getElementById('fundAmt'); a.max=String(room||''); document.getElementById('fundGo').disabled=!(room>=1); }
+  async function fundLoad(){ var r=await call('/autobet/novig-fund'); if(r.ok&&r.j){ FUND=r.j; } else if(r.status===404){ FUND={err:'Your Worker does not have the fund button yet (it arrives with Worker v3.188).'}; } else { FUND={err:why(r)}; } fundPaint(); }
+  document.getElementById('fundGo').onclick=async function(){ var m=document.getElementById('fundMsg'), v=document.getElementById('fundAmt').value, amt=Math.round(parseFloat(v)*100)/100;
+    if(!(amt>=1&&amt<=50)){ m.className='hint err'; m.textContent='Type an amount from $1 to $50.'; return; }
+    if(!confirm('Move '+money(amt)+' from your Novig cash into the autobet wallet? This is real money. It cannot be undone from here.')) return;
+    var btn=this; btn.disabled=true; m.className='hint'; m.textContent='Sending… this can take up to a minute.';
+    var id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2,10);
+    var r=await call('/autobet/novig-fund','POST',{amount:amt,clientId:id,confirm:'FUND'}); var j=r.j||{};
+    if(r.ok){ m.className='hint'; m.textContent='Done: '+money(amt)+' is in the autobet wallet.'; }
+    else if(r.status===502||r.status===202||j.code==='not_sure'||j.code==='pending'){ m.className='hint err'; m.textContent='Not sure it went through. Do NOT press again yet: check your Novig wallet, then reload this page in about 15 minutes.'; }
+    else { m.className='hint err'; m.textContent=String(j.error||j.message||why(r)).slice(0,200)+' Nothing was moved.'; }
+    document.getElementById('fundAmt').value=''; await fundLoad(); };
+  fundLoad();
   dhPaint(); window.addEventListener('storage',function(e){ if(e.key==='mbev.dataHealth'){ try{ dhPaint(); }catch(x){} } });
   autoHeadPaint(); window.addEventListener('storage',function(e){ if(e.key==='mbev.autoHead'){ try{ autoHeadPaint(); }catch(x){} } });
   /* v5.133 (owner 2026-12-03): the day total. The bets MADE today (the Central day of when each was placed) by all three boxes, from the screener's summary (mbev.daySys). It is not the screener's TODAY strip, which counts bets on games played today: both are right and they are not meant to be equal. Display only. */
