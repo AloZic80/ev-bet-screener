@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.164</title>
+<title>0xBeta Screener v5.165</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2392,7 +2392,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.164</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.165</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3353,6 +3353,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <div id="rpSoFar"></div>   <!-- v5.07 (Sally agreed, owner BUILD): So far · follows the By grouping, period, count and filters -->
   <div id="rpHead"></div>
   <div id="rpSplit"></div>
+  <h3 class="rp-h">Who placed it · just this period</h3><div id="rpWhoDay"></div>   <!-- v5.165 (owner 2026-12-09: "I WANT a DAILY just for THE DAY ... not the WHOLE ONGOING shit"): only the period (today by default), no all-time columns -->
   <h3 class="rp-h">Who placed it · this period and all time</h3><div id="rpWho"></div>   <!-- v5.133 (owner 2026-12-03: "a daily report on that and a ongoing one as well") -->
   <h3 class="rp-h">Automated only · Autopilot &amp; Hands-free</h3><div id="rpAuto"></div>   <!-- v5.131 (owner 2026-12-03: the report for the bets that are placed on their own, for the 1,000-bet trial) -->
   <h3 class="rp-h">Breakdown</h3>   <!-- v4.90: Reports step 2 -->
@@ -3399,7 +3400,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.164';
+const SCREENER_VERSION='v5.165';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -12921,6 +12922,7 @@ function rpRender(){ const box=document.getElementById('rpPanel'); if(!box) retu
   try{ document.getElementById('rpAutoHead').innerHTML=autoHeadHtml(); }catch(e){ console.error(e); }
   dhPaint(); try{ dhBackupCheck(); }catch(e){}   /* v5.140: Data health card; one read of the Worker's backup list, only when sync is on */   /* v5.138: the profit headline, same helpers as the Automated only section */
   try{ document.getElementById('rpAuto').innerHTML=autoOnlyHtml(S); }catch(e){ console.error(e); document.getElementById('rpAuto').innerHTML='<p class="meta">The Automated only section could not be drawn.</p>'; }   /* v5.131; v5.133: given the period */
+  try{ document.getElementById('rpWhoDay').innerHTML=whoDailyHtml(S); }catch(e){ console.error(e); document.getElementById('rpWhoDay').innerHTML='<p class="meta">The daily table could not be drawn.</p>'; }   /* v5.165 */
   try{ document.getElementById('rpWho').innerHTML=whoPlacedHtml(S)+pcloseHtml(S);   /* v5.133 A11 */ }catch(e){ console.error(e); document.getElementById('rpWho').innerHTML='<p class="meta">The Who placed it section could not be drawn.</p>'; }   /* v5.133 */
   const byDay=(a,b)=>String(rpDayOf(b)||'').localeCompare(String(rpDayOf(a)||''));
   const tS=b=>{ const t=Date.parse(b.start||(b.gameInfo&&b.gameInfo.startISO)); return isNaN(t)?Infinity:t; }, O=S.L.filter(b=>heldValue(b).open).sort((a,b)=>tS(a)-tS(b)),   /* open: by start time, soonest first */ D=S.L.filter(b=>!heldValue(b).open).sort(byDay);
@@ -13104,6 +13106,14 @@ function sfUp(r){ return !!r.boot && (r.read==='Holding up so far' || r.read==='
 function sfDown(r){ return !!r.boot && (r.read==='Struggling so far' || r.read==='Leaning down' || (r.read===SF_UNADJ && r.boot.hi95<0)); }
 /* v5.131 (owner 2026-12-03: "I want that report for the Automated ones only ... separate so we can do a 1000 bet trial"): the bets the screener (Autopilot) or the Worker (Hands-free) placed on their own, all time (not the period above), three blocks. They are still inside the whole-picture numbers above. Display only: reads saved bets, changes nothing. Only bets tagged with their system count (Hands-free tags start with Worker v3.153; older ones read "Book fill"). */
 /* v5.133 (owner 2026-12-03: "i want a daily report on that and a ongoing one as well"): who placed the bets, for the period picked at the top and for all time. Hands-free, Autopilot, then you in total (by hand + book fill + untagged) and its three parts. Numbers come only from rpAgg. Display only. Sp = the set rpRender has. */
+/* v5.165 (owner 2026-12-09): the Who placed it table for the period only (today by default): Bets, W-L-P, Risked (settled), Profit, Open. No all-time columns. Display only: same rpAgg and betSysOf as the full table, so the numbers match its "This period" half. */
+function whoDailyHtml(Sp){
+  const per=(Sp&&Sp.L)||[], lab=(Sp&&Sp.R&&Sp.R.lab)||'this period', filt=Object.keys(RP.f||{}).some(k=>RP.f[k]);
+  const isAuto=y=>y==='handsfree'||y==='autopilot', isHand=y=>!isAuto(y);
+  const ROWS=[['Hands-free',b=>betSysOf(b)==='handsfree',0],['Autopilot',b=>betSysOf(b)==='autopilot',0],['You, in total',b=>isHand(betSysOf(b)),1],['· By hand (from a card)',b=>betSysOf(b)==='hand',2],['· Book fill (no card)',b=>betSysOf(b)==='fill',2],['· Untagged (before 11/30)',b=>{ const y=betSysOf(b); return y!=='hand' && y!=='fill' && isHand(y); },2]];
+  const body=ROWS.map(([name,fn,lvl])=>{ const a=rpAgg(per.filter(fn),[]), nm=lvl===1?'<b>'+esc(name)+'</b>':lvl===2?'<span class="meta">'+esc(name)+'</span>':esc(name);
+    return '<tr'+(lvl===1?' class="rp-all"':'')+'><td class="rp-bet">'+nm+'</td><td class="num" data-l="Bets">'+a.n+'</td><td class="num" data-l="W–L–P">'+a.w+'–'+a.l+'–'+a.p+'</td><td class="num" data-l="Risked (settled)">$'+a.stSet.toFixed(2)+'</td><td class="num '+rpCls(a.profit)+'" data-l="Profit">'+lcUsd(a.profit)+'</td><td class="num" data-l="Open">'+a.pend+'</td></tr>'; }).join('');
+  return '<div class="rp-tw"><table class="rp-t rp-who rp-who-day"><thead><tr><th>Placed by</th><th class="num">Bets</th><th class="num">W–L–P</th><th class="num">Risked (settled)</th><th class="num">Profit</th><th class="num">Open</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="meta">'+esc(lab)+(filt?' · filters on':'')+'. Follows the period, the basis and the filters above. Only settled bets win or lose.</p>'; }
 function whoPlacedHtml(Sp){
   const per=(Sp&&Sp.L)||[], lab=(Sp&&Sp.R&&Sp.R.lab)||'this period', filt=Object.keys(RP.f||{}).some(k=>RP.f[k]);
   const isAuto=y=>y==='handsfree'||y==='autopilot', isHand=y=>!isAuto(y);
