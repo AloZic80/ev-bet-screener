@@ -4,7 +4,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L;
 const idx=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'), ctl=fs.readFileSync(path.join(__dirname,'..','control.html'),'utf8');
 const ver=(idx.match(/const SCREENER_VERSION='(v[\d.]+)'/)||[])[1];
 check('control.html shows the same version as the screener', !!ver && new RegExp('id="ctlVer"[^>]*>'+ver.replace(/\./g,'\\.')+'<').test(ctl), ver);
-check('the control page ticker is called PLACED and lists only placed bets (no shadow or refused entries)', /class="tk-l">PLACED</.test(ctl) && !/DECISIONS/.test(ctl) && /filter\(function\(r\)\{ return r&&r\.result==='placed'; \}\)/.test(ctl));
+check('the control page ticker is called PLACED and lists only placed bets (no shadow or refused entries)', /class="tk-l">PLACED</.test(ctl) && !/DECISIONS/.test(ctl) && /filter\(function\(r\)\{ return r&&String\(r\.result\|\|''\)==='placed'&&/.test(ctl) /* v5.168: the Autopilot orders */);
 check('the Unknown cover row has no extra info mark (owner: PULL IT)', !/Bets saved without a cover figure/.test(idx));
 (async()=>{ const b=await chromium.launch(); const X=await open(b,1280);
   await safe('tab names', async()=>{

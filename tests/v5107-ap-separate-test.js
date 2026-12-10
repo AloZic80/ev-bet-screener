@@ -9,7 +9,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     {t:Date.now()-2000,key:'board:abc',name:'Celtics -3.5',result:'refused',reason:'same_game_axis'},
     {t:Date.now()-3000,key:'board:def',name:'Over 220.5',result:'placed',price:0.5,qty:400}]}); return document.getElementById('apBody').textContent; });
   check('the Autopilot list shows its own two orders and none of the Hands-free ones', /Celtics -3\.5/.test(t) && /Over 220\.5/.test(t) && !/Washington Wizards/.test(t) && !/Ben Jones/.test(t), t);
-  check('the two Hands-free orders are counted on a line that points to the control page', /2 Hands-free orders today are not listed here/.test(t), t);
+  check('the two old Hands-free orders are counted on a line (v5.168: the feature is removed, so no tab to point to)', /2 old Hands-free orders today are not listed here/.test(t) && !/Hands-free tab/.test(t), t);
   check('it shows the Autopilot own $1.00 beside the shared day ($3.00 of $50.00, $47.00 left)', /Autopilot today: \$1\.00/.test(t) && /\$3\.00 used of \$50\.00 shared/.test(t) && /\$47\.00 left/.test(t), t);
   check('a refusal reads in plain words (already bet on this game), not same_game_axis', /already bet on this game/.test(t) && !/same_game_axis/.test(t), t);
   check('with no Autopilot orders it says so', await p.evaluate(()=>{ apPaint({mode:'LIVE',armed:true,requireArm:true,reserved:1,budget:50,left:49,reservedBy:{handsfree:1,autopilot:0},orders:[{t:Date.now(),key:'hf:x',name:'A',result:'placed'}]}); return /No Autopilot orders yet today/.test(document.getElementById('apBody').textContent); }), 0);
