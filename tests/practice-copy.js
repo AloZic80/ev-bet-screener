@@ -55,7 +55,7 @@ async function openPractice(browser, opts) {
   const ctx = await browser.newContext(ctxOpts);
   await ctx.clock.install({ time: new Date(F.NOW) });
   const board = (opts.rows || (x => x))(F.BOARD_ROWS()), seed = {
-    cfg: F.CFG, board: { v: 1, savedAt: new Date(F.NOW - 2 * 60e3).toISOString(), slate: F.DAY, rows: board }, log: F.LOG_ROWS(), pass: 'practice', theme: theme || null };
+    cfg: Object.assign({}, F.CFG, opts.cfg || {}) /* v5.168: a test may add settings */, board: { v: 1, savedAt: new Date(F.NOW - 2 * 60e3).toISOString(), slate: F.DAY, rows: board }, log: F.LOG_ROWS(), pass: 'practice', theme: theme || null };
   await ctx.addInitScript(s => { try { if (sessionStorage.getItem('practiceSeeded')) return; sessionStorage.setItem('practiceSeeded', '1'); localStorage.clear();
     localStorage.setItem('mbev.cfg', JSON.stringify(s.cfg)); localStorage.setItem('mbev.cards', '1'); localStorage.setItem('mbev.pass', s.pass);
     localStorage.setItem('mbev.board', JSON.stringify(s.board)); localStorage.setItem('mbev.log', JSON.stringify(s.log));

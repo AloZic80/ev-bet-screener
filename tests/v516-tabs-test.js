@@ -25,7 +25,7 @@ const ORDER = ['boring', 'tranqui', 'safe', 'parejo', 'volado', 'dado', 'lucky',
 (async () => {
   const b = await chromium.launch();
   // ---- 1. pure rule: the edges
-  { const { ctx, page: p, errors } = await openPractice(b, { html, rows: () => ROWS, settleMs: 1800 });
+  { const { ctx, page: p, errors } = await openPractice(b, { html, rows: () => ROWS, settleMs: 1800, cfg: { dayMaxPct: '100' } /* v5.168: no daily trim here: a trimmed remainder under the $4 smallest bet of a $2,000 bankroll is $0 now */ });
     const E = await p.evaluate(() => [0.80, 0.75, 0.7499, 0.70, 0.6999, 0.65, 0.6499, 0.60, 0.5999, 0.55, 0.5499, 0.50, 0.4999, 0.45, 0.4499].map(a => { let t = null, f = null; try { t = tabOfChance(a); f = passFam({ actProb: a }); } catch (e) { t = 'ERR'; } return [a, t, f]; }));
     const want = { 0.80: ['boring', 'boring'], 0.75: ['boring', 'boring'], 0.7499: ['tranqui', 'tranqui'], 0.70: ['tranqui', 'tranqui'], 0.6999: ['machin', 'safe'], 0.65: ['machin', 'safe'], 0.6499: ['parejo', 'parejo'], 0.60: ['parejo', 'parejo'], 0.5999: ['volado', 'volado'], 0.55: ['volado', 'volado'], 0.5499: ['dado', 'dado'], 0.50: ['dado', 'dado'], 0.4999: ['suertudo', 'lucky'], 0.45: ['suertudo', 'lucky'], 0.4499: ['brujo', 'hail'] };
     check('tabOfChance and passFam put each edge in its tab (half-open: 70.0% is 70–75%, 69.99% 65–70%, 75.0% 75%\+, 50.0% 50–55%, 45.0% 45–50%)', E.every(x => x[1] === want[x[0]][0] && x[2] === want[x[0]][1]), E);

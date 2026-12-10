@@ -2397,6 +2397,9 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 }
 .sc-act .sc-place{font-weight:700}   /* v5.168: ▶ Place it for me */
 .sc-place-say{flex-basis:100%; margin-top:4px}
+/* v5.168: the Brain tab */
+#brainBox h3{margin:14px 0 6px} .brain-flow{margin:0 0 0 20px; padding:0} .brain-flow li{margin:4px 0; line-height:1.4} .brain-ap{margin:4px 0 0 18px; padding:0}
+#brainBox .brain-rules{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:10px}
 </style>
 </head>
 <body>
@@ -2473,6 +2476,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <button class="tab" role="tab" aria-selected="false" data-view="v-parlay" data-group="parlay" data-lv="god" title="PrizePicks and DraftKings Pick6 entries built from the board">Parlay <span class="tab-n" id="pkTabN"></span></button>
   <button class="tab" role="tab" aria-selected="false" data-view="v-log" data-group="log" data-lv="god">Bet log <span class="tab-n look-n" id="logTabN"></span></button>
   <button class="tab" role="tab" aria-selected="false" data-view="v-settings" data-group="settings" data-lv="god">Settings</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="v-brain" data-group="brain" data-lv="god" title="The brain: how a bet is approved and placed, and every number in force, in one place">🧠 Brain</button>   <!-- v5.168 (owner 12/09: "a tab where the brain lives. only 1 place") -->
   <!-- v5.24 (owner 11/20: "make tabs for just them"): the four Easy tabs. Hidden in God view (CSS); in Easy view the five God tabs are hidden and these show. New view ids, so no test or code that clicks a God tab finds them. -->
   <button class="tab etab" role="tab" aria-selected="false" data-view="v-etoday" data-group="etoday" data-lv="easy">Today</button>
   <button class="tab etab" role="tab" aria-selected="false" data-view="v-ebets" data-group="ebets" data-lv="easy">My bets</button>
@@ -2771,6 +2775,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 </div>
 
 <div class="view" id="v-auto"><iframe id="autoFrame" title="Autopilot and Hands-free" src="about:blank" style="width:100%;height:calc(100vh - 170px);min-height:520px;border:0;border-radius:10px;background:#0b0b0d"></iframe></div>   <!-- v5.97: the control page, inside the screener, loaded the first time the tab opens -->
+<div class="view" id="v-brain"><div class="panel brain" id="brainBox" aria-live="polite"><h2>🧠 The brain</h2><p class="hint">How a bet is approved and placed, and every number in force right now, in one place. Read only: each line says where it is changed.</p><div id="brainBody">Open this tab to read it.</div></div></div>   <!-- v5.168 -->
 <div class="view" id="v-settings">
 <details class="panel fold" id="srcSettings" data-lv="god">   <!-- v3.54: moved here from the header; v3.57: the sources went back to the main page, the passphrase stays -->  <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
   <summary><h2>Connect <span class="sub">your Worker and passphrase · test it for free</span></h2></summary>   <!-- v4.38: Augi's Connect screen -->
@@ -15576,6 +15581,23 @@ document.addEventListener('click', async e=>{ const b=e.target && e.target.close
 var apStatus=null, apAt=0, apOrdersAll=null;   /* v5.133: apOrdersAll = the longer order list from Worker v3.156 (stays null with an older Worker) */
 function autoOn(){ try{ return localStorage.getItem('mbev.autoSend')==='1'; }catch(e){ return false; } }
 function autoSentGet(){ const d=todayCT(); let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.autoSent')||'{}')||{}; }catch(e){} if(o.day!==d) o={day:d, keys:{}}; if(!o.keys) o.keys={}; return o; }
+/* v5.168 (owner 2026-12-09: "put on the notes so that its always there, the flow, ranges and all that we are working with. and lets have them ALL in one place. a tab where 'the brain' lives"): the Brain tab. Read only: the flow from the Board to Novig, the Board's rules (the same list as Settings › Your rules at a glance) and the Worker's Autopilot limits, each with where it is changed. Hoisted. */
+function brainFlowHtml(c){ const bs=bankStakes(c.bank), m=x=>'$'+(+x).toFixed(2);
+  return '<h3>How a bet goes from the Board to Novig</h3><ol class="brain-flow">'+
+    '<li><b>The Board loads prices</b> (BettingPros, the books, Pinnacle). Settings › Sources.</li>'+
+    '<li><b>La Contadora</b> takes one careful chance: min(model, market + '+c.mWeight+' × (model − market)), and the EV after fees from it. Settings › Stake sizing (Model weight).</li>'+
+    '<li><b>Your screens</b>: odds '+(c.oMin>0?'+':'')+c.oMin+' to '+(c.oMax>0?'+':'')+c.oMax+', net EV at least '+(c.eMin*100).toFixed(1)+'%, gross EV at most '+(c.eMax*100).toFixed(0)+'%. Settings › Filters and rules.</li>'+
+    '<li><b>The stake</b>: '+m(c.bank)+' bankroll × Kelly '+c.kelly+' × (edge × haircut '+c.shrink+') ÷ odds, from '+m(bs.sMin)+' (0.2% of the bankroll) to '+m(bs.sMax)+' (1%). Under the smallest it is $0. Settings › Stake sizing.</li>'+
+    '<li><b>APPROVED</b> only when every screen passes right now: a fresh price, not bet already, not started, no conflict. Only APPROVED cards are listed on the Board; the rest wait in the grey Not approved drawer, each with its reason.</li>'+
+    '<li><b>The list goes to the Worker</b> every minute while this tab is open and in front (a Novig card whose only problem is an old tab price goes too, marked old). The Worker uses a list at most 3 hours old.</li>'+
+    '<li><b>The Worker places it</b> (the only automatic sender): it reads Novig itself and places only at or under La Contadora’s most (OK up to), within your Autopilot limits below, the chance tabs you allow, Stop and Proceed. ▶ Place it for me on a card sends that one now, by hand.</li></ol>'; }
+async function brainPaint(){ const el=document.getElementById('brainBody'); if(!el) return; let c; try{ c=cfgRead(); }catch(e){ el.textContent='The settings could not be read.'; return; }
+  let rules=''; try{ rgPaint(); const g=document.getElementById('rgGrid'); rules=g?g.innerHTML:''; }catch(e){}
+  el.innerHTML=brainFlowHtml(c)+'<h3>The Board’s rules <span class="meta">(set on Settings)</span></h3><div class="rg-grid brain-rules">'+rules+'</div><h3>The Autopilot’s limits <span class="meta">(set on the Auto tab › Limits; kept on your Worker)</span></h3><div id="brainAp" class="meta">Reading your Worker…</div>';
+  const ap=document.getElementById('brainAp'); if(!(typeof SY!=='undefined' && SY.on && SY.key)){ ap.textContent='Turn on sync (Settings, Your bets on every device) to read them.'; return; }
+  try{ const r=await apFetch('/autopilot/limits','GET'), n=r && r.j && r.j.now; if(!n){ ap.textContent='Your Worker did not answer just now.'; return; } const m=x=>x==null||!isFinite(+x)?'—':'$'+(+x).toFixed(2);
+    ap.innerHTML='<ul class="brain-ap"><li>Per day: <b>'+m(n.apDaily)+'</b></li><li>Most per bet: <b>'+m(n.apOrder)+'</b></li><li>Smallest bet: <b>'+m(n.apMin)+'</b></li><li>Allowed chance tabs: <b>'+esc(autoTabs().map(t=>(MODES[t]&&MODES[t].label)||t).join(', '))+'</b> (the Autopilot panel)</li></ul>'; }catch(e){ ap.textContent='Your Worker could not be read: '+String((e&&e.message)||e).slice(0,80); } }
+document.addEventListener('click',e=>{ const t=e.target.closest && e.target.closest('.tab[data-view="v-brain"]'); if(t) setTimeout(brainPaint,0); });
 async function apFetch(path, method, body){ const res=await fetch(API_BASE+path, {method:method||'GET', headers:syncHeaders(body?{'Content-Type':'application/json'}:{}), body:body?JSON.stringify(body):undefined, cache:'no-store'}); let j=null; try{ j=await res.json(); }catch(e){} return {status:res.status, j:j}; }
 async function apStatusLoad(force){ if(!force && apStatus && Date.now()-apAt<45000) return apStatus; if(!(typeof SY!=='undefined' && SY.on && SY.key)) return null; let r=null; try{ r=await apFetch('/autobet/status'); }catch(e){ return null; } if(r && r.j && r.j.ok){ apStatus=r.j; apAt=Date.now(); try{ window._acW={orders:Array.isArray(r.j.orders)?r.j.orders:[], at:apAt, autoCap:(r.j.autoCap && typeof r.j.autoCap==='object' && !Array.isArray(r.j.autoCap))?r.j.autoCap:null, day:(typeof r.j.day==='string')?r.j.day:null};   /* v5.141 (re-review nit 2): + the Worker day */ }catch(_){} try{ acPaint(); }catch(_){} return r.j; }   /* v5.141 (re-review N1): + the Worker cap, and the cap box repainted on each status read */ return null; }   // v5.141: the last order record read is kept for the daily cap count (apStatus is cleared after each send)
 /* v5.133: the Worker's order list is read only when a Novig fill still has no proven system, at most once per 10 minutes, and each order number is looked up once per page load. */

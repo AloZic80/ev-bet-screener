@@ -354,6 +354,7 @@ const runs = [
   ['v5.168: every Board card says APPROVED or NOT APPROVED (same test as the Autopilot); red line when none is approved; odds range 0 to 0 and the browser form-restore scramble never reach the saved settings', 'v5168-approved-guard-test.js', []],
   ['v5.168 (money): Smallest and Largest bet follow the bankroll (0.2% and 1%, nearest $0.50, never under $1); the boxes cannot be typed in; a restored box is ignored', 'v5168-bank-stakes-test.js', []],
   ['v5.168 (money): ▶ Place it for me on approved Novig cards only: one press and a confirm send one order (stake, OK up to) by hand; a card no longer approved sends nothing', 'v5168-place-btn-test.js', []],
+  ['v5.168: the 🧠 Brain tab: the flow from the Board to Novig with the live numbers, the Board rules and the Worker limits, in one place (4 widths)', 'v5168-brain-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
