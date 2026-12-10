@@ -2,7 +2,7 @@
 // the Proceed question on the Auto bet button when the Worker says it is not armed today, and AUTOMATIC sending: one approved Novig pick per look, the top one first, never the same pick twice, nothing when the switch is off, when the Worker is not armed,
 // stopped, out of budget, when sync is off, for a Kalshi pick or a game about to start. A fake Worker (no real API). The Bet log is never touched. No page errors.
 const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe,pop,tick}=L;
-(async()=>{ const b=await chromium.launch(); const X=await open(b,1280); const posts=[]; X.dialogs=[]; X.answerOk=true;
+(async()=>{ const b=await chromium.launch(); const X=await open(b,1280); await X.p.evaluate(()=>{ window.apTabSends=true; });   /* v5.168: the tab sender is off by default (the Worker sends); these checks keep testing its code */ const posts=[]; X.dialogs=[]; X.answerOk=true;
   let status={ok:true, mode:'LIVE', day:'2026-11-10', budget:10, reserved:1, left:9, killed:false, requireArm:true, armed:true, orders:[{t:Date.now()-60000, name:'CLE to win', result:'placed', price:'0.595', qty:168}]};
   let orderAnswer=()=>({ok:true, placed:true, mode:'LIVE', orderId:'o', price:'0.595', qty:168, cost:1});
   X.p.on('dialog',d=>{ X.dialogs.push(d.message()); return X.answerOk?d.accept():d.dismiss(); });

@@ -24,7 +24,7 @@ const { chromium, html, check, open, ev, safe, pop, tick, click, fresh, cardSave
   await safe('round 2: J3 stale numbers', async()=>{
     X=await open(b,1280,{}); await X.p.waitForTimeout(1500); await fresh(X.p);
     const P=await pop(X.p);
-    const st=await ev(X.p,k=>{ const r=lastRows.find(x=>pxKey(x)===k); r.offeredProb=0.56; r.offeredRaw='-127'; refresh(); }, P.key); await X.p.waitForTimeout(150);
+    const st=await ev(X.p,k=>{ const r=lastRows.find(x=>pxKey(x)===k); /* v5.168: the largest bet is 1% of the $500 bankroll ($5), so the old -127 price still sized to $5.00 before and after; -138 (58%) is a price that really lowers the stake */ r.offeredProb=0.58; r.offeredRaw='-138'; refresh(); }, P.key); await X.p.waitForTimeout(150);
     const Q=await pop(X.p); const cur=await ev(X.p,k=>{ const r=lastRows.find(x=>pxKey(x)===k && scApproved(x)); return '$'+(+r.stake).toFixed(2); }, P.key);
     check('J3: a new price redraws the pop-up after the render with the row’s current stake (no tick)', Q && Q.key===P.key && Q.kv.Stake===cur && Q.kv.Stake!==P.kv.Stake, {before:P.kv.Stake, now:Q&&Q.kv.Stake, row:cur});
     await click(X.p,'#jvPop .jv-bet');

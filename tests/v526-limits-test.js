@@ -17,8 +17,8 @@ const prop=(id,name,market,p,fair,mkt,g,book,o)=>Object.assign({name,team:'AW'+L
 const logBet=(id,o)=>Object.assign({id, key:id, sport:'NHL', kind:'prop', book:'DraftKings', odds:'-110', stake:10, date:DAY, start:iso(KO+7*20*60e3), game:'AWH @ HMH', name:'Zed Zero '+id, side:'O', market:'0.5 Points', betnow:'O 0.5', snap:{at:iso(NOW-3600e3)}}, o);
 async function open(b, o){ o=o||{};
   const ctx=await b.newContext({timezoneId:'America/Chicago',viewport:{width:1280,height:900}}); await ctx.clock.install({time:new Date(NOW)});
-  await ctx.addInitScript(([R,d,Lg,bank,easy])=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorage.setItem('s','1'); localStorage.clear(); localStorage.setItem('mbev.cfg',JSON.stringify({books:'Novig, Kalshi, DraftKings, Polymarket',bank:String(bank),cfgVer:3.03}));
-    localStorage.setItem('mbev.board',JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:d,rows:R})); if(Lg) localStorage.setItem('mbev.log',JSON.stringify(Lg)); if(easy) localStorage.setItem('mbev.easy','{"welcomed":1}'); }catch(e){} }, [o.rows||[],DAY,o.log||null,o.bank||1000,!!o.easy]);
+  await ctx.addInitScript(([R,d,Lg,bank,easy,xc])=>{ try{ if(sessionStorage.getItem('s')) return; sessionStorage.setItem('s','1'); localStorage.clear(); localStorage.setItem('mbev.cfg',JSON.stringify(Object.assign({books:'Novig, Kalshi, DraftKings, Polymarket',bank:String(bank),cfgVer:3.03},xc||{})));
+    localStorage.setItem('mbev.board',JSON.stringify({v:1,savedAt:new Date().toISOString(),slate:d,rows:R})); if(Lg) localStorage.setItem('mbev.log',JSON.stringify(Lg)); if(easy) localStorage.setItem('mbev.easy','{"welcomed":1}'); }catch(e){} }, [o.rows||[],DAY,o.log||null,o.bank||1000,!!o.easy,o.cfg||null]);
   const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html}); if(/0xbeta/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
   await p.goto('http://app.test/'); await p.waitForTimeout(1400);
@@ -38,8 +38,8 @@ async function open(b, o){ o=o||{};
     check('STAKE-1: Easy lists no more on the game than the board stakes', Array.isArray(ez) && ez.length<=2, ez);
     allErrs.push(...S.errs); await S.ctx.close(); }
   // ---------- STAKE-1 (b): $200 set aside (cap $4), one prop: price 70.19%, model 75.89%, market 78.25%: Kelly $4.78 → held to the $4.00 cap (it was $4.78)
-  { const S=await open(b,{bank:200, rows:[prop('one','Solo Single','0.5 Points',0.7019,0.7589,0.7825,2)]}); const X=await S.rows();
-    check('STAKE-1: with $200 set aside one bet is held to the $4.00 game cap (it was $4.78)', X[0] && X[0].stake===4 && X[0].capBy==='game', X);
+  /* v5.168: the largest bet is 1% of the bankroll, so at $200 it is $2 and the $4 cap never bites; $500 with a 0.8% game cap ($4) keeps the point: Kelly (about $12) is held by the largest bet ($5) and then by the $4 game cap */ { const S=await open(b,{bank:500, cfg:{gameCapPct:0.8}, rows:[prop('one','Solo Single','0.5 Points',0.7019,0.7589,0.7825,2)]}); const X=await S.rows();
+    check('STAKE-1: with $500 set aside and a 0.8% game cap one bet is held to the $4.00 game cap (v5.168: was $200 and the 2% cap; it was $4.78 before that)', X[0] && X[0].stake===4 && X[0].capBy==='game', X);
     allErrs.push(...S.errs); await S.ctx.close(); }
   // ---------- STAKE-5: a $95 🎁 free bet logged on today's games, then a prop worth $10: the day has $100 of room, so $10 (it was $5, "daily max")
   { const S=await open(b,{rows:[prop('fr','Fred Free','1.5 Shots',0.50,0.55,0.56,2)], log:[logBet('free95',{stake:95, free:true})]}); const X=await S.rows();
@@ -67,7 +67,7 @@ async function open(b, o){ o=o||{};
       // (4) a moneyline with the model 9 points above the market: research only, $0 (it was $1.00)
       const gap=abStake(o({fair:0.55, mkt:0.46, p:0.44, kind:'moneyline', name:'AWG', team:'AWG', game:'AWG @ HMG', day:TMRW}));
       return {ls:[ls.s, (ls.notes||[]).join(' ')], lsNo:[lsNo.s, lsNo.why], held:[held.s, held.why], tm:[tm.s, (tm.notes||[]).join(' ')], td:[td.s, td.why], gap:[gap.s, gap.why]}; }, [DAY,TMRW]);
-    check('STAKE-2: a long-shot moneyline (her 36%) is held to the smallest bet, $1.00, "1 of 3" (it was $5.59)', A.ls[0]===1 && /long-shot moneyline: the smallest bet \(1 of 3/.test(A.ls[1]), A.ls);
+    /* v5.168: the smallest bet is 0.2% of the bankroll: $2.00 at this test's $1,000 (was a flat $1.00) */ check('STAKE-2: a long-shot moneyline (her 36%) is held to the smallest bet, $2.00 at $1,000, "1 of 3" (it was $5.59)', A.ls[0]===2 && /long-shot moneyline: the smallest bet \(1 of 3/.test(A.ls[1]), A.ls);
     check('STAKE-2: a long-shot moneyline with no market price: $0, not offered', A.lsNo[0]===0 && /LONG-SHOT ML · no market price/.test(A.lsNo[1]), A.lsNo);
     check('STAKE-2: a second bet on a player you hold in that game: $0, "PLAYER EXPOSURE · already hold Able Over 0.5 Points" (it was $10)', A.held[0]===0 && /PLAYER EXPOSURE · already hold Able Over 0\.5 Points: no additional stake/.test(A.held[1]), A.held);
     check('STAKE-2: a bet on tomorrow’s game takes tomorrow’s room: $10 with $100 logged today (it was $0)', A.tm[0]===10, A.tm);

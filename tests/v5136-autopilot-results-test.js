@@ -31,6 +31,6 @@ const ev=(home,away,winner,final)=>({status:{type:{completed:final,state:final?'
   check('the note says 3 older or non-moneyline orders are not graded', /3 older or non-moneyline orders not graded/.test(await p.evaluate(()=>document.getElementById('apcwResNote').textContent)), await p.evaluate(()=>document.getElementById('apcwResNote').textContent));
   await p.click('#apcwTbl .apcwb[data-m="a"]'); const a55=await rowTxt(55);
   check('All: the older Boston win (58%) joins 55-60: 2W-1L', /2W-1L/.test(a55||''), a55);
-  check('the Hands-free Today/All buttons did not change (still Today)', await p.evaluate(()=>{ const x=document.querySelector('#cwTbl .cwb.on'); return !!x && x.dataset.m==='d'; }), 0);
+  check('v5.168: the Hands-free Chance window card is gone (no #cwTbl)', await p.evaluate(()=>!document.getElementById('cwTbl')), 0);
   check('no page error', errs.length===0, errs);
   await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0); })();
