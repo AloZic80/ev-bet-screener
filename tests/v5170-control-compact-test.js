@@ -7,7 +7,7 @@ const path=require('path'); const { chromium } = require('playwright');
 const CTL='file://'+path.join(__dirname,'..','control.html');
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,700))); };
 const TOP=['fundCard','autoHeadCard','masterCard','sysCard','ordersNoBox','ctlMore'];
-const INSIDE=['siCard','apSportsCard','apTabsCard','kpCard','psCard','pxCard','samsonBox','dhCard','askBox','caCard','tabs','pane-ap','pane-settings','pane-loads','pane-other','apLACard','bkLimCard','apcwCard','brkCard','alCard','ldCard','auCard','owlCard','siOut'];
+const INSIDE=['bsCard','siCard','apSportsCard','apTabsCard','kpCard','psCard','pxCard','samsonBox','dhCard','askBox','caCard','tabs','pane-ap','pane-settings','pane-loads','pane-other','apLACard','bkLimCard','apcwCard','brkCard','alCard','ldCard','auCard','owlCard','siOut'];
 const BET=['sysAutoBets','handBox','ordersNoBox'];
 async function page(b,W,q,signed,hash){ const ctx=await b.newContext({viewport:{width:W,height:900}}); if(signed) await ctx.addInitScript(()=>{ try{ localStorage.setItem('mbev.pass','x'); localStorage.setItem('mbev.syncKey','y'); }catch(e){} });
   const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e))); await p.route(/^https?:/,r=>r.abort()); await p.goto(CTL+(q||'')+(hash||'')); await p.waitForTimeout(600); return {ctx,p,errs}; }
@@ -25,8 +25,8 @@ const LOOK=`(([TOP,INSIDE,BET])=>{ const m=document.getElementById('ctlMore'), v
     if(W===1280){ await X.p.evaluate(()=>{ document.getElementById('ctlMore').open=true; }); await X.p.waitForTimeout(150);
       const c=await X.p.evaluate(()=>{ document.getElementById('tab-loads').click(); const a=!document.getElementById('pane-loads').hidden && document.getElementById('ldCard').offsetHeight>0; document.getElementById('tab-ap').click();
         const sp=document.getElementById('apSportsCard'); sp.open=true; const chip=document.querySelector('#apSportsRow button[data-sp="NFL"]'); chip.click(); const s=JSON.parse(localStorage.getItem('mbev.autoSports')||'{}');
-        return {tabs:a, sport:s.NFL===false}; });
-      check(nm+'inside the open drawer the cards still work (a tab press shows its pane, a sport chip is saved)', c.tabs && c.sport, c); }
+        return {tabs:a, sport:s.NFL===false, bs:document.getElementById('ctlMore').querySelector('.card,details:not(#ctlMore)').id, bsVis:document.getElementById('bsCard').offsetHeight>0}; });
+      check(nm+'inside the open drawer the cards still work (a tab press shows its pane, a sport chip is saved) and the Worker brain check is the first card', c.tabs && c.sport && c.bs==='bsCard' && c.bsVis, c); }
     check(nm+'no page error', X.errs.length===0, X.errs); await X.ctx.close(); }
   for(const W of [390,1000,1280,1960]){ const X=await page(b,W,'?full=1',true);
     const o=await X.p.evaluate(()=>{ const v=i=>{ const e=document.getElementById(i); return !!(e && e.offsetHeight>0); }; const pa=document.getElementById('pane-ap'); return {more:!!document.getElementById('ctlMore'), vis:['tabs','dhCard','pane-ap','kpCard','samsonBox','fundCard','sysCard'].map(v), noInPane:pa.contains(document.getElementById('ordersNoBox')), spInSys:document.getElementById('sysCard').contains(document.getElementById('apSportsCard')), caAfter:document.getElementById('caCard').parentNode===document.body, wide:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth}; });
