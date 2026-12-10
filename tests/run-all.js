@@ -350,6 +350,7 @@ const runs = [
   ['v5.164: every bet gets a chance band (from its order), a price-only last-resort row', 'v5164-bands.js', []],
   ['v5.165: Reports: a daily-only Who placed it table', 'v5165-who-day.js', []],
   ['v5.166: Control: Today always shows (red loss, green profit), daily rows coloured, Data health a drop-down, Fund card says added today of $50 a day', 'v5166-today-profit-test.js', []],
+  ['v5.167: Control: the Fund button always shows (greyed with the reason), the Board list line under TODAY | Autopilot; Edge haircut and Model weight refuse anything outside 0 to 1', 'v5167-fund-guard-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
