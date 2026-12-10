@@ -23,7 +23,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     clean();
     /* 13 saved values from the review: the pick list is the old one, byte for byte (and the object forms of the bad caps too) */
     const vals=[null,'0','-3','"abc"','{{bad','null','"5"','7','0.9','{"cap":null}','[]','Infinity','-Infinity','{"cap":-3}','{"cap":"abc"}','{"cap":"5"}','{"cap":0.9}','{"cap":1e999}','{"cap":0}','{"cap":[3]}','{"cap":true}'];
-    R.vals=vals.map(v=>{ clean(); if(v!==null) localStorage.setItem('mbev.autoCap',v); const nw=JSON.stringify(((b)=>{ b.picks=b.picks.map(p=>{ const q={...p}; delete q.loadAt; delete q.oldPx; return q; }); return b; })(caPicksBody()) /* v5.168: loadAt and oldPx are new fields the old copy does not have */), od=JSON.stringify(caPicksBodyOld()); return {v, same:nw===od, cap:acCfg().cap}; });
+    R.vals=vals.map(v=>{ clean(); if(v!==null) localStorage.setItem('mbev.autoCap',v); const nw=JSON.stringify(((b)=>{ b.picks=b.picks.map(p=>{ const q={...p}; delete q.loadAt; delete q.oldPx; delete q.model; delete q.market; return q; }); delete b.app; delete b.rej; return b; })(caPicksBody()) /* v5.168: loadAt and oldPx are new fields the old copy does not have */ /* v5.170: nor model, market (each pick), app and rej (the body): data only for the Worker brain check */), od=JSON.stringify(caPicksBodyOld()); return {v, same:nw===od, cap:acCfg().cap}; });
     clean(); R.apN=JSON.parse(JSON.stringify(caPicksBodyOld())).picks.filter(p=>p.ap).length;
     R.cfgDef=JSON.stringify(acCfg()); R.planSame=(function(){ const c=apNovigCands(autoSentGet(),Date.now()); const pl=acApplyCands(c); return pl.keep===c && pl.held.length===0; })();
     /* B1: the settings for the Worker carry autoCap */
@@ -148,7 +148,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     /* S7: the cap check fails: everything is held back and the screen says so (never a cap of -1) */
     clean(); cap(2); W.betSysOf=()=>{ throw new Error('boom'); }; logged.push(bet('e1','autopilot'));
     R.s7picks=apNames(); R.s7held=JSON.parse(JSON.stringify(W._acHeld||null)); sent.length=0; o=await autoTick0(); R.s7send={o, sent:sent.slice(), words:apLookWords(o)}; R.s7line=acLineHtml().replace(/<[^>]+>/g,''); R.s7report=apReportHtml().replace(/<[^>]+>/g,' ');
-    clean(); R.s7def=JSON.stringify(((b)=>{ b.picks=b.picks.map(p=>{ const q={...p}; delete q.loadAt; delete q.oldPx; return q; }); return b; })(caPicksBody()) /* v5.168: loadAt and oldPx are new fields the old copy does not have */)===JSON.stringify(caPicksBodyOld());   /* at the default the count is never read, so even a broken count changes nothing */
+    clean(); R.s7def=JSON.stringify(((b)=>{ b.picks=b.picks.map(p=>{ const q={...p}; delete q.loadAt; delete q.oldPx; delete q.model; delete q.market; return q; }); delete b.app; delete b.rej; return b; })(caPicksBody()) /* v5.168: loadAt and oldPx are new fields the old copy does not have */ /* v5.170: nor model, market (each pick), app and rej (the body): data only for the Worker brain check */)===JSON.stringify(caPicksBodyOld());   /* at the default the count is never read, so even a broken count changes nothing */
     W.betSysOf=keep.betSysOf;
     /* S4: changing the cap sends the settings and the pick list to the Worker at once */
     clean(); const calls=[]; SY={on:true, key:'test-only-not-a-real-key'}; W.caApQuotes=async()=>{}; W.apFetch=async(p,m,body)=>{ calls.push({p,m,body:JSON.parse(JSON.stringify(body||null))}); return {status:200,j:{ok:true}}; };
