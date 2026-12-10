@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.168</title>
+<title>0xBeta Screener v5.169</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2404,6 +2404,8 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 #placeCards.sc-grid .na-drawer{grid-column:1/-1; margin:8px 0 0; border:1px dashed var(--rule); border-radius:10px; padding:6px 10px; min-width:0}
 #placeCards.sc-grid .na-drawer>summary{cursor:pointer; color:var(--muted,#667085)}
 #placeCards.sc-grid .na-drawer .na-list{display:grid; grid-template-columns:1fr; gap:12px; margin-top:8px; container-type:inline-size; container-name:sclist}
+/* v5.169: the settings moved to the Brain tab keep the Settings page's larger checkboxes */
+  #v-brain input[type=checkbox]{width:22px; height:22px}
 </style>
 </head>
 <body>
@@ -2412,7 +2414,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.168</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.169</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2779,7 +2781,116 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 </div>
 
 <div class="view" id="v-auto"><iframe id="autoFrame" title="Autopilot" src="about:blank" style="width:100%;height:calc(100vh - 170px);min-height:520px;border:0;border-radius:10px;background:#0b0b0d"></iframe></div>   <!-- v5.97: the control page, inside the screener, loaded the first time the tab opens -->
-<div class="view" id="v-brain"><div class="panel brain" id="brainBox" aria-live="polite"><h2>🧠 The brain</h2><p class="hint">How a bet is approved and placed, and every number in force right now, in one place. Read only: each line says where it is changed.</p><div id="brainBody">Open this tab to read it.</div></div></div>   <!-- v5.168 -->
+<div class="view" id="v-brain"><div class="panel brain" id="brainBox" aria-live="polite"><h2>🧠 The brain</h2><p class="hint">Every rule La Contadora and the Autopilot use, in one place, and the one place they are changed. The flow first, then each setting below it (v5.169: moved here from Settings and the Auto tab; moving them changed no number).</p><div id="brainBody">Open this tab to read it.</div></div>   <!-- v5.168; v5.169: the settings live here -->
+<div class="panel rg-panel" id="rulesGlance" data-lv="god">   <!-- v5.169: moved from Settings to the Brain tab -->   <!-- v4.38: Augi's rules layout: everything La Contadora uses, in one place -->
+  <h2>Your rules at a glance <span class="cn-chip">saved in this browser · no secrets</span></h2>
+  <div class="rg-grid" id="rgGrid"></div>
+  <p class="hint" style="margin:6px 0 0">Change any of them in Screens and Stake sizing below, on this tab; this updates as you type. A mode does not change any of them. Each tab lists only its own bets, by La Contadora’s chance: 75%+ = High Cover + Heavy Favorite (75%+), 70–75% = Strong (70–75%), 65–70% = Solid (65–70%), 60–65% = Lean (60–65%), 55–60% = Slight Lean (55–60%), 50–55% = On the Line (50–55%)<!-- v5.16 (owner: more tabs) -->, 45–50% = Coin Flip (45–50%), under 45% = Unlikely (under 45%). The ones that just missed and the Hail Marys are not offered as bets: they stay in 👀 Watch, and you can log one yourself with + Add a bet.<!-- v5.13 (owner: no daily 45–50%/under 45% bets) --></p>
+</div>
+<details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
+  <summary><h2>Screens <span class="sub">odds range, EV floor, books, fees</span></h2></summary>
+  <p class="hint">A bet has to clear all of these. Widening them until something appears is how you end up on the rows that only look good.</p>
+  <div class="grid">
+    <div class="field"><label for="oMin">Odds floor</label><input autocomplete="off" id="oMin" type="number" value="-300" step="5"></div>
+    <div class="field"><label for="oMax">Odds ceiling</label><input autocomplete="off" id="oMax" type="number" value="500" step="5"></div>
+    <div class="field"><label for="eMin">Net EV floor %</label><input autocomplete="off" id="eMin" type="number" value="1.5" step="0.5"></div>
+    <div class="field"><label for="eMax">Gross EV ceiling %</label><input autocomplete="off" id="eMax" type="number" value="40" step="0.5"></div>
+    <div class="field"><label for="devig">Devig tolerance %</label><input autocomplete="off" id="devig" type="number" value="2" step="0.5"></div>
+  </div>
+  <div class="field" style="margin-top:13px">
+    <label>Books you bet — tap to turn on (green ✓ = you bet it). None on and nothing typed = all books</label>
+    <div id="bookChecks" class="book-checks"></div>
+    <label for="books" class="meta" style="margin-top:6px">Others, or edit by hand (comma separated)</label>
+    <input autocomplete="off" id="books" type="text" value="DraftKings, Polymarket, Novig, Kalshi" spellcheck="false">
+  </div>
+  <div class="checks">
+    <label><input autocomplete="off" type="checkbox" id="cDeriv" checked> No quarter or half markets</label>
+    <label><input autocomplete="off" type="checkbox" id="cProp" checked> No college player props</label>
+    <label><input autocomplete="off" type="checkbox" id="cDfs" checked> No DFS pick'em</label>
+    <label><input autocomplete="off" type="checkbox" id="cShow"> Show the rejects</label>
+    <label><input autocomplete="off" type="checkbox" id="cHideStarted"> Hide games already started/final</label>
+    <label title="While the app is open: a banner at the top, a short sound, and a notification from your browser (even from another tab), once for each new ◎ Perfecta. It reads nothing extra from any API."><input autocomplete="off" type="checkbox" id="cPerfNotify"> 🔔 Tell me when a new ◎ Perfecta shows up</label> <span class="meta" id="perfNotifyNote"></span>   <!-- v4.80 -->
+  </div>
+  <details>
+    <summary>Platform fees — verify these on each site before trusting a net number</summary>
+    <div class="grid" style="margin-top:12px">
+      <div class="field"><label for="fKalshi">Kalshi % of price</label><input autocomplete="off" id="fKalshi" type="number" value="7" step="0.5"></div>
+      <div class="field"><label for="fProphet">ProphetX % of net gains</label><input autocomplete="off" id="fProphet" type="number" value="2" step="0.25"></div>
+      <div class="field"><label for="fPoly" title="Charged as 6.95% × (1 − price) of what you put up, the same way as Kalshi (not a flat 6.95% of the price).">Polymarket US % of price (× (1 − price))</label><input autocomplete="off" id="fPoly" type="number" value="6.95" step="0.05"></div>
+      <div class="field"><label for="fNovig" title="Novig charges the side that takes a price (a resting order pays nothing). Before the game it is 3% × price × (1 − price) per contract, which is 3% × (1 − price) of what you put up; once the game has started it is 6% × (1 − price). The screener adds that itself (v5.130). This box is only an extra on top, so leave it at 0.">Novig % of stake (extra)</label><input autocomplete="off" id="fNovig" type="number" value="0" step="0.25"><div class="meta" id="fNovigNote" hidden style="color:var(--loss)">v5.131: this is not 0. The Novig fee (3% before the game, 6% live) is already counted by itself, so this box charges Novig twice. Set it to 0 unless you want an extra margin.</div></div>
+      <div class="field"><label for="fFliff">Fliff % of stake</label><input autocomplete="off" id="fFliff" type="number" value="0" step="0.25"></div>
+      <div class="field"><label for="fFdp" title="FanDuel Predicts charges a fee on the potential payout (shown on the slip before you confirm). 2 is the higher of what reviews report — change it to what your slips show.">FanDuel Predicts % of payout</label><input autocomplete="off" id="fFdp" type="number" value="2" step="0.25"></div>
+      <div class="field"><label for="fBook">Licensed books % of stake</label><input autocomplete="off" id="fBook" type="number" value="0" step="0.25"></div>
+    </div>
+    <p class="hint" style="margin:12px 0 0">Kalshi runs on a curve rather than a flat rate: <strong>7% × price × (1 − price)</strong> per contract, which is <strong>7% × (1 − price)</strong> of what you put up. A short favorite costs about 2.3%, an even-money bet 3.5%, a +400 longshot 5.6%. The fee is charged on top of the contract cost, so net EV is <strong>(gross − fee) ÷ (1 + fee)</strong>. Kalshi’s own rounding of that fee is unverified (one taker order showed no round-up); the board sizes Kalshi orders in 0.01 shares and rounds the fee up to the next cent there only, as a safety buffer, while EV uses the smooth curve.<!-- v5.05 (Los Desconfiados): was "Kalshi also rounds each order’s fee up to the next cent; the board includes that when it counts whole contracts" --><br><b>Polymarket US</b> uses the same curve at <strong>6.95%</strong> (since Sep 17, 2026 — your Oct 25 Kenneth Walker fill paid $0.16 on 9.28 shares at 49¢, which is 6.95%). <b>Novig</b> is free before the game; once it's live, takers pay <strong>6% × price × (1 − price)</strong> (from Novig's own market data) — added automatically for live bets in + Add a bet and the bet editor.</p>
+  </details>
+</details>
+ 
+<details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
+  <summary><h2>Stake sizing <span class="sub">bankroll and Kelly</span></h2></summary>
+  <p class="hint">Kelly scales a bet to its edge. The haircut shrinks that edge first, because the fair values behind it move and the biggest ones move most. The two multiply: Kelly 0.25 with a haircut of 0.5 stakes 0.125 of what full Kelly would. What survives gets clamped to the range you actually bet in.</p>
+  <div class="grid">
+    <div class="field"><label for="bank">Bankroll $</label><input autocomplete="off" id="bank" type="number" value="1000" step="25"></div>
+    <div class="field"><label for="kelly">Kelly fraction</label><input autocomplete="off" id="kelly" type="number" value="0.25" step="0.05"></div>
+    <div class="field"><label for="shrink">Edge haircut (0–1)</label><input autocomplete="off" id="shrink" type="number" value="0.5" step="0.1" min="0" max="1"></div>
+    <div class="field"><label for="sMin" title="Follows your bankroll: 0.2% of it, rounded to the nearest $0.50, never under $1. Change the Bankroll to change it.">Smallest bet $ <small>(0.2% of bankroll)</small></label><input autocomplete="off" id="sMin" type="number" value="2.00" step="0.5" readonly aria-readonly="true"></div>   <!-- v5.168 (owner 12/09: "follow the bankroll") -->
+    <div class="field"><label for="sMax" title="Follows your bankroll: 1% of it, rounded to the nearest $0.50, never under $1. Change the Bankroll to change it.">Largest bet $ <small>(1% of bankroll)</small></label><input autocomplete="off" id="sMax" type="number" value="10.00" step="0.5" readonly aria-readonly="true"></div>
+    <div class="field"><label for="mWeight" title="How far to trust BettingPros' model over the market price when sizing. 0 = market only, 1 = model only.">Model weight (0–1)</label><input autocomplete="off" id="mWeight" type="number" value="0.35" step="0.05" min="0" max="1"></div>
+    <div class="field"><label for="gameCapPct" title="Most you'll have riding on one game, as a % of your bankroll (2% of $1000 = $20). The same in every mode.">Max per game % of bankroll</label><input autocomplete="off" id="gameCapPct" type="number" value="2" step="0.5" min="0"></div>
+    <div class="field"><label for="dayMaxPct" title="Most you'll stake on one day's games — everything together: the API board, the pasted Market EV page and your exchange fills — as a % of bankroll. The same in every mode. 0 turns it off.">Daily max % (everything)</label><input autocomplete="off" id="dayMaxPct" type="number" value="10" step="1" min="0"></div>
+    <div class="field" style="display:none"><label for="dayMaxMevPct">(v3.10 paste max — no longer used)</label><input autocomplete="off" id="dayMaxMevPct" type="number" value="50" step="5" min="0"></div>
+  </div>
+  <details class="help" data-help="stake-how"><summary>How stakes are sized</summary><p class="hint" style="margin:12px 0 0"><b>One daily max for everything</b> (v3.11): the API board, the pasted Market EV page and exchange fills all count against the same %, so a big paste can't stack on top of the board. Stakes size off a blend: the market's no-vig price pulled toward BettingPros' number by the model weight (0.35 = mostly market). If there's no market price for a bet, the model number is used with the haircut. Bets on a game you already have money on are trimmed so the game stays under the per-game max.</p></details>   <!-- v4.25: a drop-down -->
+</details>
+ 
+<details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
+  <summary><h2>Sweet spot &amp; outliers <span class="sub">what gets the 🎯 badge, what counts as an outlier, risk bets</span></h2></summary>
+  <details class="help" data-help="sweet-how"><summary>What these change</summary><p class="hint">The sweet spot only marks rows. The outlier and risk-bet settings change stakes: an outlier is capped at the minimum, and one that is also below the market is skipped unless it fits the risk-bet allowance.</p></details>   <!-- v4.25: a drop-down -->
+  <div class="sweetbar">
+    <label>Stars ≥ <input autocomplete="off" type="number" id="swStars" value="3" min="1" max="5" step="1"></label>
+    <label title="La Contadora's EV: after fees, with the market blended in (since v4.50; before, the model's own EV)">+EV <input autocomplete="off" type="number" id="swNetMin" value="2" step="0.5"> to <input autocomplete="off" type="number" id="swNetMax" aria-label="+EV up to (%)" value="10" step="0.5">%</label>
+    <label>Odds <input autocomplete="off" type="number" id="swOMin" value="-150" step="10"> to <input autocomplete="off" type="number" id="swOMax" aria-label="Odds up to" value="150" step="10"></label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="When the market's no-vig price is known, the offered price has to beat it"><input autocomplete="off" type="checkbox" id="swMkt" checked style="width:15px;height:15px;accent-color:var(--accent)"> Must beat market price</label>
+    <label title="Treated as the model disagreeing with the market, not an edge">Outlier: EV over <input autocomplete="off" type="number" id="swOutlier" value="15" step="1">% or model <input autocomplete="off" type="number" id="swGap" aria-label="Outlier: model points over market" value="8" step="1"> pts over market</label>
+    <label title="An outlier that's also below the market price is skipped — except for a few small 'risk bets' a day, the closest ones to the market. 0 turns them off.">Risk bets: up to <input autocomplete="off" type="number" id="swRiskN" value="2" min="0" step="1"> a day at the minimum, if no worse than <input autocomplete="off" type="number" id="swRiskGap" aria-label="Risk bets: no worse than (points)" value="3" min="0" step="0.5">% below market</label>
+    <label title="Outliers that still beat the market are held to the minimum stake; this caps how many a day (best first, counting ones already logged). 0 = none. You can still log one past it.">Outliers: up to <input autocomplete="off" type="number" id="swOutN" value="5" min="0" step="1"> a day</label>
+  </div>
+</details>
+ 
+<details class="panel fold" id="apPanel" data-lv="god">   <!-- v5.33 (owner 2026-11-25: "make it AUTOMATIC"; "after each day, it needs to ask me... Proceed?"): what your Worker knows about auto bets, the daily Proceed, the kill switch, and the switch for automatic sending -->
+  <summary><h2>🚀 Autopilot <span class="sub">your Worker places Novig limit orders inside hard limits · you say Proceed each day</span></h2></summary>
+  <div id="apBody" class="meta" style="margin-top:8px">Open this panel, then press Refresh.</div>
+  <div id="apTabsRow" class="meta" style="margin-top:8px"><b>The Autopilot may send from these tabs</b> (the same ones shown greenish on the Board; change them as the seasons and your results change): <span id="apTabsBoxes"></span></div>   <!-- v5.97 -->
+  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+    <button type="button" class="act" id="apCheck">Check now</button>
+    <button type="button" class="ghost" id="apRefresh">⟳ Refresh</button>
+    <button type="button" class="act" id="apProceed">Proceed for today</button>
+    <button type="button" class="ghost" id="apStop">Stop (kill switch)</button>
+    <button type="button" class="ghost" id="apResume">Resume</button>
+  </div>
+  <label class="bar-check" style="margin-top:8px"><input autocomplete="off" type="checkbox" id="apAuto"> Send approved Novig picks to the Worker automatically while it is armed today (the Worker keeps going after this tab has been open; it also needs your Proceed each day)</label>
+  <label class="bar-check" style="margin-top:4px"><input autocomplete="off" type="checkbox" id="apAutoPx"> Also send approved ProphetX picks (the Board's stake, up to your Autopilot most-per-bet setting). Needs ProphetX ON for the Autopilot (control page) and one manual ProphetX order filled first.</label>
+  <div class="meta" id="acBox" style="margin-top:8px"><b>Most automatic bets a day</b> (0 = no cap) <input autocomplete="off" type="number" id="acCap" min="0" max="200" step="1" value="0" style="width:70px" aria-label="Most automatic bets a day, 0 means no cap"> <label style="white-space:nowrap"><input autocomplete="off" type="checkbox" id="acAp" checked> count Autopilot</label> <div class="meta">A system that is not ticked is not counted and not held back. Auto bet $1 and Bet all approved count as automatic bets.</div><div id="acLine" role="status"></div></div>   <!-- v5.140; v5.141: up to 200, as the Worker accepts; v5.141 (re-review S4): the tick meaning said under the ticks -->   <!-- v5.168 (owner 2026-12-09: "remove all remnants"): the second tick went with the removed Worker scanner; the cap counts the Autopilot -->
+  <div class="meta" style="margin-top:8px"><a href="control.html" target="_blank" rel="noopener" id="apCtl">Open the control page</a> (the dashboard: status, today's orders, Proceed, Stop, simple questions)</div>
+  <div id="apReport" class="meta" style="margin-top:8px"></div>
+  <div id="apSamson" class="meta" style="margin-top:8px"></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button type="button" class="ghost" id="apMathBtn">Check the Worker’s math</button><span class="meta">Autopilot tool, Stage 1: the Worker scores this board with La Contadora’s formulas and the page checks it gets the same numbers.</span></div>
+  <div id="apMath" class="meta" role="status" aria-live="polite" style="margin-top:4px"></div>
+  <label class="bar-check"><input autocomplete="off" type="checkbox" id="olOn"> Fill the Board from the Worker’s saved loads when I open the page (free: no BettingPros calls)</label><div class="meta" id="olLine" role="status"></div>   <!-- v5.68 -->
+  <div class="meta" style="margin-top:10px"><b>Load the board by itself</b> (Autopilot tool, Stage 0). Off until you turn it on. It uses your daily BettingPros calls, so it has hard limits.</div>
+  <label class="bar-check"><input autocomplete="off" type="checkbox" id="alAuto"> Press Load for me while Autopilot is armed today (this tab must stay open)</label>
+  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="meta">At most <input autocomplete="off" type="number" id="alMax" min="1" max="20" step="1" style="width:56px"> loads a day</label><label class="meta">Never go below <input autocomplete="off" type="number" id="alRes" min="0" max="49" step="1" style="width:56px"> calls left</label><label class="meta">Between <input autocomplete="off" type="number" id="alFrom" min="0" max="23" step="1" style="width:52px"> and <input autocomplete="off" type="number" id="alTo" min="1" max="24" step="1" style="width:52px"> o'clock (Chicago)</label></div>
+  <div id="alLine" class="meta" role="status" style="margin-top:4px"></div>
+  <div id="ldcLine" class="meta" role="status" style="margin-top:6px"></div>   <!-- v5.139: the all-day load cycle: status, Stop all, last ran -->
+  <div id="apNow" class="meta" role="status" aria-live="polite" style="margin-top:6px"></div>
+  <div id="apLook" class="meta"></div>
+  <div class="meta" id="apMsg" role="status"></div>
+</details>
+<div class="panel" id="brainCtlPanel" data-lv="god">   <!-- v5.169: the Autopilot settings kept on your Worker, from the control page (control.html?part=brain); the Auto tab no longer shows them -->
+  <h2>🚀 The Autopilot on your Worker <span class="sub">bet size and daily limit · stake per book · chance window · brake</span></h2>
+  <iframe id="brainCtl" title="The Autopilot settings on your Worker" src="about:blank" style="width:100%;height:1100px;border:0;border-radius:10px;background:#0b0b0d"></iframe>
+</div>
+</div>   <!-- v5.169: end of the Brain tab -->
 <div class="view" id="v-settings">
 <details class="panel fold" id="srcSettings" data-lv="god">   <!-- v3.54: moved here from the header; v3.57: the sources went back to the main page, the passphrase stays -->  <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
   <summary><h2>Connect <span class="sub">your Worker and passphrase · test it for free</span></h2></summary>   <!-- v4.38: Augi's Connect screen -->
@@ -2801,12 +2912,15 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <div class="cr-grid" id="crGrid"></div>
   <div class="row" style="margin-top:10px"><button type="button" class="ghost sm" id="crRefresh">⟳ Refresh (free)</button> <span class="meta" id="crMsg" role="status"></span></div>
 </details>
-<div class="panel rg-panel" id="rulesGlance" data-lv="god">   <!-- v4.38: Augi's rules layout: everything La Contadora uses, in one place -->
-  <h2>Your rules at a glance <span class="cn-chip">saved in this browser · no secrets</span></h2>
-  <div class="rg-grid" id="rgGrid"></div>
+<div class="panel" id="brainMoved" data-lv="god">   <!-- v5.169 (owner 2026-12-10: "build the Brain tab settings next"; 12/09: "a tab where the brain lives. only 1 place"): the betting rules moved to the Brain tab; nothing here changes a number -->
+  <h2>🧠 The betting rules moved to the Brain tab</h2>
+  <p class="hint">Your rules at a glance, Screens (odds range, EV floor, books, fees), Stake sizing (bankroll and Kelly), Sweet spot &amp; outliers and the 🚀 Autopilot are now on the 🧠 Brain tab, the one place they are changed. The Autopilot’s limits on your Worker (bet size and daily limit, stake per book, chance window, brake) are there too. Moving them changed no number.</p>
+  <button type="button" class="act" id="brainGo">Open 🧠 Brain</button>
+</div>
+<div class="panel" id="storagePanel" data-lv="god">   <!-- v5.169: the storage line and the Board redraw log stay on Settings (they were in Your rules at a glance) -->
+  <h2>This browser’s storage <span class="sub">and the Board redraw log</span></h2>
   <p class="hint storage-use" id="storageUse" role="status"></p><div class="hint" id="storageTop"></div><button type="button" class="ghost sm" id="storageFree">Free space (rebuildable caches only)</button><!-- v5.25 (ENG-2): how full this browser’s storage is -->
   <details class="rdlog" id="rdLog"><summary>Board redraw log (to find what makes a row shift)</summary><p class="hint">Each line is one redraw of the Board and what asked for it. If a row keeps shifting, open this, tap Copy and send it to El Capataz.</p><button type="button" class="ghost sm" id="rdCopy">Copy</button> <button type="button" class="ghost sm" id="rdClear">Clear</button><pre id="rdLogBox"></pre></details><!-- v5.63 -->
-  <p class="hint" style="margin:6px 0 0">Change any of them in Screens and Stake sizing below; this updates as you type. A mode does not change any of them. Each tab lists only its own bets, by La Contadora’s chance: 75%+ = High Cover + Heavy Favorite (75%+), 70–75% = Strong (70–75%), 65–70% = Solid (65–70%), 60–65% = Lean (60–65%), 55–60% = Slight Lean (55–60%), 50–55% = On the Line (50–55%)<!-- v5.16 (owner: more tabs) -->, 45–50% = Coin Flip (45–50%), under 45% = Unlikely (under 45%). The ones that just missed and the Hail Marys are not offered as bets: they stay in 👀 Watch, and you can log one yourself with + Add a bet.<!-- v5.13 (owner: no daily 45–50%/under 45% bets) --></p>
 </div>
 <div class="panel plan-panel" id="planPanel" data-lv="god">   <!-- v5.10 (owner, Sun 11/15: "id say 11/11 ... BUILD IT ALL"): My plan, a reminder only (saved and synced with the settings) -->
   <h2>My plan <span class="sub">a reminder only</span></h2>
@@ -2880,35 +2994,6 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <details class="help" data-help="sync"><summary>How sync works</summary><p class="hint">One copy of your bet log lives in your Cloudflare store. Any device with the screener passphrase <b>and</b> this password sees the same bets, baits and settings. Changes upload a few seconds after you make them; other devices pick them up when they open or come back to the page, and once a minute while it's open — Wi-Fi or cellular.</p><p class="hint" style="margin-top:8px"><b>Synced:</b> bet log, removed bets, parlay marks, Parole baits, which book fills are matched, your settings (bankroll, La Contadora's rules, fees) and the last board you loaded with its grading history. <b>Stays on each device:</b> the screener passphrase, this password, theme, team logos.</p><p class="hint" style="margin-top:4px"><b>First time:</b> on the Mac run <code>cd ~/prop-bet-api</code>, then <code>npx wrangler secret put SYNC_KEY</code> (type the password you picked — it never goes in chat or code), then <code>npx wrangler deploy</code>. Turn it on here on the PC first (its log becomes the cloud copy), then on the phone. Lost a device? Run the secret command again with a new password.</p></details>   <!-- v4.25: a drop-down (the three notes were always open) -->
   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="ghost sm" id="syncBak">Cloud backups…</button><span class="meta" id="syncBakList"></span></div>
 </details>
-<details class="panel fold" id="apPanel" data-lv="god">   <!-- v5.33 (owner 2026-11-25: "make it AUTOMATIC"; "after each day, it needs to ask me... Proceed?"): what your Worker knows about auto bets, the daily Proceed, the kill switch, and the switch for automatic sending -->
-  <summary><h2>🚀 Autopilot <span class="sub">your Worker places Novig limit orders inside hard limits · you say Proceed each day</span></h2></summary>
-  <div id="apBody" class="meta" style="margin-top:8px">Open this panel, then press Refresh.</div>
-  <div id="apTabsRow" class="meta" style="margin-top:8px"><b>The Autopilot may send from these tabs</b> (the same ones shown greenish on the Board; change them as the seasons and your results change): <span id="apTabsBoxes"></span></div>   <!-- v5.97 -->
-  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
-    <button type="button" class="act" id="apCheck">Check now</button>
-    <button type="button" class="ghost" id="apRefresh">⟳ Refresh</button>
-    <button type="button" class="act" id="apProceed">Proceed for today</button>
-    <button type="button" class="ghost" id="apStop">Stop (kill switch)</button>
-    <button type="button" class="ghost" id="apResume">Resume</button>
-  </div>
-  <label class="bar-check" style="margin-top:8px"><input autocomplete="off" type="checkbox" id="apAuto"> Send approved Novig picks to the Worker automatically while it is armed today (the Worker keeps going after this tab has been open; it also needs your Proceed each day)</label>
-  <label class="bar-check" style="margin-top:4px"><input autocomplete="off" type="checkbox" id="apAutoPx"> Also send approved ProphetX picks (the Board's stake, up to your Autopilot most-per-bet setting). Needs ProphetX ON for the Autopilot (control page) and one manual ProphetX order filled first.</label>
-  <div class="meta" id="acBox" style="margin-top:8px"><b>Most automatic bets a day</b> (0 = no cap) <input autocomplete="off" type="number" id="acCap" min="0" max="200" step="1" value="0" style="width:70px" aria-label="Most automatic bets a day, 0 means no cap"> <label style="white-space:nowrap"><input autocomplete="off" type="checkbox" id="acAp" checked> count Autopilot</label> <div class="meta">A system that is not ticked is not counted and not held back. Auto bet $1 and Bet all approved count as automatic bets.</div><div id="acLine" role="status"></div></div>   <!-- v5.140; v5.141: up to 200, as the Worker accepts; v5.141 (re-review S4): the tick meaning said under the ticks -->   <!-- v5.168 (owner 2026-12-09: "remove all remnants"): the second tick went with the removed Worker scanner; the cap counts the Autopilot -->
-  <div class="meta" style="margin-top:8px"><a href="control.html" target="_blank" rel="noopener" id="apCtl">Open the control page</a> (the dashboard: status, today's orders, Proceed, Stop, simple questions)</div>
-  <div id="apReport" class="meta" style="margin-top:8px"></div>
-  <div id="apSamson" class="meta" style="margin-top:8px"></div>
-  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button type="button" class="ghost" id="apMathBtn">Check the Worker’s math</button><span class="meta">Autopilot tool, Stage 1: the Worker scores this board with La Contadora’s formulas and the page checks it gets the same numbers.</span></div>
-  <div id="apMath" class="meta" role="status" aria-live="polite" style="margin-top:4px"></div>
-  <label class="bar-check"><input autocomplete="off" type="checkbox" id="olOn"> Fill the Board from the Worker’s saved loads when I open the page (free: no BettingPros calls)</label><div class="meta" id="olLine" role="status"></div>   <!-- v5.68 -->
-  <div class="meta" style="margin-top:10px"><b>Load the board by itself</b> (Autopilot tool, Stage 0). Off until you turn it on. It uses your daily BettingPros calls, so it has hard limits.</div>
-  <label class="bar-check"><input autocomplete="off" type="checkbox" id="alAuto"> Press Load for me while Autopilot is armed today (this tab must stay open)</label>
-  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="meta">At most <input autocomplete="off" type="number" id="alMax" min="1" max="20" step="1" style="width:56px"> loads a day</label><label class="meta">Never go below <input autocomplete="off" type="number" id="alRes" min="0" max="49" step="1" style="width:56px"> calls left</label><label class="meta">Between <input autocomplete="off" type="number" id="alFrom" min="0" max="23" step="1" style="width:52px"> and <input autocomplete="off" type="number" id="alTo" min="1" max="24" step="1" style="width:52px"> o'clock (Chicago)</label></div>
-  <div id="alLine" class="meta" role="status" style="margin-top:4px"></div>
-  <div id="ldcLine" class="meta" role="status" style="margin-top:6px"></div>   <!-- v5.139: the all-day load cycle: status, Stop all, last ran -->
-  <div id="apNow" class="meta" role="status" aria-live="polite" style="margin-top:6px"></div>
-  <div id="apLook" class="meta"></div>
-  <div class="meta" id="apMsg" role="status"></div>
-</details>
 <details class="panel fold" id="aiPanel" data-lv="god">   <!-- v5.15 (AI helper; owner 11/15: "its only for me now." · "LETS CHOOSE SONNET"): off until the Worker says it is set up; closed until tapped -->
   <summary><h2>✨ AI helper <span class="sub">reads slips, screenshots, news and results for you to check · it never decides a bet or a stake</span></h2></summary>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">
@@ -2957,62 +3042,6 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   </div>
   <div id="tlList" class="tl-list"></div>
 </details>
-<details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
-  <summary><h2>Screens <span class="sub">odds range, EV floor, books, fees</span></h2></summary>
-  <p class="hint">A bet has to clear all of these. Widening them until something appears is how you end up on the rows that only look good.</p>
-  <div class="grid">
-    <div class="field"><label for="oMin">Odds floor</label><input autocomplete="off" id="oMin" type="number" value="-300" step="5"></div>
-    <div class="field"><label for="oMax">Odds ceiling</label><input autocomplete="off" id="oMax" type="number" value="500" step="5"></div>
-    <div class="field"><label for="eMin">Net EV floor %</label><input autocomplete="off" id="eMin" type="number" value="1.5" step="0.5"></div>
-    <div class="field"><label for="eMax">Gross EV ceiling %</label><input autocomplete="off" id="eMax" type="number" value="40" step="0.5"></div>
-    <div class="field"><label for="devig">Devig tolerance %</label><input autocomplete="off" id="devig" type="number" value="2" step="0.5"></div>
-  </div>
-  <div class="field" style="margin-top:13px">
-    <label>Books you bet — tap to turn on (green ✓ = you bet it). None on and nothing typed = all books</label>
-    <div id="bookChecks" class="book-checks"></div>
-    <label for="books" class="meta" style="margin-top:6px">Others, or edit by hand (comma separated)</label>
-    <input autocomplete="off" id="books" type="text" value="DraftKings, Polymarket, Novig, Kalshi" spellcheck="false">
-  </div>
-  <div class="checks">
-    <label><input autocomplete="off" type="checkbox" id="cDeriv" checked> No quarter or half markets</label>
-    <label><input autocomplete="off" type="checkbox" id="cProp" checked> No college player props</label>
-    <label><input autocomplete="off" type="checkbox" id="cDfs" checked> No DFS pick'em</label>
-    <label><input autocomplete="off" type="checkbox" id="cShow"> Show the rejects</label>
-    <label><input autocomplete="off" type="checkbox" id="cHideStarted"> Hide games already started/final</label>
-    <label title="While the app is open: a banner at the top, a short sound, and a notification from your browser (even from another tab), once for each new ◎ Perfecta. It reads nothing extra from any API."><input autocomplete="off" type="checkbox" id="cPerfNotify"> 🔔 Tell me when a new ◎ Perfecta shows up</label> <span class="meta" id="perfNotifyNote"></span>   <!-- v4.80 -->
-  </div>
-  <details>
-    <summary>Platform fees — verify these on each site before trusting a net number</summary>
-    <div class="grid" style="margin-top:12px">
-      <div class="field"><label for="fKalshi">Kalshi % of price</label><input autocomplete="off" id="fKalshi" type="number" value="7" step="0.5"></div>
-      <div class="field"><label for="fProphet">ProphetX % of net gains</label><input autocomplete="off" id="fProphet" type="number" value="2" step="0.25"></div>
-      <div class="field"><label for="fPoly" title="Charged as 6.95% × (1 − price) of what you put up, the same way as Kalshi (not a flat 6.95% of the price).">Polymarket US % of price (× (1 − price))</label><input autocomplete="off" id="fPoly" type="number" value="6.95" step="0.05"></div>
-      <div class="field"><label for="fNovig" title="Novig charges the side that takes a price (a resting order pays nothing). Before the game it is 3% × price × (1 − price) per contract, which is 3% × (1 − price) of what you put up; once the game has started it is 6% × (1 − price). The screener adds that itself (v5.130). This box is only an extra on top, so leave it at 0.">Novig % of stake (extra)</label><input autocomplete="off" id="fNovig" type="number" value="0" step="0.25"><div class="meta" id="fNovigNote" hidden style="color:var(--loss)">v5.131: this is not 0. The Novig fee (3% before the game, 6% live) is already counted by itself, so this box charges Novig twice. Set it to 0 unless you want an extra margin.</div></div>
-      <div class="field"><label for="fFliff">Fliff % of stake</label><input autocomplete="off" id="fFliff" type="number" value="0" step="0.25"></div>
-      <div class="field"><label for="fFdp" title="FanDuel Predicts charges a fee on the potential payout (shown on the slip before you confirm). 2 is the higher of what reviews report — change it to what your slips show.">FanDuel Predicts % of payout</label><input autocomplete="off" id="fFdp" type="number" value="2" step="0.25"></div>
-      <div class="field"><label for="fBook">Licensed books % of stake</label><input autocomplete="off" id="fBook" type="number" value="0" step="0.25"></div>
-    </div>
-    <p class="hint" style="margin:12px 0 0">Kalshi runs on a curve rather than a flat rate: <strong>7% × price × (1 − price)</strong> per contract, which is <strong>7% × (1 − price)</strong> of what you put up. A short favorite costs about 2.3%, an even-money bet 3.5%, a +400 longshot 5.6%. The fee is charged on top of the contract cost, so net EV is <strong>(gross − fee) ÷ (1 + fee)</strong>. Kalshi’s own rounding of that fee is unverified (one taker order showed no round-up); the board sizes Kalshi orders in 0.01 shares and rounds the fee up to the next cent there only, as a safety buffer, while EV uses the smooth curve.<!-- v5.05 (Los Desconfiados): was "Kalshi also rounds each order’s fee up to the next cent; the board includes that when it counts whole contracts" --><br><b>Polymarket US</b> uses the same curve at <strong>6.95%</strong> (since Sep 17, 2026 — your Oct 25 Kenneth Walker fill paid $0.16 on 9.28 shares at 49¢, which is 6.95%). <b>Novig</b> is free before the game; once it's live, takers pay <strong>6% × price × (1 − price)</strong> (from Novig's own market data) — added automatically for live bets in + Add a bet and the bet editor.</p>
-  </details>
-</details>
-
-<details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
-  <summary><h2>Stake sizing <span class="sub">bankroll and Kelly</span></h2></summary>
-  <p class="hint">Kelly scales a bet to its edge. The haircut shrinks that edge first, because the fair values behind it move and the biggest ones move most. The two multiply: Kelly 0.25 with a haircut of 0.5 stakes 0.125 of what full Kelly would. What survives gets clamped to the range you actually bet in.</p>
-  <div class="grid">
-    <div class="field"><label for="bank">Bankroll $</label><input autocomplete="off" id="bank" type="number" value="1000" step="25"></div>
-    <div class="field"><label for="kelly">Kelly fraction</label><input autocomplete="off" id="kelly" type="number" value="0.25" step="0.05"></div>
-    <div class="field"><label for="shrink">Edge haircut (0–1)</label><input autocomplete="off" id="shrink" type="number" value="0.5" step="0.1" min="0" max="1"></div>
-    <div class="field"><label for="sMin" title="Follows your bankroll: 0.2% of it, rounded to the nearest $0.50, never under $1. Change the Bankroll to change it.">Smallest bet $ <small>(0.2% of bankroll)</small></label><input autocomplete="off" id="sMin" type="number" value="2.00" step="0.5" readonly aria-readonly="true"></div>   <!-- v5.168 (owner 12/09: "follow the bankroll") -->
-    <div class="field"><label for="sMax" title="Follows your bankroll: 1% of it, rounded to the nearest $0.50, never under $1. Change the Bankroll to change it.">Largest bet $ <small>(1% of bankroll)</small></label><input autocomplete="off" id="sMax" type="number" value="10.00" step="0.5" readonly aria-readonly="true"></div>
-    <div class="field"><label for="mWeight" title="How far to trust BettingPros' model over the market price when sizing. 0 = market only, 1 = model only.">Model weight (0–1)</label><input autocomplete="off" id="mWeight" type="number" value="0.35" step="0.05" min="0" max="1"></div>
-    <div class="field"><label for="gameCapPct" title="Most you'll have riding on one game, as a % of your bankroll (2% of $1000 = $20). The same in every mode.">Max per game % of bankroll</label><input autocomplete="off" id="gameCapPct" type="number" value="2" step="0.5" min="0"></div>
-    <div class="field"><label for="dayMaxPct" title="Most you'll stake on one day's games — everything together: the API board, the pasted Market EV page and your exchange fills — as a % of bankroll. The same in every mode. 0 turns it off.">Daily max % (everything)</label><input autocomplete="off" id="dayMaxPct" type="number" value="10" step="1" min="0"></div>
-    <div class="field" style="display:none"><label for="dayMaxMevPct">(v3.10 paste max — no longer used)</label><input autocomplete="off" id="dayMaxMevPct" type="number" value="50" step="5" min="0"></div>
-  </div>
-  <details class="help" data-help="stake-how"><summary>How stakes are sized</summary><p class="hint" style="margin:12px 0 0"><b>One daily max for everything</b> (v3.11): the API board, the pasted Market EV page and exchange fills all count against the same %, so a big paste can't stack on top of the board. Stakes size off a blend: the market's no-vig price pulled toward BettingPros' number by the model weight (0.35 = mostly market). If there's no market price for a bet, the model number is used with the haircut. Bets on a game you already have money on are trimmed so the game stays under the per-game max.</p></details>   <!-- v4.25: a drop-down -->
-</details>
-
 <details class="panel fold" id="sportsPanel" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
   <summary><h2>🌎 Sports <span class="sub">your default sport · every league BettingPros has · year-round</span></h2></summary>
   <div class="pl-form" style="align-items:flex-end">
@@ -3023,20 +3052,6 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   </div>
   <div id="bpSportsOut" style="margin-top:8px"></div>
   <details class="help" data-help="sports-how"><summary>How the list is sorted, and soccer grading</summary><p class="hint">The sport list is sorted by the next game (ESPN, free): sports playing soonest on top, off-season ones at the bottom marked <i>no games</i>. A load for a sport with no game in the next 24 hours is skipped so it doesn't spend calls (you can still load it anyway). Soccer is graded on regular time (90' + stoppage): extra time and penalties don't count, a draw loses a team's moneyline, and quarter-goal handicaps (±0.25 / ±0.75) are left for you to grade.</p></details>   <!-- v4.25: a drop-down -->
-</details>
-
-<details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
-  <summary><h2>Sweet spot &amp; outliers <span class="sub">what gets the 🎯 badge, what counts as an outlier, risk bets</span></h2></summary>
-  <details class="help" data-help="sweet-how"><summary>What these change</summary><p class="hint">The sweet spot only marks rows. The outlier and risk-bet settings change stakes: an outlier is capped at the minimum, and one that is also below the market is skipped unless it fits the risk-bet allowance.</p></details>   <!-- v4.25: a drop-down -->
-  <div class="sweetbar">
-    <label>Stars ≥ <input autocomplete="off" type="number" id="swStars" value="3" min="1" max="5" step="1"></label>
-    <label title="La Contadora's EV: after fees, with the market blended in (since v4.50; before, the model's own EV)">+EV <input autocomplete="off" type="number" id="swNetMin" value="2" step="0.5"> to <input autocomplete="off" type="number" id="swNetMax" aria-label="+EV up to (%)" value="10" step="0.5">%</label>
-    <label>Odds <input autocomplete="off" type="number" id="swOMin" value="-150" step="10"> to <input autocomplete="off" type="number" id="swOMax" aria-label="Odds up to" value="150" step="10"></label>
-    <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="When the market's no-vig price is known, the offered price has to beat it"><input autocomplete="off" type="checkbox" id="swMkt" checked style="width:15px;height:15px;accent-color:var(--accent)"> Must beat market price</label>
-    <label title="Treated as the model disagreeing with the market, not an edge">Outlier: EV over <input autocomplete="off" type="number" id="swOutlier" value="15" step="1">% or model <input autocomplete="off" type="number" id="swGap" aria-label="Outlier: model points over market" value="8" step="1"> pts over market</label>
-    <label title="An outlier that's also below the market price is skipped — except for a few small 'risk bets' a day, the closest ones to the market. 0 turns them off.">Risk bets: up to <input autocomplete="off" type="number" id="swRiskN" value="2" min="0" step="1"> a day at the minimum, if no worse than <input autocomplete="off" type="number" id="swRiskGap" aria-label="Risk bets: no worse than (points)" value="3" min="0" step="0.5">% below market</label>
-    <label title="Outliers that still beat the market are held to the minimum stake; this caps how many a day (best first, counting ones already logged). 0 = none. You can still log one past it.">Outliers: up to <input autocomplete="off" type="number" id="swOutN" value="5" min="0" step="1"> a day</label>
-  </div>
 </details>
 
 <details class="panel fold" data-lv="god">   <!-- v4.95: closed until tapped (Alonzo: "if its a drop down, dont open it by default, unless told to") -->
@@ -3422,7 +3437,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.168';
+const SCREENER_VERSION='v5.169';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -3467,7 +3482,7 @@ const EASY_REGISTRY=[
   ['Connection note and books-not-read warning','Top of the page','god','About the Worker passphrase and exchange reads.','#fillWarn'],
   ['Connect (Worker and passphrase)','Settings','god','Keys and passphrase never show to customers.','#srcSettings'],
   ['API credits and usage','Settings','god','The owner’s allowances.','#credPanel'],
-  ['Your rules at a glance','Settings','god','A read-only view of the owner’s screens and sizing.','#rulesGlance'],
+  ['Your rules at a glance','Brain','god','A read-only view of the owner’s screens and sizing.','#rulesGlance'],
   ['My plan','Settings','god','The owner’s daily reminder.','#planPanel'],
   ['Schedule (Scout, Sentinels, alerts)','Settings','god','Runs while the page is open (personal edition).','#schedPanel'],
   ['Jarvis (pop-ups of approved bets by your weekly plan)','Settings','god','The owner’s routine and AI credit (personal edition).','#jarvisPanel'],   // v5.27
@@ -3475,9 +3490,9 @@ const EASY_REGISTRY=[
   ['Your bets on every device (sync)','Settings','god','Sync password and the Worker store.','#syncPanel'],
   ['AI helper','Settings','god','The AI switch; the owner’s personal edition.','#aiPanel'],
   ['Your exchange bets','Settings','god','Read-only Kalshi, Polymarket US and Novig accounts.','#myBooksPanel'],
-  ['Screens (odds range, floors, fees)','Settings','god','The decision rules: never a customer dial.','#oMin'],
-  ['Money set aside','Settings, Stake sizing','easy','The one sizing number Easy shows. Kelly and caps stay God.','#bank'],
-  ['My apps (books I use)','Settings, Screens','easy','Which books the person bets at.','#bookChecks'],
+  ['Screens (odds range, floors, fees)','Brain','god','The decision rules: never a customer dial.','#oMin'],
+  ['Money set aside','Brain, Stake sizing','easy','The one sizing number Easy shows. Kelly and caps stay God.','#bank'],
+  ['My apps (books I use)','Brain, Screens','easy','Which books the person bets at.','#bookChecks'],
   ['Sports list','Settings','god','Default sport and every league.','#sportsPanel'],
   ['Team logos','Settings','god','Your own logo for any team.','#teamLogoPanel'],
   ['Bet calendar and bet tools','Bet log','god','Calendar, CSV, backup, restore, Send my log.','#lcPanel'],
@@ -3931,7 +3946,7 @@ async function caApQuotes(){ try{ if(!autoOn()) return; const rows=(lastRows||[]
 async function caPicksPush(force){ try{ if(!(SY && SY.key) || (document.hidden && !force)) return; if(!(lastRows && lastRows.length)) return; await caApQuotes(); try{ if(autoOn() && !(acSavedCap() && acDirty()) && Date.now()-Math.max(+apAt||0, +((window._acW||{}).at)||0, +window._acTry||0)>300000){ window._acTry=Date.now(); await apStatusLoad(true); } }catch(_){}   /* v5.141 (re-review 3 nit): the attempt is stamped, so a failed status read also waits 5 minutes */   /* v5.141 (re-review S1): a Worker cap older than 5 minutes is read again before the pick list uses it (the same status call the Autopilot makes; at most once in 5 minutes, only with Automatic sending on) */ const body=caPicksBody(), sig=JSON.stringify([body.picks.map(p=>[p.key,p.stake,p.okUpTo,p.ap,p.ref]), body.mine, body.dayUsed, body.mineGames.length]), now=Date.now(); if(!force && sig===window._caPSig && now-(window._caPAt||0)<300000) return; const r=await apFetch('/ca/picks','POST',body); if(r && r.j && r.j.ok){ window._caPSig=sig; window._caPAt=now; } else window._caErr=(r&&r.j&&r.j.error)||('status '+(r&&r.status)); }catch(e){ window._caErr=String((e&&e.message)||e).slice(0,80); } }
 try{ setTimeout(()=>{ caSettingsPush(); setInterval(()=>{ caSettingsPush(); caPicksPush(); }, 60000); }, 25000); }catch(e){}
 document.addEventListener('click', e=>{ const ch=e.target.closest && e.target.closest('#autoChip'); if(ch){ const tb=document.querySelector('.tab[data-view="v-auto"]'); if(tb){ e.preventDefault(); tb.click(); } return; }   /* v5.97: the header button opens the Auto tab (and the Auto tab has a Board button back) */
-  const t=e.target.closest && e.target.closest('.tab[data-view="v-auto"]'); if(!t) return; const fr=document.getElementById('autoFrame'); if(fr && !/control\.html/.test(fr.getAttribute('src')||'')) fr.setAttribute('src','control.html'); });   /* v5.97: the Auto tab loads the control page the first time it opens */
+  const t=e.target.closest && e.target.closest('.tab[data-view="v-auto"]'); if(!t) return; const fr=document.getElementById('autoFrame'); if(fr && !/control\.html/.test(fr.getAttribute('src')||'')) fr.setAttribute('src','control.html?part=auto'); });   /* v5.169: the Auto tab: the dashboard; its settings are on the Brain tab */   /* v5.97: the Auto tab loads the control page the first time it opens */
 function autoTabIds(){ return ['boring','tranqui','safe','parejo','volado','dado','lucky','clair']; }
 function autoSportOk(r){ try{ let sp=String(r&&r.sport||'').toUpperCase(); const o=JSON.parse(localStorage.getItem('mbev.autoSports')||'null'); if(!(o && typeof o==='object')) return true; if(['NFL','NBA','NHL','MLB','TENNIS','NCAAF','NCAAB','NCAAH'].indexOf(sp)<0){ const m=(typeof MORE_LEAGUES!=='undefined'?MORE_LEAGUES:[]).find(x=>x[0]===sp); const f=m?String(m[2]).toUpperCase():''; if(f==='BASKETBALL'||f==='HOCKEY'||f==='BASEBALL') sp=f; } return o[sp]!==false; }catch(e){ return false; } }   /* v5.99 (owner: the Autopilot chips match the Hands-free: Basketball, Hockey and Baseball cover the international leagues) */
 function autoTabs(){ try{ const a=JSON.parse(localStorage.getItem('mbev.autoTabs')||'null'); if(Array.isArray(a) && a.every(x=>autoTabIds().indexOf(x)>=0)) return a; }catch(e){} return ['tranqui','safe','parejo','volado','dado']; }   /* v5.97 (owner 2026-11-28: "it will be dynamic ... thousands of bets or within seasons"): the tabs the Autopilot may send from. The default is 70–75%, 65–70%, 60–65%, 55–60%, 50–55%; the owner can change the list in the Autopilot panel; a bad saved value falls back to the default. Hoisted (var above is set before any render). */   /* v5.92 (owner 2026-11-30): the tabs the Autopilot may send from, greenish; the list will change with time */
@@ -5702,7 +5717,7 @@ function lcRender(){ const cal=document.getElementById('lcCal'); if(!cal) return
     tile('▶ In play','$'+(x.playingAmt||0).toFixed(2),'lc-grey')+tile('⏳ To play','$'+(x.toPlayAmt||0).toFixed(2),'lc-grey')+tile('Open bets',x.open,'lc-grey')
     : tile('Bets',0)+tile('Staked','$0.00');
   const used=ds?(+ds.staked||0):0 /* v5.13 (Las Karens 11/15, item 4): exactly what the Hard stop counts (dayStats().staked of the game day): every bet of the day, parlay and pick’em entries and sold bets included, a free bet or free entry at $0. Before, parlays and sold bets were left out and a free bet counted ($45.00 shown with $65.01 staked) */ /* v5.00 (Karens: $12.50 here vs $10.50 in + Add a bet): parlays stay out of the daily max, as everywhere (poolOf, v2.73) */, mx=+cfg.dayMax||0, bar=document.getElementById('lcMax');
-  document.getElementById('lcMaxL').innerHTML=mx>0?'<b>$'+used.toFixed(2)+'</b> of your $'+mx.toFixed(2)+' daily max'+(used>=mx-1e-9?' · <b>reached</b>':' · $'+(mx-used).toFixed(2)+' left'):'Daily max is off (Settings › Stakes)';
+  document.getElementById('lcMaxL').innerHTML=mx>0?'<b>$'+used.toFixed(2)+'</b> of your $'+mx.toFixed(2)+' daily max'+(used>=mx-1e-9?' · <b>reached</b>':' · $'+(mx-used).toFixed(2)+' left'):'Daily max is off (🧠 Brain › Stake sizing)';
   bar.hidden=!(mx>0); bar.max=mx>0?mx:1; bar.value=Math.min(used,mx>0?mx:1);
   try{ const R=lcDayRows(lcDay), lb=document.getElementById('lcDayList'); if(lb){ lb.innerHTML=R.html; const ln=document.getElementById('lcDayN'); if(ln) ln.textContent='('+R.n+')'; } }catch(e){ console.error(e); }   /* v5.121 */
   const B=lcBands(lcBandAll?'all':lcDay, lcBandWho); document.getElementById('lcBandSub').textContent=B.n?'· '+B.n+' pick'+(B.n===1?'':'s')+(logged.some(b=>b.kind==='parlay' && (lcBandAll || gameDayOf(b)===lcDay) && bandWhoOk(b,lcBandWho))?' (each parlay leg counted as a pick; Reports counts tickets)':''):'';   /* v5.00 (Karens: calendar and Reports band counts differ) */
@@ -12440,7 +12455,7 @@ try{ cnPaint(); crPaint(); rgPaint();
   document.getElementById('cnTest').addEventListener('click',cnTest);
   document.getElementById('crRefresh').addEventListener('click',crRefresh);
   document.getElementById('passSave').addEventListener('click',()=>setTimeout(cnPaint,0));
-  const vs=document.getElementById('v-settings'); if(vs){ vs.addEventListener('input',()=>setTimeout(rgPaint,0)); vs.addEventListener('change',()=>setTimeout(rgPaint,0)); }
+  ['v-settings','v-brain'].forEach(vid=>{ const vs=document.getElementById(vid); if(vs){ vs.addEventListener('input',()=>setTimeout(rgPaint,0)); vs.addEventListener('change',()=>setTimeout(rgPaint,0)); } });   // v5.169: the rules moved to the Brain tab; they repaint as you type there
   const st=document.querySelector('.tab[data-view="v-settings"]'); if(st) st.addEventListener('click',()=>setTimeout(()=>{ cnPaint(); crPaint(); rgPaint(); },0));
 }catch(e){ console.error(e); }
 /* passphrase */
@@ -15592,18 +15607,20 @@ function autoSentGet(){ const d=todayCT(); let o={}; try{ o=JSON.parse(localStor
 function brainFlowHtml(c){ const bs=bankStakes(c.bank), m=x=>'$'+(+x).toFixed(2);
   return '<h3>How a bet goes from the Board to Novig</h3><ol class="brain-flow">'+
     '<li><b>The Board loads prices</b> (BettingPros, the books, Pinnacle). Settings › Sources.</li>'+
-    '<li><b>La Contadora</b> takes one careful chance: min(model, market + '+c.mWeight+' × (model − market)), and the EV after fees from it. Settings › Stake sizing (Model weight).</li>'+
-    '<li><b>Your screens</b>: odds '+(c.oMin>0?'+':'')+c.oMin+' to '+(c.oMax>0?'+':'')+c.oMax+', net EV at least '+(c.eMin*100).toFixed(1)+'%, gross EV at most '+(c.eMax*100).toFixed(0)+'%. Settings › Filters and rules.</li>'+
-    '<li><b>The stake</b>: '+m(c.bank)+' bankroll × Kelly '+c.kelly+' × (edge × haircut '+c.shrink+') ÷ odds, from '+m(bs.sMin)+' (0.2% of the bankroll) to '+m(bs.sMax)+' (1%). Under the smallest it is $0. Settings › Stake sizing.</li>'+
+    '<li><b>La Contadora</b> takes one careful chance: min(model, market + '+c.mWeight+' × (model − market)), and the EV after fees from it. Stake sizing below (Model weight).</li>'+
+    '<li><b>Your screens</b>: odds '+(c.oMin>0?'+':'')+c.oMin+' to '+(c.oMax>0?'+':'')+c.oMax+', net EV at least '+(c.eMin*100).toFixed(1)+'%, gross EV at most '+(c.eMax*100).toFixed(0)+'%. Screens below.</li>'+
+    '<li><b>The stake</b>: '+m(c.bank)+' bankroll × Kelly '+c.kelly+' × (edge × haircut '+c.shrink+') ÷ odds, from '+m(bs.sMin)+' (0.2% of the bankroll) to '+m(bs.sMax)+' (1%). Under the smallest it is $0. Stake sizing below.</li>'+
     '<li><b>APPROVED</b> only when every screen passes right now: a fresh price, not bet already, not started, no conflict. Only APPROVED cards are listed on the Board; the rest wait in the grey Not approved drawer, each with its reason.</li>'+
     '<li><b>The list goes to the Worker</b> every minute while this tab is open and in front (a Novig card whose only problem is an old tab price goes too, marked old). The Worker uses a list at most 3 hours old.</li>'+
-    '<li><b>The Worker places it</b> (the only automatic sender): it reads Novig itself and places only at or under La Contadora’s most (OK up to), within your Autopilot limits below, the chance tabs you allow, Stop and Proceed. ▶ Place it for me on a card sends that one now, by hand.</li></ol>'; }
+    '<li><b>The Worker places it</b> (the only automatic sender): it reads Novig itself and places only at or under La Contadora’s most (OK up to), within your Autopilot limits (🚀 The Autopilot on your Worker, below), the chance tabs you allow (🚀 Autopilot, below), Stop and Proceed (the Auto tab). ▶ Place it for me on a card sends that one now, by hand.</li></ol>'; }
 async function brainPaint(){ const el=document.getElementById('brainBody'); if(!el) return; let c; try{ c=cfgRead(); }catch(e){ el.textContent='The settings could not be read.'; return; }
-  let rules=''; try{ rgPaint(); const g=document.getElementById('rgGrid'); rules=g?g.innerHTML:''; }catch(e){}
-  el.innerHTML=brainFlowHtml(c)+'<h3>The Board’s rules <span class="meta">(set on Settings)</span></h3><div class="rg-grid brain-rules">'+rules+'</div><h3>The Autopilot’s limits <span class="meta">(set on the Auto tab › Limits; kept on your Worker)</span></h3><div id="brainAp" class="meta">Reading your Worker…</div>';
-  const ap=document.getElementById('brainAp'); if(!(typeof SY!=='undefined' && SY.on && SY.key)){ ap.textContent='Turn on sync (Settings, Your bets on every device) to read them.'; return; }
-  try{ const r=await apFetch('/autopilot/limits','GET'), n=r && r.j && r.j.now; if(!n){ ap.textContent='Your Worker did not answer just now.'; return; } const m=x=>x==null||!isFinite(+x)?'—':'$'+(+x).toFixed(2);
-    ap.innerHTML='<ul class="brain-ap"><li>Per day: <b>'+m(n.apDaily)+'</b></li><li>Most per bet: <b>'+m(n.apOrder)+'</b></li><li>Smallest bet: <b>'+m(n.apMin)+'</b></li><li>Allowed chance tabs: <b>'+esc(autoTabs().map(t=>(MODES[t]&&MODES[t].label)||t).join(', '))+'</b> (the Autopilot panel)</li></ul>'; }catch(e){ ap.textContent='Your Worker could not be read: '+String((e&&e.message)||e).slice(0,80); } }
+  try{ rgPaint(); }catch(e){}   /* v5.169: Your rules at a glance is on this tab itself now, so it is painted in place, not copied */
+  el.innerHTML=brainFlowHtml(c);
+  const fr=document.getElementById('brainCtl'); if(fr && !/control\.html/.test(fr.getAttribute('src')||'')) fr.setAttribute('src','control.html?part=brain'); }   /* v5.169: the Autopilot settings on your Worker, loaded the first time the tab opens */
+/* v5.169: Settings › Open 🧠 Brain, and screener links ending #brain, open the Brain tab (the control page’s pointer uses them). Hoisted. */
+function brainOpen(){ try{ const t=document.querySelector('.tab[data-view="v-brain"]'); if(t){ t.click(); try{ window.scrollTo(0,0); }catch(_){} } }catch(e){} }
+document.addEventListener('click',e=>{ const b=e.target && e.target.closest && e.target.closest('#brainGo'); if(b) brainOpen(); });
+try{ if(location.hash==='#brain') setTimeout(brainOpen,800); }catch(e){}
 document.addEventListener('click',e=>{ const t=e.target.closest && e.target.closest('.tab[data-view="v-brain"]'); if(t) setTimeout(brainPaint,0); });
 async function apFetch(path, method, body){ const res=await fetch(API_BASE+path, {method:method||'GET', headers:syncHeaders(body?{'Content-Type':'application/json'}:{}), body:body?JSON.stringify(body):undefined, cache:'no-store'}); let j=null; try{ j=await res.json(); }catch(e){} return {status:res.status, j:j}; }
 async function apStatusLoad(force){ if(!force && apStatus && Date.now()-apAt<45000) return apStatus; if(!(typeof SY!=='undefined' && SY.on && SY.key)) return null; let r=null; try{ r=await apFetch('/autobet/status'); }catch(e){ return null; } if(r && r.j && r.j.ok){ apStatus=r.j; apAt=Date.now(); try{ window._acW={orders:Array.isArray(r.j.orders)?r.j.orders:[], at:apAt, autoCap:(r.j.autoCap && typeof r.j.autoCap==='object' && !Array.isArray(r.j.autoCap))?r.j.autoCap:null, day:(typeof r.j.day==='string')?r.j.day:null};   /* v5.141 (re-review nit 2): + the Worker day */ }catch(_){} try{ acPaint(); }catch(_){} return r.j; }   /* v5.141 (re-review N1): + the Worker cap, and the cap box repainted on each status read */ return null; }   // v5.141: the last order record read is kept for the daily cap count (apStatus is cleared after each send)

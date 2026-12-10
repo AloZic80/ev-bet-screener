@@ -10,7 +10,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe}=L;
     if(tamper!=null) results[tamper].net=(results[tamper].net||0)+0.01;
     r.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({ok:true,n:results.length,results})}); });
   await safe('math check', async()=>{
-    await ev(X.p,()=>{ document.querySelector('.tab[data-view="v-settings"]').click(); const d=document.getElementById('apPanel'); if(d) d.open=true; });
+    await ev(X.p,()=>{ document.querySelector('.tab[data-view="v-brain"]').click(); /* v5.169: the Autopilot panel is on the Brain tab */ const d=document.getElementById('apPanel'); if(d) d.open=true; });
     await X.p.waitForTimeout(300);
     await ev(X.p,()=>{ lastRows=[]; }); await X.p.click('#apMathBtn'); await X.p.waitForTimeout(200); check('with nothing on the board it says to press Load', /no priced rows/i.test(await X.p.textContent('#apMath')), await X.p.textContent('#apMath'));
     await ev(X.p,()=>{ lastRows=[{name:'A over', fairProb:0.5546, mktProb:0.526, offeredProb:108/208, book:'Novig'},{name:'B under', fairProb:0.6, mktProb:null, offeredProb:0.55, book:'Kalshi'},{name:'C ml', fairProb:0.41, mktProb:0.45, offeredProb:0.4, book:'FanDuel Predicts'},{name:'bad', fairProb:null, offeredProb:0.5, book:'Novig'}]; SY=null; });

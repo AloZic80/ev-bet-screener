@@ -22,9 +22,9 @@ const S=(by)=>({day, at:Date.now(), by});
   const C=await run({sum:{day:'2020-01-01', at:1, by:{hand:{n:9,st:99},fill:{n:0,st:0},none:{n:0,st:0}}}});
   check('(c) a summary from another day is not shown as today (the fallback words show)', !/\$99/.test(C.t.hand) && /Bet log|Open the screener/.test(C.t.hand), C.t.hand);
   const D=await run({});
-  check('(d) an older Worker (no novig.own): the Autopilot and Hands-free read as in v5.132', /\$2\.50 to \$10 a bet, as the screener sizes it · \$50 a day shared/.test(D.t.hint||'') && !/by this system/.test(D.t.nvxAp), [D.t.hint, D.t.nvxAp]);
+  check('(d) an older Worker (no novig.own): the Autopilot and Hands-free read as in v5.132', /\$1 to \$10 a bet, as the screener sizes it · \$50 a day shared/.test(D.t.hint||'') && !/by this system/.test(D.t.nvxAp), [D.t.hint, D.t.nvxAp]);
   const E=await run({sum:S({hand:{n:2,st:10},fill:{n:0,st:0},autopilot:{n:0,st:0},handsfree:{n:0,st:0},none:{n:0,st:0}}), novig:{exposure:40.55, own:{autopilot:21.62,handsfree:4.5}, hand:14.43, handN:5, unknown:0, unknownN:0}});
-  check('with Worker v3.156 (novig.own): its own words for the Autopilot day, At Novig by this system, and the Novig hand count line', /\$2\.50 to \$10 a bet, as the screener sizes it · \$40 a day of its own/.test(E.t.hint||'') && /At Novig today: \$21\.62 by this system/.test(E.t.nvxAp) && /At Novig by hand today: \$14\.43/.test(E.t.nv), [E.t.hint,E.t.nvxAp,E.t.nv]);
+  check('with Worker v3.156 (novig.own): its own words for the Autopilot day, At Novig by this system, and the Novig hand count line', /\$1 to \$10 a bet, as the screener sizes it · \$40 a day of its own/.test(E.t.hint||'') && /At Novig today: \$21\.62 by this system/.test(E.t.nvxAp) && /At Novig by hand today: \$14\.43/.test(E.t.nv), [E.t.hint,E.t.nvxAp,E.t.nv]);
   for(const w of [390,1000,1280,1960]){ const R=await run({w, sum:S({hand:{n:2,st:10},fill:{n:1,st:7.32},autopilot:{n:7,st:21.62},handsfree:{n:3,st:4.5},none:{n:0,st:0}})}); check(w+' px: no sideways scroll, '+(w>760?'two columns side by side (v5.168: Autopilot and By hand)':'one column'), R.t.sw<=w && R.t.cols===(w>760?2:1) && !R.t.hfPanel && (w>760?R.t.topRect[1][1]===R.t.topRect[0][1]:true), R.t); }
   // A10: the day total, top right
   const NV={exposure:40.55, own:{autopilot:21.62,handsfree:4.5}, hand:14.43, handN:5, unknown:0, unknownN:0};
