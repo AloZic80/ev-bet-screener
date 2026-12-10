@@ -4,8 +4,8 @@
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const MODEL = "claude-fable-5-2";
-export const PRICE = { in: 8, out: 40 };          // USD per million tokens (Fable 5.2 list price)
+export const MODEL = "claude-sonnet-5-5";   // owner 2026-12-10 ("lets do your recomendation"): Sonnet 5.5, a quarter of Fable's price; Fable stays only in the Worker's weekly review
+export const PRICE = { in: 2, out: 10, cacheRead: 0.10, cacheWrite: 2.50 };   // USD per million tokens (Sonnet 5.5 list price; was Fable 5.2: 8 / 40)
 export const DIFF_MAX = 150 * 1024;               // the diff sent, in bytes
 export const RUN_CAP_USD = 1.5;                   // a run is never started when its worst case is over this, and never trimmed above it
 export const MAX_TOKENS = 16000;                // v5.149: was 8000. This model always thinks first and the thinking counts in this limit: on pull requests 257 and 258 the whole 8000 went on thinking and no text came back ("empty answer"). The run cap above is unchanged (worst case about $1.16)
@@ -22,7 +22,7 @@ export function trimDiff(diff, max = DIFF_MAX) {
   return { text: out, cut, files: parts.length };
 }
 export const worstCase = (bytes) => (Math.ceil(bytes / 3) * PRICE.in + MAX_TOKENS * PRICE.out) / 1e6;   // one token per three bytes: a ceiling
-export const costOf = (u) => ((u.input_tokens || 0) * PRICE.in + (u.output_tokens || 0) * PRICE.out + (u.cache_read_input_tokens || 0) * 0.2 + (u.cache_creation_input_tokens || 0) * 10) / 1e6;
+export const costOf = (u) => ((u.input_tokens || 0) * PRICE.in + (u.output_tokens || 0) * PRICE.out + (u.cache_read_input_tokens || 0) * PRICE.cacheRead + (u.cache_creation_input_tokens || 0) * PRICE.cacheWrite) / 1e6;
 export function promptFor(rules, diffText, cut) {
   return { system: "You review one pull request for the owner of a sports-betting screener. You only comment. Check the diff against the repository rules below. Money paths come first: stakes, limits, grading, order placing, the math. Report real bugs and broken rules with the file and what is wrong; say nothing about style. Never print or ask for a key. Finish with exactly one line: 'Verdict: OK' or 'Verdict: CHECK' (CHECK when any finding could lose money or break a rule), then one short reason.\n\nREPOSITORY RULES:\n" + rules,
     user: "Pull request diff" + (cut ? " (cut to fit: money files first, the rest may be missing)" : "") + ":\n\n" + diff_(diffText) };
