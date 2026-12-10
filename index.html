@@ -6286,11 +6286,11 @@ function easyBankNeed(keys, wantRows){ const c=cfgRead(), want={}, wantR=new Set
   try{ ((myOrders&&myOrders.orders)||[]).forEach(o=>{ if(o.action==='sell' || o.price==null) return; const t=orderStart(o); if(t==null || t<Date.now()) return; const k=ctDay(t)+'|proj'; used0[k]=(used0[k]||0)+(+o.price||0)*(+o.qty||0); }); }catch(e){}
   const ce=r=>r.actNet!=null?r.actNet:(r.net!=null?r.net:-1), wOf=(a,r)=>(a.team && r.team && a.team===r.team && a.side && r.side) ? (a.side===r.side?1.5:0.75) : 1;
   const tries=[]; for(let x=50;x<=2000;x+=50) tries.push(x); for(let x=2250;x<=10000;x+=250) tries.push(x); for(let x=11000;x<=100000;x+=1000) tries.push(x);
-  for(const B of tries){ if(B<=(+c.bank||0)+1e-9) continue;   /* v5.26: never an amount at or under the one set aside */
+  for(const B of tries){ if(B<=(+c.bank||0)+1e-9) continue; const bsB=bankStakes(B);   /* v5.168: bets follow the bankroll, so each amount tried uses its own smallest and largest bet */   /* v5.26: never an amount at or under the one set aside */
     const used=Object.assign({}, used0), gcap=B*c.gameCapPct/100, st=new Map();
-    for(const q of rows){ const r=q.r; let x=Math.min(c.sMax, B*q.per); if(r.outlier || r.noMkt || lsmlRow(r)) x=Math.min(x, c.sMin);
+    for(const q of rows){ const r=q.r; let x=Math.min(bsB.sMax, B*q.per); if(r.outlier || r.noMkt || lsmlRow(r)) x=Math.min(x, bsB.sMin);
       if(x>0 && (r.gameInPlay || gcap>0)){ const room=Math.max(0, Math.min(gcap-(r.gameWeighted||0), gcap-(r.gameInPlay||0))); if(x>room) x=room; }
-      if(x>=c.sMin-1e-9) st.set(q, x); }
+      if(x>=bsB.sMin-1e-9) st.set(q, x); }
     /* the board's one bet per player in a game (props) and one side or total per game (game lines): the best by her EV, then the bigger stake */
     const G=[]; rows.forEach(q=>{ if(!st.has(q)) return; const r=q.r, ax=q.gl?(r.kind==='total'?'total':'side'):null;
       const g=G.find(x=>x.gl===q.gl && (q.gl ? (gameKey(x.L[0].r.game)===gameKey(r.game) && x.ax===ax) : (x.g===q.g && samePlayerAs(x.L[0].r, r)))); if(g) g.L.push(q); else G.push({g:q.g, gl:q.gl, ax, L:[q]}); });
@@ -6298,9 +6298,9 @@ function easyBankNeed(keys, wantRows){ const c=cfgRead(), want={}, wantR=new Set
     const took={};
     for(const q of rows){ if(!st.has(q)) continue; const r=q.r; let x=st.get(q);
       if(q.g && gcap>0){ const T=took[q.g]=took[q.g]||[], plain=T.reduce((t,y)=>t+y.x,0), wt=T.reduce((t,y)=>t+y.x*wOf(y.r,r),0), room=Math.max(0, Math.min(gcap-(r.gameWeighted||0)-wt, gcap-(r.gameInPlay||0)-plain));
-        if(x>room+1e-9){ x=+Math.max(0,room).toFixed(2); if(x<c.sMin-1e-9) continue; } }
+        if(x>room+1e-9){ x=+Math.max(0,room).toFixed(2); if(x<bsB.sMin-1e-9) continue; } }
       const cap=B*(q.pool==='mev' ? c.dayMaxMevPct : c.dayMaxPct)/100, k=q.day+'|'+q.pool, room=cap-(used[k]||0); if(!(cap>0)) continue;
-      if(x>room+1e-9){ x=+Math.max(0,room).toFixed(2); if(x<c.sMin-1e-9) continue; }
+      if(x>room+1e-9){ x=+Math.max(0,room).toFixed(2); if(x<bsB.sMin-1e-9) continue; }
       used[k]=(used[k]||0)+x; if(q.g) (took[q.g]=took[q.g]||[]).push({x, r}); if(isWant(r)) return B; } }
   return null; }
 function easyNoStakeCause(r){ const fl=(r.flags||[]).map(f=>String(f&&f[1]||'')), has=re=>fl.some(t=>re.test(t));
