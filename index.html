@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.166</title>
+<title>0xBeta Screener v5.167</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2392,7 +2392,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.166</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.167</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot and Hands-free: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -2980,7 +2980,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   <div class="grid">
     <div class="field"><label for="bank">Bankroll $</label><input id="bank" type="number" value="1000" step="25"></div>
     <div class="field"><label for="kelly">Kelly fraction</label><input id="kelly" type="number" value="0.25" step="0.05"></div>
-    <div class="field"><label for="shrink">Edge haircut</label><input id="shrink" type="number" value="0.5" step="0.1"></div>
+    <div class="field"><label for="shrink">Edge haircut (0–1)</label><input id="shrink" type="number" value="0.5" step="0.1" min="0" max="1"></div>
     <div class="field"><label for="sMin">Smallest bet $</label><input id="sMin" type="number" value="1.00" step="0.5"></div>
     <div class="field"><label for="sMax">Largest bet $</label><input id="sMax" type="number" value="10.00" step="0.5"></div>
     <div class="field"><label for="mWeight" title="How far to trust BettingPros' model over the market price when sizing. 0 = market only, 1 = model only.">Model weight (0–1)</label><input id="mWeight" type="number" value="0.35" step="0.05" min="0" max="1"></div>
@@ -3400,7 +3400,7 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
 
 </div>
 <script>
-const SCREENER_VERSION='v5.166';
+const SCREENER_VERSION='v5.167';
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
@@ -12692,7 +12692,14 @@ try{ const tb=document.querySelector('.tabs'), dk=document.getElementById('apiDo
 function showBoardSrc(src){ const t=document.querySelector('.tab[data-src="'+src+'"]'); if(t) t.click(); }
 const NUMS=['oMin','oMax','eMin','eMax','devig','bank','kelly','shrink','sMin','sMax','mWeight','gameCapPct','dayMaxPct','dayMaxMevPct',
             'fKalshi','fProphet','fPoly','fNovig','fFliff','fBook','fFdp'];   // v5.14: dayGoal is no longer a setting (an old saved one is ignored)
-NUMS.forEach(id=>document.getElementById(id).addEventListener('input',()=>{ refresh(); manual(); save(); renderDays(); }));
+/* v5.167 (owner 2026-12-09: the Edge haircut read 500 and the Model weight 2.5): these two must be between 0 and 1. A value outside is never saved or used: the last good one stays, and the box says so. */
+const Z1={shrink:'0.5', mWeight:'0.35'};
+function z1Ok(id){ const e=document.getElementById(id); const v=e?String(e.value).trim():''; const n=Number(v); return v!=='' && isFinite(n) && n>=0 && n<=1; }
+function z1Note(id, bad){ const e=document.getElementById(id); if(!e) return; let m=document.getElementById(id+'Z1'); if(!m){ m=document.createElement('div'); m.id=id+'Z1'; m.className='meta z1-bad'; m.setAttribute('role','alert'); e.insertAdjacentElement('afterend',m); } m.textContent=bad?'Must be between 0 and 1 (for example '+Z1[id]+'). Not saved: the app keeps '+Z1[id]+'.':''; e.setAttribute('aria-invalid', bad?'true':'false'); }
+function z1Init(){ let fixed=false; Object.keys(Z1).forEach(id=>{ const e=document.getElementById(id); if(z1Ok(id)){ Z1[id]=String(e.value).trim(); z1Note(id,false); } else { const was=String(e.value).trim(); e.value=Z1[id]; fixed=true; z1Note(id,false); const m=document.getElementById(id+'Z1'); if(m) m.textContent='It was '+(was||'empty')+', outside 0 to 1, so it was put back to '+Z1[id]+'.'; } }); if(fixed){ refresh(); save(); renderDays(); } }   /* v5.167: a saved value outside 0 to 1 is never used: the default goes back in and the box says what it was */
+NUMS.forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(Z1[id]!=null){ if(!z1Ok(id)){ z1Note(id,true); return; } Z1[id]=String(document.getElementById(id).value).trim(); z1Note(id,false); } refresh(); manual(); save(); renderDays(); }));   // v5.167: Z1 boxes save only a value from 0 to 1
+Object.keys(Z1).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(!z1Ok(id)){ document.getElementById(id).value=Z1[id]; z1Note(id,false); refresh(); save(); renderDays(); } }));   // v5.167: leaving the box with a bad value puts the last good one back
+setTimeout(z1Init,1500);
 function novigNote(){ const i=document.getElementById('fNovig'), n=document.getElementById('fNovigNote'); if(i&&n) n.hidden=!(Math.abs(Number(i.value)||0)>0); }   /* v5.131: warns when the extra Novig % is not 0 (the fee is now counted by itself) */
 document.getElementById('fNovig').addEventListener('input',novigNote); setTimeout(novigNote,1500); setTimeout(novigNote,6000);
 ['fKalshi','fProphet','fPoly','fNovig','fFliff','fBook'].forEach(id=>document.getElementById(id).addEventListener('input',renderMoneylines));
