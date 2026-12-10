@@ -1,6 +1,6 @@
 // node tests/v535-control-test.js — v5.35 (owner 2026-11-25: "a GUI that i can ask for simple things", "SAME but Different"): control.html, the separate control page. It shows the Worker's autobet status (mode, kill switch, armed for today, budget, today's orders),
 // has Proceed / Stop / Resume (each asks first; Cancel does nothing), answers simple read-only questions, uses the screener's saved sign-in without ever showing it, says plainly when sync is off, the Worker is locked or silent. No page errors. A fake Worker (no network).
-const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 (async()=>{ const b=await chromium.launch(); const posts=[]; let status, mode='ok';
   const mk=async(withSync)=>{ const ctx=await b.newContext(); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e))); const dialogs=[]; p.__dialogs=dialogs; p.__answer=true; p.on('dialog',d=>{ dialogs.push(d.message()); return p.__answer?d.accept():d.dismiss(); });
     await p.route(/api\.0xbeta\.dev\/autobet/,r=>{ const q=r.request(), pth=new URL(q.url()).pathname, cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};

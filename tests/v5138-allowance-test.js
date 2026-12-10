@@ -59,7 +59,7 @@ check('(review 2) cycle on and the Worker says 0 calls left: greyed, with a plai
 check('an unknown calls-left never greys it, and a corrupt saved state warns but does not grey', P.ldcManualGrey({on:true}, {}, noon, null).grey===false && P.ldcManualGrey({on:true}, 'unreadable', noon, 12).grey===false);
 
 // ---- the Control page: the Loads tab
-const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 (async()=>{ const br=await chromium.launch(); let errs=[];
   for(const W of [390,1000,1280,1960]){ const p=await (await br.newContext({viewport:{width:W,height:900}})).newPage(); p.on('pageerror',e=>errs.push(String(e)));
     await p.route(/api\.0xbeta\.dev\//,r=>{ const u=new URL(r.request().url()); let out={ok:true};

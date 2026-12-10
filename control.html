@@ -155,6 +155,9 @@ table.tape td.c-m .m1{font-weight:700}
 .pnlUp{color:var(--ok)!important}.pnlDn{color:var(--bad)!important}.autoToday{margin:2px 0 4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}.autoTodBig{font-size:16px}.autoTodSys{white-space:nowrap}
 /* v5.168 (owner 2026-12-09: "remove all remnants"): two boxes under TODAY now (Autopilot, By hand): side by side from 761 px, one column on a phone */
 .sysgrid{grid-template-columns:1fr 1fr}.sysgrid #sysHand{grid-column:auto}@media(max-width:760px){.sysgrid{grid-template-columns:1fr}}
+/* v5.170 (owner 2026-12-10: "compact pretty much everything on control.html, as i just want the Board/Screener with just betting info"): one closed drawer at the bottom holds everything that is not betting info */
+details#ctlMore{margin-top:14px}details#ctlMore>summary{cursor:pointer;color:var(--tx);font-size:15px;padding:2px 0}details#ctlMore[open]>summary{margin-bottom:10px}
+details#ctlMore>.card,details#ctlMore>details.card{margin-left:0;margin-right:0}
 </style>
 </head>
 <body><div class="wrap">
@@ -1015,6 +1018,22 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
     var pane=document.getElementById('pane-ap'); if(pane){ var c=document.createElement('div'); c.className='card'; c.id='brainPtr';
       c.innerHTML='<h2>Settings</h2><div class="hint">The Autopilot’s settings (bet size and daily limit, stake per book, chance window, brake, and the tabs it may send from) are changed on the screener’s 🧠 Brain tab, the one place for every setting.</div><div class="row" style="margin-top:8px"><button type="button" id="brainPtrGo">Open 🧠 Brain</button></div>';
       pane.insertBefore(c, pane.firstChild); document.getElementById('brainPtrGo').addEventListener('click', toBrain); } }
+})();
+</script>
+<script>
+/* v5.170 (owner 2026-12-10: "compact pretty much everything on control.html, as i just want the Board/Screener with just betting info"): only betting info stays open at the top (Today, the Today strip with Proceed, Stop and the books, the bets made today, Not placed today, the Autobet wallet, Are they profitable?). Everything else (sign-in, sports, data health, the four tabs with their cards, Sign out, Her numbers) goes into ONE closed drawer at the bottom, #ctlMore. Plain control.html and ?part=auto (the screener's Auto tab). ?part=brain is as in v5.169; ?full=1 keeps the old layout. The cards are moved, never rebuilt: every id, listener and saved setting stays. The drawer opens by itself when this device needs signing in, and for the #datacheck link. */
+(function(){ var q=location.search||''; if(/[?&]full=1(&|$)/.test(q) || /[?&]part=brain(&|$)/.test(q)) return;
+  var wrap=document.querySelector('.wrap'), tabs=document.getElementById('tabs'); if(!wrap || !tabs || tabs.parentNode!==wrap) return;
+  var d=document.createElement('details'); d.id='ctlMore'; d.className='card ctlmore';
+  var sm=document.createElement('summary'); sm.innerHTML='<b>\u2699 Everything else</b> <span class="hint">(sign-in, loads, data checks, tools)</span>'; d.appendChild(sm);
+  var sys=document.getElementById('sysCard'), no=document.getElementById('ordersNoBox'); if(sys && no && sys.parentNode) sys.parentNode.insertBefore(no, sys.nextSibling);   /* Not placed today: right under the Today strip */
+  ['siCard','dhCard','apSportsCard'].forEach(function(id){ var e=document.getElementById(id); if(e) d.appendChild(e); });
+  var n=tabs; while(n){ var nx=n.nextSibling; d.appendChild(n); n=nx; }   /* the tabs, their four panes and the Sign out line, in their order */
+  var ca=document.getElementById('caCard'); if(ca) d.appendChild(ca);
+  wrap.appendChild(d);
+  function need(){ var si=document.getElementById('siCard'); if(si && !si.hidden) d.open=true; }
+  var si=document.getElementById('siCard'); if(si) new MutationObserver(need).observe(si,{attributes:true,attributeFilter:['hidden']}); need();
+  function dc(){ if(String(location.hash||'').toLowerCase()==='#datacheck') d.open=true; } dc(); window.addEventListener('hashchange',dc);
 })();
 </script>
 </body></html>

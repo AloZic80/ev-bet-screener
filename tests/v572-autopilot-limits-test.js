@@ -1,5 +1,5 @@
 // node tests/v572-autopilot-limits-test.js — v5.72, reworded v5.99, v5.168 (owner 2026-12-09: "remove all remnants" of Hands-free): the limits you change yourself now live only in the Autopilot card ("Autopilot: bet size and daily limit", Autopilot tab); the old Hands-free card (bets a day, $ an order) is gone.
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got))); };
 (async()=>{ const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1280,height:900}}); const p=await ctx.newPage(); const errs=[], posts=[], dialogs=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('dialog',d=>{ dialogs.push(d.message()); d.accept(); });
   const NOW=Date.now(); let mode='ok', now={daily:2,order:1,apDaily:20,apOrder:10,apMin:1}, pend=[];

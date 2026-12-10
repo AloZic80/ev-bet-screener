@@ -1,5 +1,5 @@
 // node tests/v5103-pxfields-test.js — v5.103: the control page's "Check ProphetX fields" button shows the field names and sample values of a ProphetX order, fill and transaction, read only, with no key, no balance and no email-like field.
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got).slice(0,400))); };
 const SELF={version:'v3.90',counts:{orders:3,fills:3,transactions:9},errors:{},balance:{total:51.61,secret:'zzz'},sample:{order:{order_id:'abc',status:'FILLED',price:45.87,stake:1,access_token:'SHOULD-NOT-SHOW',email:'a@b.c'},fill:{trade_id:'t1',price:'45.87',stake:'1.00',payout:'2.18',result:'WON',market:'Moneyline'},transaction:{type:'PAYOUT',amount:2.18}}};
 (async()=>{ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage(); const errs=[], calls=[]; p.on('pageerror',e=>errs.push(String(e)));

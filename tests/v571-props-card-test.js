@@ -1,5 +1,5 @@
 // node tests/v571-props-card-test.js — v5.71 (owner 2026-11-27: "Build Stage B and need to setup the limits"): the props that pass La Contadora (report only) and the limits for them, on the control page.
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got))); };
 (async()=>{ const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1280,height:900}}); const p=await ctx.newPage(); const errs=[], posts=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('dialog',d=>d.accept());
   const NOW=Date.now(); let mode='ok'; let L={on:true,floor:0.03,ceiling:0.12,priceMin:0.15,priceMax:0.85,maxPerDay:5,quietFrom:22,quietTo:8,sports:['NFL','NBA'],books:['Novig','Kalshi'],bank:0,kelly:0.25,shrink:0.5,sMax:5,mWeight:0.35,maxAgeH:6,fees:{}};

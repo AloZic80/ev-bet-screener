@@ -1,5 +1,5 @@
 // node tests/v5163-keeper-button-test.js — v5.163 (owner 2026-12-08: "let me have a Button so that i can activate"; Worker v3.182): the Control page's Tab-free mode card. OFF by default; ACTIVATE asks first and posts {on:true}; TURN OFF posts {on:false}; a wrong password or no connection is said plainly; nothing else is posted.
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,500))); };
 (async()=>{ const b=await chromium.launch(); const errs=[];
   const open=async(mode)=>{ const p=await (await b.newContext({viewport:{width:1280,height:1000}})).newPage(); p.on('pageerror',e=>errs.push(String(e))); const W={on:false, at:null, posts:[], dialogs:[]}; p.on('dialog',d=>{ W.dialogs.push(d.message()); d.accept(); });

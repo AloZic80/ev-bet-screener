@@ -1,5 +1,5 @@
 // node tests/v548-orders-today-test.js — v5.48 (owner 2026-11-27: "fix the orders Today. it has 7, and they already passed, and 1 was REFUSED, so it was 6"): the control page counts only TODAY's orders (the Worker's Chicago day), counts the placed ones, says how many were not placed, and the table and the page's own answer agree. No page errors.
-const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 (async()=>{ const b=await chromium.launch(); const TODAY='2026-11-27', YEST='2026-11-26', t0=Date.parse('2026-11-27T08:00:00Z');
   const O=[ {t:t0-86400e3,day:YEST,name:'Steelers to win',result:'placed',price:'0.32',qty:300}, {t:t0-86400e3+1,day:YEST,name:'LSU -7.5',result:'placed',price:'0.49',qty:200}, {t:t0-86400e3+2,day:YEST,name:'SMU +6.5',result:'refused',reason:'same_game_axis'},
     ...[1,2,3,4,5,6].map(n=>({t:t0+n*1000,day:TODAY,name:'Today pick '+n,result:'placed',price:'0.5',qty:200})), {t:t0+9000,day:TODAY,name:'Today refused',result:'refused',reason:'not_armed_today'} ];

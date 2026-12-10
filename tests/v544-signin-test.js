@@ -1,6 +1,6 @@
 // node tests/v544-signin-test.js — v5.44 (owner 2026-11-26: the iPhone said "locked" and the hidden boxes hid the typo): the control page says WHICH sign-in entry the Worker rejected (sync password or screener passphrase), the sign-in boxes can show what is typed,
 // and "Sign out of this device" asks twice (Cancel does nothing) and then removes only the saved passphrase and sync code from this device and shows the sign-in card again. No page errors.
-const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 (async()=>{ const b=await chromium.launch(); let mode='bad_key';
   const mk=async()=>{ const ctx=await b.newContext(); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e))); p.__d=[]; p.__ans=[]; p.on('dialog',d=>{ p.__d.push(d.message()); return (p.__ans.length?p.__ans.shift():true)?d.accept():d.dismiss(); });
     await p.route(/api\.0xbeta\.dev\//,r=>{ const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'}; if(r.request().method()==='OPTIONS') return r.fulfill({status:204,headers:cors});

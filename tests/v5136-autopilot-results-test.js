@@ -1,5 +1,5 @@
 // node tests/v5136-autopilot-results-test.js — v5.136 (queue A, with Worker v3.159): the Autopilot Chance window card shows results per 5-point band (Today / All), like the Hands-free card: Autopilot moneylines the Worker listed with a team are graded at ESPN; settled only count as W/L, an unfinished game is pending, an order without a team is "not graded". And the app sends a moneyline's kind and team with an Autopilot order (nothing for other kinds).
-const fs=require('fs'), path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const fs=require('fs'), path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got).slice(0,500))); };
 const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}), old='2026-11-20';
 // 1. the app side: apGradeBody (index.html)

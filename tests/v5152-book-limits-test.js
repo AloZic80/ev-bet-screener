@@ -1,7 +1,7 @@
 // node tests/v5152-book-limits-test.js — v5.152 (Worker v3.171): the control page's Stake per book card (Autopilot tab). Nothing is asked until the card is opened and nothing is sent until Save or Clear is pressed;
 // Save sends {book, least, most} (0 < least <= most <= 10, checked on the page first), Clear sends {book, clear:true}; a 409 (the saved setting cannot be read) is said plainly and nothing that could wipe it is offered;
 // a Worker without the route (404) reads "Not available yet", calmly (no error colour).
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,600))); };
 (async()=>{ const b=await chromium.launch(); const errs=[];
   const page=async(mode)=>{ const p=await (await b.newContext({viewport:{width:390,height:900}})).newPage(); p.on('pageerror',e=>errs.push(String(e))); p.on('dialog',d=>d.accept());
