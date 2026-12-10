@@ -18,7 +18,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     const L=await run(W,[mk(today,-2.5,1),mk(yday,3,null)],{ok:true,mode:'LIVE',enabled:true,max:50,min:1,ceiling:50,daily:50,today:20,wallet:10,cash:40,room:30});
     check(W+'px: Today is always showing, above and outside the drop-downs', L.has&&L.visible&&L.outside&&/^Today:/.test(L.txt.trim()), L);
     check(W+'px: a losing day reads red (−$1.50, class pnlDn, the --bad colour)', L.cls==='pnlDn'&&/−\$1\.50/.test(L.txt)&&L.col===L.bad, L);
-    check(W+'px: Today splits Autopilot (−$2.50, red) and Hands-free (+$1.00, green)', /Autopilot −\$2\.50/.test(L.txt)&&/Hands-free \+\$1\.00/.test(L.txt), L.txt);
+    check(W+'px: Today splits Autopilot (−$2.50, red) and an old Hands-free bet settled today (+$1.00, green; v5.168: labelled old)', /Autopilot −\$2\.50/.test(L.txt)&&/Hands-free \(old\) \+\$1\.00/.test(L.txt), L.txt);
     check(W+'px: the daily rows colour their Profit (today red, yesterday green); the Total stays a closed drop-down', L.dayCls.some(c=>/pnlDn/.test(c))&&L.dayCls.some(c=>/pnlUp/.test(c))&&L.totClosed===true, L);
     check(W+'px: Data health is a closed drop-down with the same box inside', L.dhTag==='DETAILS'&&L.dhOpen===false&&/Data health/.test(L.dhSum)&&L.dhBox, L);
     check(W+'px: the Fund card says added today $20.00 of $50.00 a day', /added today \$20\.00 of \$50\.00 a day/.test(L.fund)&&/at most \$50\.00 added a day/.test(L.fund), L.fund);
