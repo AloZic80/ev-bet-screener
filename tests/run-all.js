@@ -352,6 +352,7 @@ const runs = [
   ['v5.166: Control: Today always shows (red loss, green profit), daily rows coloured, Data health a drop-down, Fund card says added today of $50 a day', 'v5166-today-profit-test.js', []],
   ['v5.167: Control: the Fund button always shows (greyed with the reason), the Board list line under TODAY | Autopilot; Edge haircut and Model weight refuse anything outside 0 to 1', 'v5167-fund-guard-test.js', []],
   ['v5.168: every Board card says APPROVED or NOT APPROVED (same test as the Autopilot); red line when none is approved; odds range 0 to 0 and the browser form-restore scramble never reach the saved settings', 'v5168-approved-guard-test.js', []],
+  ['v5.168 (money): Smallest and Largest bet follow the bankroll (0.2% and 1%, nearest $0.50, never under $1); the boxes cannot be typed in; a restored box is ignored', 'v5168-bank-stakes-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();

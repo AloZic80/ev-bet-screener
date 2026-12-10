@@ -2992,8 +2992,8 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
     <div class="field"><label for="bank">Bankroll $</label><input autocomplete="off" id="bank" type="number" value="1000" step="25"></div>
     <div class="field"><label for="kelly">Kelly fraction</label><input autocomplete="off" id="kelly" type="number" value="0.25" step="0.05"></div>
     <div class="field"><label for="shrink">Edge haircut (0–1)</label><input autocomplete="off" id="shrink" type="number" value="0.5" step="0.1" min="0" max="1"></div>
-    <div class="field"><label for="sMin">Smallest bet $</label><input autocomplete="off" id="sMin" type="number" value="1.00" step="0.5"></div>
-    <div class="field"><label for="sMax">Largest bet $</label><input autocomplete="off" id="sMax" type="number" value="10.00" step="0.5"></div>
+    <div class="field"><label for="sMin" title="Follows your bankroll: 0.2% of it, rounded to the nearest $0.50, never under $1. Change the Bankroll to change it.">Smallest bet $ <small>(0.2% of bankroll)</small></label><input autocomplete="off" id="sMin" type="number" value="2.00" step="0.5" readonly aria-readonly="true"></div>   <!-- v5.168 (owner 12/09: "follow the bankroll") -->
+    <div class="field"><label for="sMax" title="Follows your bankroll: 1% of it, rounded to the nearest $0.50, never under $1. Change the Bankroll to change it.">Largest bet $ <small>(1% of bankroll)</small></label><input autocomplete="off" id="sMax" type="number" value="10.00" step="0.5" readonly aria-readonly="true"></div>
     <div class="field"><label for="mWeight" title="How far to trust BettingPros' model over the market price when sizing. 0 = market only, 1 = model only.">Model weight (0–1)</label><input autocomplete="off" id="mWeight" type="number" value="0.35" step="0.05" min="0" max="1"></div>
     <div class="field"><label for="gameCapPct" title="Most you'll have riding on one game, as a % of your bankroll (2% of $1000 = $20). The same in every mode.">Max per game % of bankroll</label><input autocomplete="off" id="gameCapPct" type="number" value="2" step="0.5" min="0"></div>
     <div class="field"><label for="dayMaxPct" title="Most you'll stake on one day's games — everything together: the API board, the pasted Market EV page and your exchange fills — as a % of bankroll. The same in every mode. 0 turns it off.">Daily max % (everything)</label><input autocomplete="off" id="dayMaxPct" type="number" value="10" step="1" min="0"></div>
@@ -3944,6 +3944,8 @@ function oddsNote(txt){ try{ const e=document.getElementById('oMax'); if(!e) ret
 function cfgGuard(){ let fixed=false; try{ const a=document.getElementById('oMin'), b=document.getElementById('oMax'); if(a && b){ if(oddsRangeOk(a.value,b.value)){ oddsGood(a.value,b.value,true); } else { const was=String(a.value).trim()+' to '+String(b.value).trim(), g=oddsGood(NaN,NaN); a.value=String(g[0]); b.value=String(g[1]); fixed=true; oddsNote('It was '+was+', which no odds can be in, so it was put back to '+g[0]+' to '+g[1]+'.'); } } }catch(e){}
   try{ Object.keys(Z1).forEach(id=>{ if(!z1Ok(id)){ const e=document.getElementById(id); if(e){ e.value=Z1[id]; fixed=true; } } }); }catch(e){}   /* v5.167's two boxes (0 to 1) are held here too, so save and every send are safe */
   return fixed; }
+function bankStakes(bank){ const b=+bank, h=x=>Math.round(x*2)/2; if(!(b>0)) return {sMin:1, sMax:1}; const hi=Math.max(1,h(b*0.01)), lo=Math.min(hi, Math.max(1,h(b*0.002))); return {sMin:lo, sMax:hi}; }   /* v5.168 (money; owner 12/09: "floor $1 and Ceiling $5" at $500, then "follow the bankroll"): Largest bet 1% and Smallest bet 0.2% of the bankroll, nearest $0.50, never under $1 */
+function bankStakesPaint(){ try{ const s=bankStakes(parseFloat(document.getElementById('bank').value)); ['sMin','sMax'].forEach(id=>{ const e=document.getElementById(id); if(e && +e.value!==s[id]) e.value=s[id].toFixed(2); }); }catch(e){} }   /* v5.168: the two boxes show what the bankroll gives; they cannot be typed in */
 function cfgReadBase(){
   const v=id=>parseFloat(document.getElementById(id).value)||0;
   const og=oddsGood(document.getElementById('oMin').value, document.getElementById('oMax').value);   /* v5.168 */
@@ -3951,7 +3953,7 @@ function cfgReadBase(){
     oMin:og[0], oMax:og[1], eMin:v('eMin')/100, eMax:v('eMax')/100,
     devig:v('devig')/100,
     books:document.getElementById('books').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),
-    bank:v('bank'), kelly:v('kelly'), shrink:v('shrink'), sMin:v('sMin'), sMax:v('sMax'),
+    bank:v('bank'), kelly:v('kelly'), shrink:v('shrink'), sMin:bankStakes(v('bank')).sMin, sMax:bankStakes(v('bank')).sMax,   /* v5.168: from the bankroll, never from a saved or restored box */
     mWeight:(x=>isNaN(x)?0.35:Math.max(0,Math.min(1,x)))(parseFloat(document.getElementById('mWeight').value)),
     gameCapPct:(x=>isNaN(x)?2:Math.max(0,x))(parseFloat(document.getElementById('gameCapPct').value)),
     dayMaxPct:(x=>isNaN(x)?10:Math.max(0,x))(parseFloat(document.getElementById('dayMaxPct').value)),
@@ -12721,6 +12723,7 @@ function z1Init(){ let fixed=false; Object.keys(Z1).forEach(id=>{ const e=docume
 NUMS.forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(Z1[id]!=null){ if(!z1Ok(id)){ z1Note(id,true); return; } Z1[id]=String(document.getElementById(id).value).trim(); z1Note(id,false); } refresh(); manual(); save(); renderDays(); }));   // v5.167: Z1 boxes save only a value from 0 to 1
 Object.keys(Z1).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(!z1Ok(id)){ document.getElementById(id).value=Z1[id]; z1Note(id,false); refresh(); save(); renderDays(); } }));   // v5.167: leaving the box with a bad value puts the last good one back
 setTimeout(z1Init,1500);
+document.getElementById('bank').addEventListener('input', bankStakesPaint); bankStakesPaint();   // v5.168: Smallest and Largest bet follow the bankroll as you type it
 ['oMin','oMax'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(oddsRangeOk(document.getElementById('oMin').value, document.getElementById('oMax').value)) oddsNote(''); }));   // v5.168: the red note goes when the range is real again
 ['oMin','oMax'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(cfgGuard()){ refresh(); save(); renderDays(); } }));   // v5.168: leaving an odds box with a range no price can be in puts the last good range back and says so
 function novigNote(){ const i=document.getElementById('fNovig'), n=document.getElementById('fNovigNote'); if(i&&n) n.hidden=!(Math.abs(Number(i.value)||0)>0); }   /* v5.131: warns when the extra Novig % is not 0 (the fee is now counted by itself) */
@@ -13699,7 +13702,7 @@ function loadCfg(){
     KEYS.forEach(k=>{ if(o[k]!==undefined) document.getElementById(k).value=o[k]; });
     CHECKS.forEach(k=>{ if(o[k]!==undefined) document.getElementById(k).checked=o[k]; });
     if(!(o.cfgVer>=5.89)) save();
-    try{ cfgGuard(); }catch(e){}   /* v5.168: a bad value that arrives from another tab or device is put back at once */
+    try{ cfgGuard(); bankStakesPaint(); }catch(e){}   /* v5.168: a bad value that arrives from another tab or device is put back at once */
   }catch(e){}
 }
 /* v3.54: Layout — Auto, Phone, Desktop. The header button switches to the other layout; Settings has all three. */
