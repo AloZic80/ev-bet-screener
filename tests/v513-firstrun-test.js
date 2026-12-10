@@ -79,7 +79,7 @@ const bar=p=>p.evaluate(()=>{ const el=document.getElementById('fillWarn'), t=do
   S=await open(b,{w:1280,h:1000,log:LOG}); await S.p.evaluate(()=>{ document.querySelector('.tab[data-view="v-board"]').click(); });
   const tb=await S.p.evaluate(()=>document.getElementById('todayBar').innerText.replace(/\s+/g,' '));
   check('5. TODAY: "won +$X profit vs lost $Y" (the profit of the winners, not money returned): $3 at -150 wins +$2.00, and the parlay +$20.00', /✓ played \$[\d.]+ → won \+\$22\.00 profit vs lost \$1\.50/.test(tb), tb.slice(0,300));
-  await S.p.evaluate(()=>{ document.querySelector('.tab[data-view="v-settings"]').click(); }); await S.p.waitForTimeout(200);
+  await S.p.evaluate(()=>{ document.querySelector('.tab[data-view="v-brain"]').click(); }); await S.p.waitForTimeout(200);   /* v5.169: the rules and fees live on the Brain tab */
   const rg=await S.p.evaluate(()=>({g:document.getElementById('rgGrid').innerText.replace(/\s+/g,' '), poly:document.querySelector('label[for="fPoly"]').textContent, polyT:document.querySelector('label[for="fPoly"]').title, novT:document.querySelector('label[for="fNovig"]').title, hint:document.querySelector('#kelly').closest('details').querySelector('p.hint').textContent}));
   check('6. rules at a glance: Kelly says what it comes to (0.25 and 0.5: together 0.125 of full Kelly)', /Kelly 0\.25 × edge after a 0\.5 haircut: together 0\.125 of full Kelly/.test(rg.g), rg.g);
   check('6. Polymarket US says × (1 − price), the same way as Kalshi (rules and the fee box)', /Polymarket US 6\.95% of price × \(1 − price\), the same way as Kalshi/.test(rg.g) && /\(× \(1 − price\)\)/.test(rg.poly) && /same way as Kalshi/.test(rg.polyT), [rg.poly, rg.polyT]);
