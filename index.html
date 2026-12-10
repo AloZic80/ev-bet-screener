@@ -3938,10 +3938,10 @@ function cfgRead(){
   return c;
 }
 /* v5.168 (owner 2026-12-09: the saved odds range was 0 to 0, so every row failed "odds outside 0 to 0", nothing was approved and no bet was placed for two days): an odds range no price can be in is never read, saved or sent. The last good one is used and the box says so. Hoisted (a function, not a later const). */
-function oddsRangeOk(lo,hi){ lo=Number(lo); hi=Number(hi); return isFinite(lo) && isFinite(hi) && lo<=hi && !(lo>-100 && hi<100); }
-function oddsGood(lo,hi){ const f=oddsGood; if(!f.last) f.last=[-300,500]; if(oddsRangeOk(lo,hi)) f.last=[Number(lo),Number(hi)]; return f.last; }
+function oddsRangeOk(lo,hi){ lo=Number(lo); hi=Number(hi); return isFinite(lo) && isFinite(hi) && lo<=hi && Math.abs(lo)>=100 && Math.abs(hi)>=100; }   /* an American price is -100 or lower, or +100 or higher: 0 and anything between never is one */
+function oddsGood(lo,hi,commit){ const f=oddsGood; if(!f.last) f.last=[-300,500]; if(oddsRangeOk(lo,hi)){ if(commit) f.last=[Number(lo),Number(hi)]; return [Number(lo),Number(hi)]; } return f.last; }   /* the range in the boxes is used while it is a real one; the last good range is only replaced when you leave a box or a saved copy arrives (commit), never by a half-typed number */
 function oddsNote(txt){ try{ const e=document.getElementById('oMax'); if(!e) return; let m=document.getElementById('oddsZ1'); if(!m){ if(!txt) return; m=document.createElement('div'); m.id='oddsZ1'; m.className='meta z1-bad'; m.setAttribute('role','alert'); e.insertAdjacentElement('afterend',m); } m.textContent=txt||''; ['oMin','oMax'].forEach(id=>{ const x=document.getElementById(id); if(x) x.setAttribute('aria-invalid', txt?'true':'false'); }); }catch(e){} }
-function cfgGuard(){ let fixed=false; try{ const a=document.getElementById('oMin'), b=document.getElementById('oMax'); if(a && b){ if(oddsRangeOk(a.value,b.value)){ oddsGood(a.value,b.value); oddsNote(''); } else { const was=String(a.value).trim()+' to '+String(b.value).trim(), g=oddsGood(NaN,NaN); a.value=String(g[0]); b.value=String(g[1]); fixed=true; oddsNote('It was '+was+', which no odds can be in, so it was put back to '+g[0]+' to '+g[1]+'.'); } } }catch(e){}
+function cfgGuard(){ let fixed=false; try{ const a=document.getElementById('oMin'), b=document.getElementById('oMax'); if(a && b){ if(oddsRangeOk(a.value,b.value)){ oddsGood(a.value,b.value,true); } else { const was=String(a.value).trim()+' to '+String(b.value).trim(), g=oddsGood(NaN,NaN); a.value=String(g[0]); b.value=String(g[1]); fixed=true; oddsNote('It was '+was+', which no odds can be in, so it was put back to '+g[0]+' to '+g[1]+'.'); } } }catch(e){}
   try{ Object.keys(Z1).forEach(id=>{ if(!z1Ok(id)){ const e=document.getElementById(id); if(e){ e.value=Z1[id]; fixed=true; } } }); }catch(e){}   /* v5.167's two boxes (0 to 1) are held here too, so save and every send are safe */
   return fixed; }
 function cfgReadBase(){
@@ -12721,6 +12721,8 @@ function z1Init(){ let fixed=false; Object.keys(Z1).forEach(id=>{ const e=docume
 NUMS.forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(Z1[id]!=null){ if(!z1Ok(id)){ z1Note(id,true); return; } Z1[id]=String(document.getElementById(id).value).trim(); z1Note(id,false); } refresh(); manual(); save(); renderDays(); }));   // v5.167: Z1 boxes save only a value from 0 to 1
 Object.keys(Z1).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(!z1Ok(id)){ document.getElementById(id).value=Z1[id]; z1Note(id,false); refresh(); save(); renderDays(); } }));   // v5.167: leaving the box with a bad value puts the last good one back
 setTimeout(z1Init,1500);
+['oMin','oMax'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(oddsRangeOk(document.getElementById('oMin').value, document.getElementById('oMax').value)) oddsNote(''); }));   // v5.168: the red note goes when the range is real again
+['oMin','oMax'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(cfgGuard()){ refresh(); save(); renderDays(); } }));   // v5.168: leaving an odds box with a range no price can be in puts the last good range back and says so
 function novigNote(){ const i=document.getElementById('fNovig'), n=document.getElementById('fNovigNote'); if(i&&n) n.hidden=!(Math.abs(Number(i.value)||0)>0); }   /* v5.131: warns when the extra Novig % is not 0 (the fee is now counted by itself) */
 document.getElementById('fNovig').addEventListener('input',novigNote); setTimeout(novigNote,1500); setTimeout(novigNote,6000);
 ['fKalshi','fProphet','fPoly','fNovig','fFliff','fBook'].forEach(id=>document.getElementById(id).addEventListener('input',renderMoneylines));
@@ -13670,10 +13672,10 @@ function planSinceSet(){ const si=document.getElementById('planSince'), sa=docum
   try{ const o=JSON.parse(localStorage.getItem('mbev.cfg')||'{}')||{}; if(o.planSince) was=String(o.planSince); }catch(e){}
   if(si.value!==was) sa.value=new Date().toISOString(); }
 function save(){
-  try{ cfgGuard(); }catch(e){}   /* v5.168: a bad odds range or haircut is put back before anything is saved, synced or sent */
   try{
     const o={};
     KEYS.forEach(k=>o[k]=document.getElementById(k).value);
+    try{ const g=oddsGood(o.oMin,o.oMax); o.oMin=String(g[0]); o.oMax=String(g[1]); Object.keys(Z1).forEach(id=>{ if(!z1Ok(id)) o[id]=Z1[id]; }); }catch(e){}   /* v5.168: a bad odds range or haircut is never saved, synced or sent: the last good value goes in its place (the boxes are not touched while you type; they are put back when you leave them) */
     CHECKS.forEach(k=>o[k]=document.getElementById(k).checked);
     o.cfgVer=5.89;
     cfgSaveFailNote(!lsSafeSet('mbev.cfg',JSON.stringify(o)));   // v5.25 (ENG-1): the safe save, and a note when it fails (was silent)
