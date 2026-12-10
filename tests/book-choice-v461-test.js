@@ -180,10 +180,10 @@ const near=(a,b)=>Math.abs(a-b)<1e-6;
     check('no page errors (saved age)', !S.errs.length, S.errs); await S.ctx.close(); }
   // ================= the Kalshi re-decision repeats when a re-screen makes another card fail the rounding =================
   { const KAL={a:0.5412, b:0.539}; let idxKey={};
-    S=await open(b, [prop('a','Player A','Points',0.536,1,'Bovada',20*60e3), prop('b','Player B','Rebounds',0.5583,2,'Bovada',60e3)], 'Bovada, Polymarket, Novig, Kalshi', (k,i,bk)=>bk==='kalshi'?KAL[idxKey[i]]:null, {cfg:{bank:'1000', dayMaxPct:'0.955'}});
+    S=await open(b, [prop('a','Player A','Points',0.536,1,'Bovada',20*60e3), prop('b','Player B','Rebounds',0.5583,2,'Bovada',60e3)], 'Bovada, Polymarket, Novig, Kalshi', (k,i,bk)=>bk==='kalshi'?KAL[idxKey[i]]:null, {cfg:{bank:'1000', dayMaxPct:'1.055'}}) /* v5.168: was 0.955 ($9.55): the $1.20 left for Player B is now under the smallest bet (0.2% of $1,000 = $2), so it would be $0 */;
     idxKey=await S.p.evaluate(()=>Object.fromEntries(lastRows.map(r=>[r.idx,r.apiKey])));
     const b0=await look(S,'b'); await press(S); const A=await look(S,'a'), B=await look(S,'b');
-    check('before the press Player B is a placeable Bovada bet (the day’s max is $9.55)', b0.book==='Bovada' && b0.place && b0.stake>0, {stake:b0.stake});
+    check('before the press Player B is a placeable Bovada bet (the day’s max is $10.55)', b0.book==='Bovada' && b0.place && b0.stake>0, {stake:b0.stake});
     /* v5.05: the Kalshi fee is no longer rounded for EV, so neither card fails a rounded-fee floor and nothing is decided again: both stay at Kalshi, placeable
        (v4.61 to v5.04 sent both back to Bovada). The re-decision loop (kalFail) is still in the code but finds nothing now. */
     check('v5.05: press: Player A and Player B both move to Kalshi and stay there, placeable, with stakes and no kalshi_fee_rounding skip (no rounded-fee floor any more)', A.book==='Kalshi' && B.book==='Kalshi' && A.stake>0 && B.place && B.stake>0 && !(A.chk&&A.chk.skip) && !(B.chk&&B.chk.skip) && !B.flags.some(f=>/Kalshi fee rounding/.test(f)) && !B.jailed, {A:{book:A.book, stake:A.stake, skip:A.chk&&A.chk.skip}, B:{book:B.book, stake:B.stake, place:B.place, skip:B.chk&&B.chk.skip, flags:B.flags}});

@@ -36,7 +36,7 @@ const ROWS=[row('g','Collin Gillespie','PHX','1.5 Threes','Novig',0.58,0.64), ro
     const t1=await tabs();
     const s1=await p.evaluate(()=>({g:modeFamOf(lastRows.find(r=>r.apiKey==='g')), b:modeFamOf(lastRows.find(r=>r.apiKey==='b')), stake:+lastRows.find(r=>r.apiKey==='g').stake, hold:lastRows.find(r=>r.apiKey==='g').hold||null, count:(document.getElementById('count')||{}).textContent||''}));
     if(W===1280){
-      check('Novig says "no market at your line" for Gillespie: he moves to 👻 AWOL (1), 65–70% 2; "busy" is our side: Booker stays', /^👻 AWOL 1$/.test(t1[9]) && /^60–65% 2$/.test(t1[3]) && s1.g==='awol' && s1.b==='parejo', {t1, s1});
+      check('Novig says "no market at your line" for Gillespie: he moves to 👻 AWOL (1), 65–70% 2; "busy" is our side: Booker stays', /^👻 AWOL 1$/.test(t1[9]) && /^60–65% 1$/.test(t1[3]) /* v5.168: the tab counts APPROVED only; busy Booker (price not read) waits in Not approved */ && s1.g==='awol' && s1.b==='parejo', {t1, s1});
       check('v4.83 (agreed with Sally): Gillespie is $0 and holds none of the daily max, with what he would get kept ("if found: up to $X"); the big number counts only what you can bet now (2)', s1.stake===0 && s1.hold && s1.hold.why==='awol' && s1.hold.stake>0 && /^2$/.test(s1.count.trim()), s1);
       const pw=await p.evaluate(()=>[...document.querySelectorAll('#cuts .pass-where .cut-list > div')].map(x=>x.textContent.trim()));
       check('"N elsewhere ▸" says where he is: "1 in 👻 AWOL: the book could not find them on its last check, $0 until found (look at the book first)"', pw.includes('1 in 👻 AWOL: the book could not find them on its last check, $0 until found (look at the book first)'), pw);
