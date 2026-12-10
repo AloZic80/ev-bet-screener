@@ -1,5 +1,5 @@
 // node tests/v5109-bpg-test.js — v5.109: the control page BettingPros page-size look (one GET, only when pressed) and the PropLine props box (markets and books typed, blank keeps the old look).
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got).slice(0,400))); };
 (async()=>{ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage(); const errs=[], calls=[]; p.on('pageerror',e=>errs.push(String(e)));
   await p.route(/api\.0xbeta\.dev\//,r=>{ const u=new URL(r.request().url()); calls.push(r.request().method()+' '+u.pathname+u.search); let out={ok:true};

@@ -2,7 +2,7 @@
 // 8 losses in the last 10 SETTLED bets pauses that band; only a win or a loss counts (never open, pushed, void or cashed out); 7 of 10 does not; fewer than 10 settled never does.
 // Part 1: the pure brk-pure block of index.html on fixture rows. Part 2: the screener reads its own Bet log (who placed it, the saved price, the time placed) and saves mbev.brake. Part 3: the control page's Brake card shows the counts and sends the list ONLY when Apply the brake is pressed; a Worker without the route reads "Not available yet".
 const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8'); const CTL='file://'+path.join(__dirname,'..','control.html');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8'); const CTL='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,900))); };
 const m=html.match(/\/\* brk-pure:start[^\n]*\*\/\n([\s\S]*?)\/\* brk-pure:end \*\//); check('the brk-pure block is in index.html', !!m);
 const { brakeCompute, brakeBandOf }=new Function(m[1]+'\nreturn {brakeCompute, brakeBandOf};')();

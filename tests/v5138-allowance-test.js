@@ -59,7 +59,7 @@ check('(review 2) cycle on and the Worker says 0 calls left: greyed, with a plai
 check('an unknown calls-left never greys it, and a corrupt saved state warns but does not grey', P.ldcManualGrey({on:true}, {}, noon, null).grey===false && P.ldcManualGrey({on:true}, 'unreadable', noon, 12).grey===false);
 
 // ---- the Control page: the Loads tab
-const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 (async()=>{ const br=await chromium.launch(); let errs=[];
   for(const W of [390,1000,1280,1960]){ const p=await (await br.newContext({viewport:{width:W,height:900}})).newPage(); p.on('pageerror',e=>errs.push(String(e)));
     await p.route(/api\.0xbeta\.dev\//,r=>{ const u=new URL(r.request().url()); let out={ok:true};
@@ -75,7 +75,7 @@ const { chromium } = require('playwright'); const FILE='file://'+path.join(__dir
       check('today\'s numbers: BettingPros 90 a day, Sportsbook API 140, PropLine 100, Pinnapi 100, SportsGameOdds not tracked yet, OddsPapi and The Odds API as "N a day" from the Worker', /BettingPros \d+ a day/.test(t.nums) && /Sportsbook API \d+ a day/.test(t.nums) && /PropLine Books \d+ a day/.test(t.nums) && /Pinnapi 100 a day/.test(t.nums) && /SportsGameOdds not tracked yet/.test(t.nums) && /OddsPapi \d+ a day/.test(t.nums) && /The Odds API \d+ a day/.test(t.nums), t.nums);
       check('last ran lists the four sources and says it only happens while the screener tab is open', /BettingPros not yet today/.test(t.last) && /the Sentinels not yet today/.test(t.last) && /only happen while the screener tab is open/.test(t.last), t.last);
       check('the graph draws two charts of 24 bars (loads, approved rows) from /loads/log', t.svgs===2 && t.bars===48, [t.svgs,t.bars]);
-      check('the version on the Control page is v5.169', t.ver==='v5.169', t.ver);
+      check('the version on the Control page is v5.170', t.ver==='v5.170', t.ver);
       // save a setting and a break window
       await p.evaluate(()=>{ document.getElementById('ldOn').checked=true; document.getElementById('ldDry').checked=false; document.querySelector('#ldSrc .ld-src[data-k="bettingpros"] .ldPer').value='999'; document.querySelector('#ldSrc .ld-src[data-k="bettingpros"] .ldGap').value='1'; document.getElementById('ldAddDead').click(); document.getElementById('ldSave').click(); });
       const s=await p.evaluate(()=>JSON.parse(localStorage.getItem('mbev.loadCycle')));

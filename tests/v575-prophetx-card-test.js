@@ -1,5 +1,5 @@
 // node tests/v575-prophetx-card-test.js — v5.75 (owner 2026-11-28: "build NOW"): the ProphetX card on the control page (read only, from Worker v3.90).
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got))); };
 (async()=>{ const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1280,height:900}}); const p=await ctx.newPage(); const errs=[], hits=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('dialog',d=>d.dismiss());
   let mode='ok';

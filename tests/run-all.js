@@ -343,6 +343,9 @@ const runs = [
   ['v5.168: the 🧠 Brain tab: the flow from the Board to Novig with the live numbers, the Board rules and the Worker limits, in one place (4 widths)', 'v5168-brain-test.js', []],
   ['v5.169: the Brain tab holds every betting setting (moved from Settings and the Auto tab); Settings and the Auto tab point to it; the control page split into ?part=brain and ?part=auto (4 widths)', 'v5169-brain-settings-test.js', []],
   ['v5.168: the Board lists only APPROVED cards; the rest wait in a closed grey Not approved drawer with their reason; counts match at 4 widths', 'v5168-drawer-test.js', []],
+  ['v5.170: the pick list sent to the Worker adds model, market, app and rej (data only for the Worker brain check); the picks are byte-identical apart from them; the body stays under 120,000 characters', 'v5170-ca-brain-test.js', []],
+  ['v5.170: the control page shows only betting info, everything else in one closed drawer (#ctlMore) at the bottom; ?full=1 keeps the old layout, ?part=brain as before (4 widths)', 'v5170-control-compact-test.js', []],
+  ['v5.170: the control page card Worker brain check (practice only) reads /brain/shadow and says it plainly; a 404, a network error or a 401 says it is not running yet', 'v5170-brain-check-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();

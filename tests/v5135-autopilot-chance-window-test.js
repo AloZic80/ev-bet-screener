@@ -1,5 +1,5 @@
 // node tests/v5135-autopilot-chance-window-test.js — v5.135 (owner 2026-12-04, MONEY on Worker v3.158): the control page's Autopilot tab has the same Chance window and Bet mix card as Hands-free, talking to its OWN route (/autobet/chance), never /handsfree/limits.
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got).slice(0,500))); };
 const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
 (async()=>{ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage(); const errs=[], posts=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('dialog',d=>d.accept());

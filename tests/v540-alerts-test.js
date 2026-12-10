@@ -1,7 +1,7 @@
 // node tests/v540-alerts-test.js — v5.40 (owner 2026-11-26: "POPUP alerts on my phone"): the control page's Phone alerts card, against a FAKE Worker and a FAKE phone (no network, no real push).
 // Enable asks the phone's permission, reads the Worker's public key, subscribes (userVisibleOnly, with that key) and sends only the subscription to the Worker; a refused permission, a missing key on the Worker and a browser without push each say what to do; Test, Turn off, the two built-in reminders and the owner's own reminders
 // (add and remove) call the right Worker routes; no key or push address is ever shown on the page. No page errors.
-const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html');
+const path=require('path'); const L=require('./v527-jarvis-lib.js'); const {chromium,check}=L; const FILE='file://'+path.join(__dirname,'..','control.html')+'?full=1' /* v5.170: the old layout (no drawer), so the cards this test presses are on the page */;
 const b64u=(buf)=>Buffer.from(buf).toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 (async()=>{ const b=await chromium.launch(); const calls=[]; let keySet=true, reminders=[], settings={proceed:true,summary:true}, devices=0, testSent=1;
   const PUB=b64u(Buffer.concat([Buffer.from([4]),Buffer.alloc(64,7)]));
