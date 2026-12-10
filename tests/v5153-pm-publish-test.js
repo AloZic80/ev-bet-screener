@@ -23,7 +23,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     // 2. Novig unchanged when no market is found (and in every "no" case below)
     const noCases={ 'no Polymarket price read yet':{_apPmQ:null}, 'the Worker found no market':{_apPmQ:pmQ({ok:false, note:'Polymarket: game not found'})}, 'a slug of another game':{_apPmQ:pmQ({ref:'aec-nba-lal-nyk-'+etDay})},
       'the pick team is the NO side (second in the slug)':{_apPmQ:pmQ({ref:'aec-nba-bos-lal-'+etDay})}, 'the Worker answered NO':{_apPmQ:pmQ({title:'NO · Lakers vs. Celtics'})}, 'another day':{_apPmQ:pmQ({ref:'aec-nba-lal-bos-2026-01-01'})},
-      'a start time 2 days off':{gameInfo:Object.assign(JSON.parse(JSON.stringify(gi)),{startISO:new Date(now+54*3600e3).toISOString()})}, 'a stake of $2.49':{stake:2.49}, 'already bet (prior)':{prior:{name:'Los Angeles Lakers', stake:3}},
+      'a start time 2 days off':{gameInfo:Object.assign(JSON.parse(JSON.stringify(gi)),{startISO:new Date(now+54*3600e3).toISOString()})}, /* v5.168: a Polymarket pick needs a stake of $1 or more (was $2.50), so the too-small stake is now $0.99 */ 'a stake of $0.99':{stake:0.99}, 'already bet (prior)':{prior:{name:'Los Angeles Lakers', stake:3}},
       'an order waiting':{waitOrder:{book:'poly', price:0.45}}, 'a bet on the other team of this game':{otherSideOf:{name:'Boston Celtics'}}, 'the same bet at another line':{moved:{name:'Los Angeles Lakers'}},
       'Polymarket costlier than Novig after both fees':{_apPmQ:pmQ({price:0.47})}, 'Polymarket above its own OK up to':{_apPmQ:pmQ({price:0.52}), offeredProb:0.6}, 'a price read over 10 minutes ago':{_apPmQ:Object.assign(pmQ(),{at:now-11*60e3})},
       'a Draw':{name:'Draw'}, 'a spread':{kind:'spread', market:'-3.5 Spread'}, 'a league Polymarket does not list':{sport:'EPL'}, 'the Novig pick was not approved for the Autopilot (no Novig market)':{_apQ:null}, 'a ProphetX card':{book:'ProphetX'} };
@@ -37,7 +37,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     // the push: the Polymarket price is read only for the Novig moneylines the Autopilot may send; the body sent is the one above
     { const asked=[]; W.quoteFor=async(o,bk)=>{ asked.push(bk+':'+o.kind); return bk==='Polymarket US'?{ok:true, src:'poly', price:0.45, ref:SLUG, title:'Lakers vs. Celtics'}:{ok:true, ref:'nv-mkt', outcome:'nv-out'}; };
       let sent=null; W.apFetch=async(p,m,bd)=>{ if(p==='/ca/picks') sent=bd; return {j:{ok:true}}; }; W.apStatusLoad=async()=>{}; const keepSY=SY; SY={key:'k'};
-      lastRows=[prop({_apQ:null}), ml({_apQ:null, _apPmQ:null}), ml({name:'Boston Celtics', team:'BOS', _apQ:null, _apPmQ:null, stake:2})]; window._caPSig=null; await caPicksPush(true); SY=keepSY;
+      lastRows=[prop({_apQ:null}), ml({_apQ:null, _apPmQ:null}), ml({name:'Boston Celtics', team:'BOS', _apQ:null, _apPmQ:null, stake:0.99})]; window._caPSig=null; await caPicksPush(true); SY=keepSY;
       R.push={asked, pm:sent?pmOf(sent).map(p=>({team:p.team, pmSlug:p.pmSlug, pmSide:p.pmSide, ap:p.ap})):null, nv:sent?sent.picks.filter(p=>p.book==='Novig').length:null}; }
     return R; });
   const E=R.exact, pm=E.pm||{}, nv=E.nv||{};
@@ -50,7 +50,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('Automatic sending off: no Novig Autopilot pick, so no Polymarket pick', R.autoOff.pm===0 && R.autoOff.ap===0, R.autoOff);
   check('a NO side is never published: every Polymarket pick published is "yes" and on the first (YES) team', R.sides.length>0 && R.sides.every(s=>s==='yes') && R.teams.every(t=>t==='Los Angeles Lakers'), [R.sides,R.teams]);
   check('200 picks: a Polymarket pick is never added at a Novig pick’s cost (the list stays at 200, the 200th is Novig)', R.cap.n===200 && R.cap.pm===0 && R.cap.novigLast==='Novig' && R.cap2.n===200 && R.cap2.pm===0, [R.cap,R.cap2]);
-  check('the push reads Polymarket only for the eligible Novig moneyline (not the prop, not the $2 one) and publishes its pick', R.push.asked.filter(x=>/^Polymarket/.test(x)).length===1 && R.push.asked.includes('Polymarket US:moneyline') && R.push.pm && R.push.pm.length===1 && R.push.pm[0].pmSide==='yes' && R.push.pm[0].ap===true && R.push.nv===3, R.push);
+  check('the push reads Polymarket only for the eligible Novig moneyline (not the prop, not the $0.99 one; v5.168: was $2) and publishes its pick', R.push.asked.filter(x=>/^Polymarket/.test(x)).length===1 && R.push.asked.includes('Polymarket US:moneyline') && R.push.pm && R.push.pm.length===1 && R.push.pm[0].pmSide==='yes' && R.push.pm[0].ap===true && R.push.nv===3, R.push);
   check('no page errors', A.errors.length===0, A.errors);
   await A.ctx.close();
 } finally { await b.close(); } console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0); })();
