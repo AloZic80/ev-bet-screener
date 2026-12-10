@@ -2395,6 +2395,8 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   .pcard.sc-card.sc-notappr,.pcard.sc-card.sc-appr{grid-template-areas:"strip strip strip strip" "top who bet act" "tags tags kx kx" "why why why why"}
   .sc-card>.sc-na,.sc-card>.sc-ok{grid-area:strip; margin:10px 16px 0}
 }
+.sc-act .sc-place{font-weight:700}   /* v5.168: ▶ Place it for me */
+.sc-place-say{flex-basis:100%; margin-top:4px}
 </style>
 </head>
 <body>
@@ -6902,7 +6904,7 @@ function placeCardHtml(r,cfg,o){
         '<span class="scp-o">'+logo+'<b>'+esc(odds)+'</b></span><span class="scp-p">'+(okP?pp(p):'')+(over?' · over':'')+'</span>'+(hl?'</a>':'</span>'); })()+(X?'':altBooksHtml(r))+'</div>'+   /* v4.95 (Alonzo: "IMAGINE ANOTHER book under that saying, 53.7 etc. so, i can choose one or the other"): inside the price box, right under the price */
     (X?'<div class="sc-kx sc-xline'+(XL.agree?' ok':'')+'" title="'+esc(XL.short)+'">'+esc(XL.t)+'</div>':scTicket(r) /* v4.79: or Polymarket US · v5.23: as a "Type this" ticket with Expires */)+   // v4.50: what the math thinks, in the Kalshi line's place (an extra never has one)
     (lnGet(pxKey(r))?'<div class="ln-text" title="Your note on this line">📝 '+esc(lnGet(pxKey(r)))+'</div>':'')+   // v4.34: your note
-    '<div class="sc-act"><button class="log sm bet-btn'+(outHand(r)?' out-hand':'')+'" data-idx="'+r.idx+'"'+(outHand(r)?' title="Not approved: the Autopilot and Jarvis never bet this. You can still bet it by hand."':'')+'>'+(r.moved?'Add this line too':'I bet this')+'</button>'+lnBtnHtml(r)+
+    '<div class="sc-act">'+((!X && !r.prior && LIVE_BOOK(r.book)==='novig' && scApproved(r))?'<button class="act sm sc-place" data-idx="'+r.idx+'" title="Sends this one bet to the Worker now. It reads Novig itself and places it only at or under La Contadora’s most (OK up to), within your limits for today.">▶ Place it for me $'+(+r.stake||0).toFixed(2)+'</button>':'')+'<button class="log sm bet-btn'+(outHand(r)?' out-hand':'')+'" data-idx="'+r.idx+'"'+(outHand(r)?' title="Not approved: the Autopilot and Jarvis never bet this. You can still bet it by hand."':'')+'>'+(r.moved?'Add this line too':'I bet this')+'</button>'+lnBtnHtml(r)+
       '<button class="log sm parlay'+(inParlay(r)?' on':'')+' parlay-btn" data-idx="'+r.idx+'" title="Mark as used in a parlay">'+(inParlay(r)?'In parlay ✓':'Parlay')+'</button>'+
       (slip?'<span class="pp-open" title="'+(kalshiOpenTitle(r)?esc(kalshiOpenTitle(r)):'Open this bet on '+esc(bk)+(st>0?' with $'+st.toFixed(2)+' filled':''))+'">'+(kalshiOpenTitle(r)?'open Kalshi game ↗':'open slip ↗')+'</span>':'')+'</div>'+   // v5.20: says what it does
       
@@ -15719,6 +15721,15 @@ async function batPlace(){ const keys=(window._bat&&window._bat.keys)||[]; if(!k
   } finally { window._apBusy=false; } }
 document.addEventListener('click', e=>{ const t=e.target && e.target.closest; if(!t) return; if(e.target.closest('#batBtn')){ batOpen(); return; } if(e.target.closest('#batClose')){ const b=document.getElementById('batBox'); if(b){ b.hidden=true; b.innerHTML=''; } return; } if(e.target.closest('#batGo')){ batPlace(); return; } });
 function apGradeBody(r){ try{ return r && r.kind==='moneyline' && r.name ? {kind:'moneyline', team:String(r.name).slice(0,80)} : {}; }catch(e){ return {}; } }   // v5.136 (queue A): a moneyline pick names its kind and team for the Worker, which keeps them only if Novig's market is a full-game moneyline; anything else sends nothing (never guessed)
+/* v5.168 (MONEY; owner 12/09: "i want a button to Press so it can do on its own"): ▶ Place it for me on an APPROVED Novig card. One press and one confirm box; the same order request as the Autopilot (apSend: the Worker reads Novig, checks the price at or under OK up to, the kill switch, today's limits and duplicates) but sent as pressed by hand, so it is not counted in the chance bands. It is checked again at the press: a card that stopped being approved sends nothing. */
+document.addEventListener('click', async e=>{ const b=e.target && e.target.closest && e.target.closest('.sc-place'); if(!b) return; e.preventDefault(); e.stopPropagation(); const r=(lastRows||[]).find(x=>String(x.idx)===String(b.dataset.idx));
+  const say=t=>{ let m=b.parentElement && b.parentElement.querySelector('.sc-place-say'); if(!m){ m=document.createElement('div'); m.className='meta sc-place-say'; m.setAttribute('role','status'); b.parentElement.appendChild(m); } m.textContent=t; };
+  if(!r || !scApproved(r) || LIVE_BOOK(r.book)!=='novig'){ say('Not sent: this card is not APPROVED right now.'); return; }
+  if(!(typeof SY!=='undefined' && SY.on && SY.key)){ say('Not sent: turn on sync first (Settings, Your bets on every device).'); return; }
+  if(!confirm('Place this bet at Novig now?\n\n'+jvPickTxt(r)+'\n$'+(+r.stake||0).toFixed(2)+', only at or under '+(jvMax(r)*100).toFixed(1)+'% (La Contadora’s most).')) return;
+  b.disabled=true; say('Sending…'); let o=null; try{ o=await apSend(r); }catch(err){ o={ok:false, j:{reason:String((err&&err.message)||err).slice(0,80)}}; }
+  if(o && o.ok){ say('Placed at Novig: $'+(+r.stake||0).toFixed(2)+'. It shows in your Bet log when Novig syncs.'); try{ const L=JSON.parse(localStorage.getItem('mbev.autobet')||'[]'); if(L.length){ L[L.length-1].auto=false; L[L.length-1].hand=true; localStorage.setItem('mbev.autobet', JSON.stringify(L)); } }catch(_){} }
+  else { b.disabled=false; say('Not placed: '+jvAutoWords(o&&o.j)+'.'); } }, true);
 async function apSend(r){   /* one order request for one approved pick (the automatic path); the Auto bet button has its own copy with the words for the pop-up */
   const lim=jvMax(r); if(!(lim>0 && lim<1)) return {ok:false, j:{reason:'no_limit'}};
   const q=await quoteFor(rowAsBet(r), r.book, true); if(!(q && q.ok && q.ref && q.outcome)) return {ok:false, j:{reason:'no_fresh_live_price'}};
