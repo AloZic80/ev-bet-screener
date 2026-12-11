@@ -14369,9 +14369,42 @@ function pkCard(title,legs,e,id,best){
     '<ul class="pk-legs">'+legs.map(l=>'<li><span>'+esc(l.name)+' <span class="meta">'+esc(pkPick(l))+'</span>'+pkBetTag(l)+(l.own?'':' <span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><b>'+pct(l.p)+'</b></li>').join('')+'</ul>'+   // v3.63: sport, team, game
     pkRetHtml(e, up?e.stake:0)+   // v4.37: Augi's flex partial return, in dollars, for every way it can finish
     (pkPriced(pkState.app)?'':'<div class="meta pk-settle">'+esc(PK_SETTLE)+'</div>')+
-    (up ? '<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+'<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>'+((window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')))?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>':'<button type="button" class="log sm pk-log" data-id="'+id+'">Log this entry</button>')+'</div>'
+    (up ? '<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+'<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>'+((window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')))?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>':'<button type="button" class="log sm pk-log" data-id="'+id+'">Log this entry</button>')+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'+(pkNovigOk(legs)?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-msg" role="status"></div>':'')   /* v5.172: Open filled Novig slip (by hand only, nothing is ordered) */
         : '<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div><div class="pk-act"><button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button></div>')+
   '</div>'; }
+/* v5.172 (owner 2026-12-10: "Work an a Slip Filled for Novig. So it can Pre-fill and i will bet on it. Remember that those are the Most Likely to win, which are bets that alone i wouldnt bet, but yes in a parlay. No autobet, just prefilled.").
+   Novig documents a parlay link: novig.com/events/<outcome id>,<outcome id>,.../<partner id> (phone app: novigapp://events/...). 2 to 20 legs. NO amount: the card prices a parlay as the product of single-leg prices,
+   Novig prices the parlay itself, so the amount is his to type. Nothing is ordered: one /live read, then a link he opens and places by hand. Hoisted. */
+function novigParlayUrl(ids, phone){ if(!Array.isArray(ids) || ids.length<2 || ids.length>20) return null; if(ids.some(x=>x==null || String(x)==='')) return null;
+  return (phone?'novigapp://events/':'https://novig.com/events/')+ids.map(x=>encodeURIComponent(String(x))).join(',')+'/novig'; }
+function pkNovigOk(legs){ try{ return /^novig$/i.test(String(pkState.app||'').trim()) && Array.isArray(legs) && legs.length>0 && legs.every(l=>l && l.r && !l.mo && LIVE_BOOK(l.r.book)==='novig'); }catch(e){ return false; } }
+function pkNovigLegTxt(l, i){ let pk=''; try{ pk=pkPick(l); }catch(e){} return 'Leg '+(i+1)+' ('+String(l&&l.name||'?')+(pk?', '+pk:'')+')'; }
+async function pkNovigSlip(id, btn){
+  const card=btn?btn.closest('.pk-card'):null, out=card?card.querySelector('.pk-nv-msg'):null, phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
+  const say=(t,bad)=>{ if(out){ out.textContent=t; out.style.color=bad?'var(--out)':''; } };
+  const c=(window._pkCards||{})[id], legs=c&&Array.isArray(c.legs)?c.legs:[];
+  let w=null; const stop=t=>{ try{ if(w) w.close(); }catch(e){} say(t+' Nothing was opened.', true); return false; };
+  if(legs.length<2 || legs.length>20) return stop('Novig takes a parlay of 2 to 20 legs; this slip has '+legs.length+'.');
+  const bad=legs.findIndex(l=>!(l && l.r && LIVE_BOOK(l.r.book)==='novig')); if(bad>=0) return stop(pkNovigLegTxt(legs[bad],bad)+' is not a Novig price.');
+  const descs=[]; for(let i=0;i<legs.length;i++){ const d=liveDesc(Object.assign(rowAsBet(legs[i].r),{id:'pknv:'+i+':'+legs[i].r.idx}));   /* the same description every live read uses; unique:true asks the Worker to refuse when two markets match */
+    if(!d) return stop(pkNovigLegTxt(legs[i],i)+': the app cannot describe this bet to Novig (its game is not known).'); descs.push(Object.assign({}, d, {unique:true})); }
+  if(!phone){ try{ w=slipWindow(); }catch(e){ w=null; } }   /* open now, still inside the press (pop-up blockers); pointed once every leg is checked, closed again when one is not */
+  const label=btn?btn.textContent:''; if(btn){ btn.disabled=true; btn.textContent='Checking Novig…'; } say('Checking every leg at Novig…');
+  let R=null, why='';
+  try{ const res=await fetch(API_BASE+'/live?bets='+encodeURIComponent(JSON.stringify(descs)),{headers:apiHeaders()}); if(res.ok) R=((await res.json())||{}).results||null; else why='HTTP '+res.status+(res.status===401?' (wrong or missing passphrase)':''); }catch(e){ why='no answer'; }
+  if(btn){ btn.disabled=false; btn.textContent=label||'Open filled Novig slip'; }
+  if(!R) return stop('Novig could not be asked ('+(why||'no answer')+').');
+  const ids=[];
+  for(let i=0;i<legs.length;i++){ const l=legs[i], q=R[descs[i].id], note=q&&q.note?String(q.note).replace(/^Novig:\s*/i,''):'';
+    if(!q || !q.outcome) return stop(pkNovigLegTxt(l,i)+': Novig did not find this market'+(note?' ('+note+')':'')+'.');
+    if(!q.ok || !(typeof q.price==='number' && q.price>0 && q.price<1)) return stop(pkNovigLegTxt(l,i)+': Novig has no price for it right now'+(note?' ('+note+')':'')+'.');
+    const p0=+l.r.offeredProb; if(p0>0 && Math.abs(q.price-p0)>SLIP_GUARD) return stop(pkNovigLegTxt(l,i)+': Novig says '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'%. It may be another market: check the leg.');   /* the slip guard, both ways, as every slip link */
+    const k=ids.indexOf(String(q.outcome)); if(k>=0) return stop(pkNovigLegTxt(l,i)+' is the same Novig market as leg '+(k+1)+'.');
+    ids.push(String(q.outcome)); }
+  const url=novigParlayUrl(ids, phone); if(!url) return stop('Novig takes a parlay of 2 to 20 legs; '+ids.length+' could be read.');
+  say('Novig slip is open with '+ids.length+' legs. Type the amount and check Novig’s parlay price before you place. Nothing is placed for you.');
+  if(phone){ slipReady(url, 'novig', null); return true; }   /* a real link tap on the bar, so iOS hands it to the Novig app */
+  if(w) w.location.href=url; else window.open(url,'_blank'); return true; }
 function renderParlays(){
   const box=document.getElementById('pkPanel'); if(!box) return;
   const cfg=cfgRead(), app=pkState.app; if(pkPlays(app).indexOf(pkState.play)<0) pkState.play='power';
@@ -14453,6 +14486,7 @@ function pkLog(id,btn){ const c=(window._pkCards||{})[id]; if(!c) return; const 
   box.addEventListener('click',e=>{ const a=e.target.closest('#pkApp button'); if(a){ pkState.app=a.dataset.v; pkApplyRec(); pkSave(); renderParlays(); pkBadge(); return; }   // v3.66: recommended thresholds
     const p=e.target.closest('#pkPlay button'); if(p){ pkState.play=p.dataset.v; pkSave(); renderParlays(); return; }
     if(e.target.closest('#pkPayReset')){ if(pkState.pays&&pkState.pays[pkState.app]) delete pkState.pays[pkState.app][pkState.play]; pkSave(); renderParlays(); return; }
+    const nv=e.target.closest('.pk-nv-slip'); if(nv){ if(!nv.disabled) pkNovigSlip(nv.dataset.id, nv); return; }   /* v5.172: Open filled Novig slip */
     const lg=e.target.closest('.pk-log'); if(lg){ if(!lg.disabled) pkLog(lg.dataset.id,lg); return; }
     const cp=e.target.closest('.pk-copy'); if(cp){ const card=cp.closest('.pk-card'), inp=card&&card.querySelector('.pk-stake'), st=Math.max(0,parseFloat(inp&&inp.value)||0), txt=pkDraftText(cp.dataset.id,st), msg=document.getElementById('pkMsg');   // v4.37
       card.querySelectorAll('.pk-draft').forEach(x=>x.remove());

@@ -353,6 +353,7 @@ const runs = [
   ['v5.172: a bet logged from a row read from the BettingPros site shows a "read from the BettingPros site" tag in the Bet log and Reports, and the CSV has one new column at the very end', 'v5172-site-read-tag-test.js', []],
   ['v5.172 (grading): a failed ESPN read (not OK, or the fetch threw) is never stored as the day or the slate, is not asked again for 60 s, a real empty day is cached as before, and the URLs are unchanged', 'v5172-espn-failed-read-test.js', []],
   ['v5.172 (display only): the Sources bar keeps BettingPros, the Worker chip and any source pressed or giving rows in the last 7 days (or with rows on the Board now); the rest sit, still working, in one closed "More sources (N)"; a broken saved value draws every chip', 'v5172-sources-fold-test.js', []],
+  ['v5.172 (by hand only, nothing is ordered): a Parlays slip built for Novig has "Open filled Novig slip": one /live read of every leg (unique:true), a leg with no outcome id or a price more than SLIP_GUARD away opens nothing and is named, all good opens novig.com/events/<ids>/novig with no amount; not on another app', 'v5172-novig-parlay-slip-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
