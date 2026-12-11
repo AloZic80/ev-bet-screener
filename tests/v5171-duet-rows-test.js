@@ -76,6 +76,20 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   check('(3b) a paste whose rows are all refused removes nothing from the Board', F3.c===450 && /0 put on the Board/.test(F3.cd) && !/replaced/.test(F3.cd), F3);
   check('(3b) a newer read of a bet already pasted replaces the older one (one row, the new price) and the message says so', F3.d===450 && F3.dOdds.join()==='-120' && /1 earlier read of the same bet replaced/.test(F3.dd), F3);
 
+  /* ---------- (5c) v5.171 (review fix): first-party wins when the API row arrives at ANOTHER price (mergeRows' same-price rule cannot remove the pasted row; only duetPrune can) ---------- */
+  await P.evaluate(()=>{ lastRows=lastRows.filter(r=>r.src!=='api:NBA:props' && !/^Duet /.test(r.name||'')); });
+  await paste(doc([ROWS[0]],{read_at:await nowIso(-60e3)}));
+  const c5b=await P.evaluate(()=>lastRows.filter(r=>r.name==='Duet Alpha' && isDuetRow(r)).map(r=>r.offeredRaw));
+  PROPS=asProps([Object.assign({},ROWS[0],{odds:-108, prob:0.575})]);
+  const C5=await P.evaluate(async()=>{ window._loadAnyway='NBA'; await loadApi(true,'NBA'); await attachGameInfo(lastRows); localStorage.setItem('mbev.autoSend','1'); const c=cfgRead(); audit(lastRows,c);
+    const al=lastRows.filter(r=>r.name==='Duet Alpha'); al.forEach(r=>{ r._apQ={ref:'NV-'+r.name, outcome:'out-1'}; r._apQAt=Date.now(); });
+    const B=caPicksBody(), txt=al.length?jvPickTxt(al[0]):null, picks=B.picks.filter(p=>p.name===txt).map(p=>({src:p.src, ap:p.ap, stake:p.stake}));
+    localStorage.removeItem('mbev.autoSend');
+    return {rows:al.map(r=>({src:r.src, odds:r.offeredRaw})), picks}; });
+  PROPS=asProps(ROWS);
+  check('(5c) the pasted -102 row gives way when the API sends the same bet at -108: only the API row is left, and any pick for it comes from the API row', c5b.join()==='-102' && C5.rows.length===1 && C5.rows[0].src==='api:NBA:props' && C5.rows[0].odds==='-108' && C5.picks.every(p=>p.src==='api:NBA:props'), {c5b, C5});
+  await P.evaluate(()=>{ lastRows=lastRows.filter(r=>!/^Duet /.test(r.name||'')); });
+
   /* ---------- (2): the market chance ---------- */
   const T2=await P.evaluate(()=>{ const pairs=[[-130,110],[-110,-110],[100,100],[-105,-105],[-200,170],[-300,250],[150,-170],[-108,null],[null,-108],[null,null]];
     /* sums 0.97, 0.99, 1.24 and 1.26 built from odds whose implied chances are exact */
