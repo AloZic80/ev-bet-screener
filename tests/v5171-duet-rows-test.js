@@ -247,6 +247,26 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(B) Place it for me on a row read over 3 hours ago: the row leaves the Board before any order is built, and nothing is sent', b2.indexOf('Duet Press')>=0 && RP.board===0 && RP.asked===0 && /^Not sent/.test(RP.say), RP);
     await SB.ctx.close(); }
 
+  /* ---------- (C) v5.171: ev_pct (BettingPros' own EV in percent) is passed on as the API's ev, so the label comparing it with the app's own EV shows on a pasted row as on an API row ---------- */
+  { const SC=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PC=SC.page; PC.on('pageerror',e=>errs.push('C: '+String(e)));
+    const RC=await PC.evaluate(()=>{ const t=new Date(Date.now()-30e3).toISOString(), c=cfgRead(), R={};
+      const mk=(n,o)=>Object.assign({player:n, game:'GS @ LAL', market:'Points', line:22.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+      const run=rows=>duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows}));
+      const lab=r=>((r&&r.flags)||[]).map(f=>f[1]).filter(x=>/^screener said /.test(x));
+      run([mk('Ev Base')]); audit(lastRows,c); const g=lastRows.find(r=>r.name==='Ev Base').gross; R.g=g;
+      const far=+(g*100+5).toFixed(1), near=+(g*100+0.4).toFixed(1);
+      const Rd=run([mk('Ev Far',{ev_pct:far}), mk('Ev Near',{ev_pct:near}), mk('Ev Text',{ev_pct:'6.8'}), mk('Ev Big',{ev_pct:150}), mk('Ev Low',{ev_pct:-100.5}), mk('Ev NaN',{ev_pct:null})]);
+      const api=apiRowToInternal({player:'Ev Api', team:null, game:'GS @ LAL', game_alt:'LAL @ GS', market:'Points', side:'over', line:22.5, odds:-102, book:'Novig', prob:0.58, consensus_odds:null, consensus_other_odds:null, mkt_prob:null, proj:null, ev:far/100, ev_model:'market', key:null}, 'NBA');
+      mergeRows('api:NBA:evtest', [api]); audit(lastRows,c);
+      const F=n=>lastRows.find(r=>r.name===n);
+      R.kept=['Ev Far','Ev Near','Ev Text','Ev Big','Ev Low','Ev NaN'].filter(n=>!!F(n)); R.out=Rd.out;
+      R.far=lab(F('Ev Far')); R.near=lab(F('Ev Near')); R.api=lab(F('Ev Api')); R.bad=['Ev Text','Ev Big','Ev Low','Ev NaN'].map(n=>[n, F(n)?F(n).screenerEV:'missing', lab(F(n)).length]);
+      return R; });
+    check('(C) a pasted row whose ev_pct is more than 1.5 points from the app’s EV shows the label, with the same words as the same API row', RC.far.length===1 && RC.api.length===1 && RC.far[0]===RC.api[0], RC);
+    check('(C) a pasted row whose ev_pct agrees with the app’s EV shows no label', RC.near.length===0, RC);
+    check('(C) an ev_pct that is text, above 100, below -100 or null drops the field (no label), not the row', RC.kept.length===6 && Object.keys(RC.out||{}).length===0 && RC.bad.every(x=>x[1]===null && x[2]===0), RC);
+    await SC.ctx.close(); }
+
   /* ---------- (8): the two old page formats ---------- */
   const B8=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B8.page; Q.on('pageerror',e=>errs.push(String(e)));
   const R8=await Q.evaluate(async()=>{ document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('demo').click(); await new Promise(r=>setTimeout(r,600)); const n=lastRows.filter(r=>/^paste/.test(r.src||'')).length; return {n, diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), mev:looksLikeMarketEV('Market Based EV') && !duetLooks('Market Based EV'), cheat:!duetLooks(document.getElementById('input').value)}; });
