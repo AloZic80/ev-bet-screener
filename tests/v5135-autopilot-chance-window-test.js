@@ -6,7 +6,7 @@ const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
   let L={win:null,mix:{}}, bands={55:1};
   await p.route(/api\.0xbeta\.dev\//,r=>{ const u=new URL(r.request().url()), req=r.request(); let out={ok:true};
     if(/autobet\/chance/.test(u.pathname)){ if(req.method()==='POST'){ const body=JSON.parse(req.postData()); posts.push({path:u.pathname,body}); if('win' in body) L.win=body.win; if(body.mix) L.mix=body.mix; } out={ok:true,limits:L,bandsToday:bands}; }
-    else if(/handsfree\/limits/.test(u.pathname)){ if(req.method()==='POST') posts.push({path:u.pathname,body:JSON.parse(req.postData())}); out={ok:true,limits:{win:{min:40,max:75},mix:{},perSport:{on:true,max:3},perGame:{on:true,max:1},perHour:{on:true,max:3},refusals:{on:true,n:4},bank:{on:false,bank:0,pct:5},pin:{budget:100}},bandsToday:{}}; }
+    else if(/handsfree\/limits/.test(u.pathname)){ if(req.method()==='POST') posts.push({path:u.pathname,body:JSON.parse(req.postData())}); }   /* v5.172: no answer for the removed route any more; only recorded, so the check below still sees a write to it */
     else if(/autobet\/status/.test(u.pathname)) out={ok:true,mode:'LIVE',killed:false,armed:true,budget:55,reserved:0,left:50,day,apDaily:40,orders:[],systems:{autopilot:{killed:false,armed:true},handsfree:{killed:false,armed:true}},books:{autopilot:{novig:true},handsfree:{novig:true}},reservedBy:{autopilot:0,handsfree:0}};
     r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(out)}); });
   await p.addInitScript(()=>{ localStorage.setItem('mbev.pass','pass1234'); localStorage.setItem('mbev.ctl.tab','all'); localStorage.setItem('mbev.syncKey','abcdef'); });

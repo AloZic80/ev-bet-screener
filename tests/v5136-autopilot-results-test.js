@@ -17,7 +17,6 @@ const ev=(home,away,winner,final)=>({status:{type:{completed:final,state:final?'
     r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({events})}); });
   await p.route(/api\.0xbeta\.dev\//,r=>{ const u=new URL(r.request().url()); let out={ok:true};
     if(/autobet\/chance/.test(u.pathname)) out={ok:true,limits:{win:{min:50,max:65},mix:{}},bandsToday:{55:2},graded};
-    else if(/handsfree\/limits/.test(u.pathname)) out={ok:true,limits:{win:{min:40,max:75},mix:{}},bandsToday:{}};
     else if(/autobet\/status/.test(u.pathname)) out={ok:true,mode:'LIVE',killed:false,armed:true,budget:55,reserved:0,left:50,day,apDaily:40,orders:[],systems:{autopilot:{killed:false,armed:true},handsfree:{killed:false,armed:true}},books:{autopilot:{novig:true},handsfree:{novig:true}},reservedBy:{autopilot:0,handsfree:0}};
     r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(out)}); });
   await p.addInitScript(()=>{ localStorage.setItem('mbev.pass','pass1234'); localStorage.setItem('mbev.ctl.tab','all'); localStorage.setItem('mbev.syncKey','abcdef'); });
