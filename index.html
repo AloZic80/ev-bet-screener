@@ -7704,10 +7704,12 @@ const ABBR_FIX = {WSH:'WAS',JAC:'JAX',LAR:'LA',LVR:'LV',NOS:'NO',SFO:'SF',TBB:'T
 function normAbbr(a){ a=(a||'').toUpperCase(); return ABBR_FIX[a]||a; }
 const ESPN_WEEK_BASED = new Set(['NFL','NCAAF']); // games span Thu-Mon, not one calendar day
 const scoreboardCache={};
+const espnFailAt={};   /* v5.172: when a scoreboard read last failed (not OK, or the fetch threw), per key; that key is not asked again for 60 seconds, and the failure is never stored as the games */
 const weekCache={}; // ESPN's own current-week number per sport, from the same scoreboard call
 async function fetchScoreboard(sport){
   const path=ESPN_MAP[sport]; if(!path) return [];
   if(scoreboardCache[sport]) return scoreboardCache[sport];
+  if(Date.now()-(espnFailAt['sb|'+sport]||0)<60000) return [];   /* v5.172: a read failed less than 60 seconds ago */
   try{
     if(ESPN_WEEK_BASED.has(sport)){
       // "today" alone misses most of the week's games (NFL/NCAAF run Thu-Mon), so this
@@ -7717,6 +7719,7 @@ async function fetchScoreboard(sport){
       let wk=weekCache[sport];
       if(wk==null){
         const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD());
+        if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
         const meta = await metaRes.json();
         wk = meta.week?.number ?? null;
         weekCache[sport]=wk;
@@ -7724,14 +7727,16 @@ async function fetchScoreboard(sport){
       if(wk==null){ scoreboardCache[sport]=[]; return []; } // ESPN gave us nothing to go on — don't guess a week
       const extra = sport==='NCAAF' ? '&groups=80&limit=400' : '&limit=300';
       const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?week='+wk+'&seasontype=2'+extra);
+      if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
       const data = await res.json();
       scoreboardCache[sport]=data.events||[];
       return scoreboardCache[sport];
     }
     const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD()+'&limit=300'+(sport==='NCAAB'?'&groups=50':''));   // v5.171: NCAAB without groups=50 answers a short list (14 of 102 games on 12/12): most Division I games were never found
+    if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
     const data = await res.json();
     scoreboardCache[sport]=data.events||[];
-  }catch(e){ scoreboardCache[sport]=[]; }
+  }catch(e){ espnFailAt['sb|'+sport]=Date.now(); return scoreboardCache[sport]||[]; }   /* v5.172 (was: scoreboardCache[sport]=[] for the whole session): a failed read is not today's slate */
   return scoreboardCache[sport];
 }
 function todayYMD(){
@@ -9960,9 +9965,11 @@ async function fetchScoreboardDay(sport, day){   // day = 'YYYY-MM-DD' (CT)
   const k=sport+'|'+day, hit=sbDayCache[k];
   const allDone=evs=>evs.every(e=>{ const st=(e.status&&e.status.type)||{}; return st.state==='post' || st.completed || /postponed|canceled|cancelled/i.test(st.name||st.description||''); });
   if(hit && ((day<ctDay(Date.now()) && allDone(hit.evs)) || Date.now()-hit.at<240000)) return hit.evs;   // v3.18: past day kept only when all final
+  if(Date.now()-(espnFailAt['day|'+k]||0)<60000) return hit?hit.evs:[];   /* v5.172: a read of this day failed less than 60 seconds ago */
   let evs=[];
   try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':'')+(sport==='NCAAB'?'&groups=50':''));   // v5.171: all of Division I for NCAAB
-       evs=(await res.json()).events||[]; }catch(e){ evs=hit?hit.evs:[]; }
+       if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
+       evs=(await res.json()).events||[]; }catch(e){ espnFailAt['day|'+k]=Date.now(); return hit?hit.evs:[]; }   /* v5.172 (was: stored the earlier list or [] as fresh, and [] for a past day reads as "all final", so one failed read kept the day empty all session): a failed read is never stored as the day */
   sbDayCache[k]={at:Date.now(), evs};
   return evs;
 }

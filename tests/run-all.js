@@ -351,6 +351,7 @@ const runs = [
   ['v5.172 (owner 12/10: "remove anything related to Hands-free"): with an empty Bet log no view and no chooser names Hands-free; a bet it placed shows only as "Hands-free (retired)" with the same numbers as v5.171', 'v5172-no-hf-test.js', []],
   ['v5.172 (money path, display and a refusing guard): Place it for me after a Board redraw writes Placed / Not placed on the card on the page, a second press of the same pick while the first is out sends nothing, and every earlier refusal still refuses', 'v5172-place-redraw-test.js', []],
   ['v5.172: a bet logged from a row read from the BettingPros site shows a "read from the BettingPros site" tag in the Bet log and Reports, and the CSV has one new column at the very end', 'v5172-site-read-tag-test.js', []],
+  ['v5.172 (grading): a failed ESPN read (not OK, or the fetch threw) is never stored as the day or the slate, is not asked again for 60 s, a real empty day is cached as before, and the URLs are unchanged', 'v5172-espn-failed-read-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
