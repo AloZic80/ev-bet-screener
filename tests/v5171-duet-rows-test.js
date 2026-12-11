@@ -3,7 +3,7 @@
 // through apiRowToInternal (the converter the BettingPros API rows use) and is judged by La Contadora like any API row.
 // (1) a good paste gets the SAME pass, stake, OK up to and conservative EV as the same numbers loaded from a fake /props answer; (2) the market chance is the Worker's rule;
 // (3) every whole-paste refusal and row refusal says why; (4) hostile text never reaches the page; (5) first-party wins at paste time and when the API row arrives later;
-// (6) rows read over 3 hours ago are gone after a reload; (7) with automatic sending on, an approved Novig row read from the site is sent (ap true, src api:duet:NBA, load time = read time),
+// (6) rows read over 3 hours ago are gone after a reload; (7) with automatic sending on, an approved Novig row read from the site is sent (ap true, src api:duet:NBA:<paste id>, load time = read time),
 // a row already bet is not, and a PropLine row is still not marked; (8) the two old page formats read as before; (9) More shows Paste a board at 390 and 1280 px.
 const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
 const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
@@ -144,26 +144,37 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   /* ---------- (7): the Autopilot list ---------- */
   await P.evaluate(()=>{ lastRows=lastRows.filter(r=>!/^Duet |^Row Check|^Hostile/.test(r.name||'')); });
   const readAt7=await nowIso(-45e3);
-  await paste(doc([ROWS[0], Object.assign({},ROWS[2],{player:'Duet Delta', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:5.5, consensus_other_line:5.5})],{read_at:readAt7}));
+  await paste(doc([ROWS[0], Object.assign({},ROWS[2],{player:'Duet Delta', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:5.5, consensus_other_line:5.5}),
+    {player:'Duet Echo', team:'GS', game:'GS @ LAL', market:'Blocks', line:1.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110}],{read_at:readAt7}));   /* v5.171 (review fix): Echo gives both consensus sides but no consensus line */
   await P.waitForTimeout(800);
   const R7=await P.evaluate((ra)=>{ localStorage.setItem('mbev.autoSend','1'); const c=cfgRead(); audit(lastRows,c);
     const duet=lastRows.filter(r=>/^api:duet:/.test(r.src||'')); duet.forEach(r=>{ r._apQ={ref:'NV-'+r.name, outcome:'out-1'}; r._apQAt=Date.now(); });
-    const a=duet.find(r=>r.name==='Duet Alpha'), d=duet.find(r=>r.name==='Duet Delta');
-    const st={a:{appr:scApproved(a), pass:a.pass, stake:a.stake, tab:autoTabOk(a), start:a.gameInfo&&a.gameInfo.startISO}, d:{appr:scApproved(d)}};
-    if(d) d.prior=true;   /* already bet */
+    const a=duet.find(r=>r.name==='Duet Alpha'), d=duet.find(r=>r.name==='Duet Delta'), e=duet.find(r=>r.name==='Duet Echo');
+    const st={a:{appr:scApproved(a), pass:a.pass, stake:a.stake, tab:autoTabOk(a), start:a.gameInfo&&a.gameInfo.startISO}, d:{appr:scApproved(d), prior:!!d.prior}, e:{mkt:e?e.mktProb:'missing', noMkt:e?!!e.noMkt:null, stake:e?e.stake:null}};
     const pl=Object.assign(JSON.parse(JSON.stringify(a)), {name:'Duet PropLine', apiKey:'plb-1-prop-0-novig', src:'api:propline:NBA'}); pl._apQ={ref:'NV-pl', outcome:'out-1'}; lastRows.push(pl);
-    const B=caPicksBody(), find=n=>B.picks.find(p=>p.name===jvPickTxt(lastRows.find(r=>r.name===n)));
-    const pa=find('Duet Alpha'), pd=find('Duet Delta'), pp=find('Duet PropLine');
-    lastRows=lastRows.filter(r=>r!==pl); localStorage.removeItem('mbev.autoSend');
-    return {st, pa, pd:pd||null, pp:pp?{ap:pp.ap, src:pp.src}:null, ra:Date.parse(ra)}; }, readAt7);
+    const find=(B,n)=>B.picks.find(p=>p.name===jvPickTxt(lastRows.find(r=>r.name===n)))||null;
+    const B0=caPicksBody(), pa=find(B0,'Duet Alpha'), pd0=find(B0,'Duet Delta'), pe=find(B0,'Duet Echo'), pp=find(B0,'Duet PropLine');
+    lastRows=lastRows.filter(r=>r!==pl);
+    /* v5.171 (review fix): the already-bet match itself, not a prior set by hand. (a) the bet is in the Bet log */
+    const n0=logged.length; addToLog(d);
+    audit(lastRows,c); const priorLog=!!d.prior, pdLog=find(caPicksBody(),'Duet Delta');
+    logged.splice(n0); try{ saveLog(); }catch(x){}
+    /* (b) not in the Bet log, only a Novig fill read from the book */
+    const F0=window._myFills; window._myFills=[{id:'t-fill-1', book:'novig', bet:{kind:'prop', sport:'NBA', player:'Duet Delta', statText:'Assists', line:5.5, side:d.side, start:d.gameInfo&&d.gameInfo.startISO}, price:0.5, cost:5}];   /* the shape a Novig fill takes (betMatches) */
+    audit(lastRows,c); const priorFill=!!d.prior, pdFill=find(caPicksBody(),'Duet Delta');
+    window._myFills=F0; audit(lastRows,c); localStorage.removeItem('mbev.autoSend');
+    return {st, pa, pd0:pd0?{ap:pd0.ap}:null, pe:pe?{ap:pe.ap, stake:pe.stake}:null, priorLog, pdLog, priorFill, pdFill, pp:pp?{ap:pp.ap, src:pp.src}:null, ra:Date.parse(ra)}; }, readAt7);
   check('(7) the row read from the site is approved by La Contadora (pass, a stake, an allowed tab, a start time from ESPN)', R7.st.a.appr && R7.st.a.tab && !!R7.st.a.start, R7.st);
   check('(7) with automatic sending on, the approved Novig row read from the site is in the pick list with ap true, src api:duet:NBA and load time = the read time', !!R7.pa && R7.pa.ap===true && /^api:duet:NBA:/.test(R7.pa.src) && R7.pa.loadAt===R7.ra && R7.pa.ref==='NV-Duet Alpha' && R7.pa.stake>0 && R7.pa.okUpTo>0, R7.pa);
-  check('(7) a row already bet is not in the pick list', !R7.pd, R7.pd);
+  check('(7) before it is bet, Duet Delta is approved and in the pick list with ap true (so the checks below are not empty)', R7.st.d.appr && !R7.st.d.prior && !!R7.pd0 && R7.pd0.ap===true, {st:R7.st.d, pd0:R7.pd0});
+  check('(7) once the bet is in the Bet log, the already-bet match marks the row read from the site and it leaves the pick list', R7.priorLog && !R7.pdLog, {priorLog:R7.priorLog, pdLog:R7.pdLog});
+  check('(7) once a Novig fill of the bet is read (not in the Bet log), the row read from the site is marked and leaves the pick list', R7.priorFill && !R7.pdFill, {priorFill:R7.priorFill, pdFill:R7.pdFill});
+  check('(7) a row whose consensus has no line is model only (no market chance) and is not sent at a full stake', R7.st.e.mkt===null && R7.st.e.noMkt===true && !(R7.pe && R7.pe.ap===true && R7.pe.stake>R7.pa.stake/2), {e:R7.st.e, pe:R7.pe});
   check('(7) a PropLine row is still not marked for the Autopilot', !R7.pp || R7.pp.ap===false, R7.pp);
   const TG=await P.evaluate(async()=>{ const a=lastRows.find(r=>r.name==='Duet Alpha'); setMode(passFam(a)); const out={};
     for(const cards of ['1','0']){ localStorage.setItem('mbev.cards',cards); refresh(); await new Promise(r=>setTimeout(r,300)); out[cards]=[...document.querySelectorAll('.tag.t-duet')].map(x=>x.textContent); }
     localStorage.setItem('mbev.cards','1'); refresh(); return out; });
-  check('(f) the card and the table row say "read from the BettingPros site" with the time read (Central)', ['1','0'].every(k=>TG[k].length>=1 && TG[k].length<=2 /* Alpha and Delta, each once */ && TG[k].every(x=>/^read from the BettingPros site · (Today|Yesterday) \d{1,2}:\d{2} [AP]M CT$/.test(x))), TG);
+  check('(f) the card and the table row say "read from the BettingPros site" with the time read (Central)', ['1','0'].every(k=>TG[k].length>=1 && TG[k].length<=3 /* Alpha, Delta and Echo, each once */ && TG[k].every(x=>/^read from the BettingPros site · (Today|Yesterday) \d{1,2}:\d{2} [AP]M CT$/.test(x))), TG);
 
   /* ---------- (6): read over 3 hours ago: gone after a reload ---------- */
   const R6=await P.evaluate(()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(); lastRows.filter(r=>r.name==='Duet Alpha').forEach(r=>{ r.priceAt=old; r.duetAt=old; }); autoSaveBoard(); const p=JSON.parse(lsPlain('mbev.board')); return {saved:p.rows.filter(r=>r.name==='Duet Alpha').length, src:(p.rows.find(r=>r.name==='Duet Alpha')||{}).src}; });
