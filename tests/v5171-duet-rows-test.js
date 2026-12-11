@@ -221,6 +221,32 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(A) real pasted rows: Novig ap true; ProphetX in the list with no px and an empty pxq; Polymarket with no pm: pick', RA.paste.n===3 && RA.paste.nv && RA.paste.nv.ap===true && RA.paste.px && RA.paste.px.ap===false && RA.paste.px.pxq==='' && RA.paste.pm && RA.paste.pm.ap===false && RA.paste.pmRef===0, RA.paste);
     await SA.ctx.close(); }
 
+  /* ---------- (B) v5.171: rows read from the site leave the Board 3 hours after the read even when nothing loads: the minute timer that publishes the pick list, the Autopilot list (apNovigCands: its timer and Bet all approved now) and Place it for me ---------- */
+  { const SB=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PB=SB.page; PB.on('pageerror',e=>errs.push('B: '+String(e)));
+    const mkB=(n)=>({player:n, game:'GS @ LAL', market:'Points', line:21.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:21.5, consensus_other_line:21.5});
+    const pasteB=n=>PB.evaluate(r=>{ duetRun(JSON.stringify({format:'duet-rows-1', read_at:new Date().toISOString(), sport:'NBA', rows:[r]})); return lastRows.filter(isDuetRow).map(x=>x.name); }, mkB(n));
+    await PB.evaluate(()=>{ window.scApproved=()=>true; window.autoTabOk=()=>true; window.autoSportOk=()=>true; localStorage.setItem('mbev.autoSend','1'); });   /* approval held true: the rows would be in the pick list */
+    const b0=await pasteB('Duet Old');
+    await PB.clock.fastForward('02:00');   /* 2 minutes later another read */
+    const b1=await pasteB('Duet Young');
+    const before=await PB.evaluate(()=>{ const B=caPicksBody(); return {board:lastRows.filter(isDuetRow).map(r=>r.name).sort(), picks:B.picks.filter(p=>/^api:duet:/.test(p.src)).length}; });
+    await PB.clock.fastForward('02:59:00');   /* no reload: Old was read 3 h 01 min ago, Young 2 h 59 min ago; the minute timers run */
+    await PB.waitForTimeout(300);
+    const after=await PB.evaluate(()=>{ const B=caPicksBody(), sv=JSON.parse(lsPlain('mbev.board')||'{"rows":[]}'); return {board:lastRows.filter(isDuetRow).map(r=>r.name).sort(), picks:B.picks.filter(p=>/^api:duet:/.test(p.src)).map(p=>p.name), saved:(sv.rows||[]).filter(r=>/^Duet /.test(r.name||'')).map(r=>r.name).sort(), dom:/Duet Old/.test(document.getElementById('v-board') ? document.getElementById('v-board').innerText : document.body.innerText)}; });
+    check('(B) before: both rows read from the site are on the Board and in the pick list', b0.join()==='Duet Old' && b1.length===2 && before.board.join()==='Duet Old,Duet Young' && before.picks===2, {b0, b1, before});
+    check('(B) clock 3 h 01 min past the first read, no reload: after the minute timer it is gone from the Board, the pick list, the saved Board and the screen; the row read 2 h 59 min ago stays', after.board.join()==='Duet Young' && after.picks.length===1 && /Duet Young/.test(after.picks[0]) && after.saved.join()==='Duet Young' && !after.dom, after);
+    const RB=await PB.evaluate(()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(), age=n=>lastRows.filter(r=>r.name===n).forEach(r=>{ r.duetAt=old; r.priceAt=old; });
+      const R={}; age('Duet Young'); const c=apNovigCands(autoSentGet(), Date.now()); R.cands={inList:c.some(r=>r.name==='Duet Young'), board:lastRows.filter(r=>r.name==='Duet Young').length, saved:(JSON.parse(lsPlain('mbev.board')||'{"rows":[]}').rows||[]).filter(r=>r.name==='Duet Young').length};
+      return R; });
+    check('(B) the Autopilot list (apNovigCands, used by its timer and Bet all approved now) removes a row read over 3 hours ago from the Board first, and saves the Board', !RB.cands.inList && RB.cands.board===0 && RB.cands.saved===0, RB);
+    const b2=await pasteB('Duet Press');
+    const RP=await PB.evaluate(async()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(), r=lastRows.find(x=>x.name==='Duet Press'); r.duetAt=old; r.priceAt=old;
+      const box=document.createElement('div'), bt=document.createElement('button'); bt.className='act sm sc-place'; bt.dataset.idx=String(r.idx); box.appendChild(bt); document.body.appendChild(box);
+      let asked=0; const keepC=window.confirm; window.confirm=()=>{ asked++; return false; }; bt.click(); await new Promise(z=>setTimeout(z,50)); window.confirm=keepC;
+      const say=(box.querySelector('.sc-place-say')||{}).textContent||''; box.remove(); return {board:lastRows.filter(x=>x.name==='Duet Press').length, asked, say}; });
+    check('(B) Place it for me on a row read over 3 hours ago: the row leaves the Board before any order is built, and nothing is sent', b2.indexOf('Duet Press')>=0 && RP.board===0 && RP.asked===0 && /^Not sent/.test(RP.say), RP);
+    await SB.ctx.close(); }
+
   /* ---------- (8): the two old page formats ---------- */
   const B8=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B8.page; Q.on('pageerror',e=>errs.push(String(e)));
   const R8=await Q.evaluate(async()=>{ document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('demo').click(); await new Promise(r=>setTimeout(r,600)); const n=lastRows.filter(r=>/^paste/.test(r.src||'')).length; return {n, diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), mev:looksLikeMarketEV('Market Based EV') && !duetLooks('Market Based EV'), cheat:!duetLooks(document.getElementById('input').value)}; });
