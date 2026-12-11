@@ -11124,11 +11124,12 @@ function duetRead(text, nowMs){ const now=nowMs||Date.now(); let o; try{ o=JSON.
     { const st=duetTime(x.start); if(!isNaN(st) && st<=now){ miss('started'); continue; } }
     const team=(typeof x.team==='string' && /^[A-Z0-9]{2,4}$/.test(x.team)) ? x.team : null;
     const co=duetOdds(x.consensus_odds), cx=duetOdds(x.consensus_other_odds);
+    const cOnLine=typeof x.consensus_line==='number' && typeof x.consensus_other_line==='number' && x.consensus_line===x.line && x.consensus_other_line===x.line;   /* v5.171 (review fix, BLOCKER): the Worker computes a market chance only when BOTH consensus sides are quoted at the offered line; a paste that does not give both consensus lines, or gives another line, is model only */
     const proj=(typeof x.proj==='number' && isFinite(x.proj)) ? x.proj : null;
     const url=(typeof x.url==='string' && x.url.length<=300 && x.url.indexOf('https://www.bettingpros.com/')===0 && !/[\s"'<>`]/.test(x.url)) ? x.url : null;
     /* the same p object the Worker's /props answer gives (no key: a pasted row has none, so nothing can take it for a BettingPros or PropLine key); a mkt_prob in the paste is ignored */
     const p={player:x.player, team:team, game:gm[1]+' @ '+gm[2], game_alt:gm[2]+' @ '+gm[1], market:x.market, side:x.side, line:x.line, odds:odds, book:book, prob:x.prob,
-      consensus_odds:co, consensus_other_odds:cx, mkt_prob:duetMkt(co, cx), proj:proj, ev:null, ev_model:'market', key:null};
+      consensus_odds:co, consensus_other_odds:cx, mkt_prob:(cOnLine ? duetMkt(co, cx) : null), proj:proj, ev:null, ev_model:'market', key:null};   /* v5.171 (review fix): market chance only with both consensus sides at the offered line, as the Worker */
     const r=apiRowToInternal(p, sport); if(!r){ miss('row'); continue; }
     const k=duetKey(r); if(seen.has(k)){ miss('dup'); continue; } seen.add(k);
     r.duet=true; r.duetAt=readAt; if(url) r.duetUrl=url; rows.push(r); }

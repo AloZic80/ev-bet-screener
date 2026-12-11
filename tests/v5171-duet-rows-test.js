@@ -12,8 +12,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
 const wImp=o=>o>0?100/(o+100):Math.abs(o)/(Math.abs(o)+100);
 const wMkt=(a,b)=>{ if(a==null||b==null) return null; const x=wImp(a), y=wImp(b), s=x+y; return (x>0&&y>0&&s>0.98&&s<1.25)?+(x/s).toFixed(4):null; };
 const ROWS=[   /* GS @ LAL is a pre-game NBA game in the practice ESPN fixtures (00:30 UTC the next day) */
-  {player:'Duet Alpha', team:'LAL', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, proj:26.1},
-  {player:'Duet Bravo', team:'GS', game:'GS @ LAL', market:'Rebounds', line:7.5, side:'under', book:'DraftKings', odds:-110, prob:0.56, consensus_odds:-125, consensus_other_odds:105, proj:6.8},
+  {player:'Duet Alpha', team:'LAL', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:24.5, consensus_other_line:24.5, proj:26.1},
+  {player:'Duet Bravo', team:'GS', game:'GS @ LAL', market:'Rebounds', line:7.5, side:'under', book:'DraftKings', odds:-110, prob:0.56, consensus_odds:-125, consensus_other_odds:105, consensus_line:7.5, consensus_other_line:7.5, proj:6.8},
   {player:'Duet Charlie', game:'GS @ LAL', market:'Assists', line:5.5, side:'over', book:'Novig', odds:105, prob:0.55}];   /* no consensus: model only */
 const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:rows.length, debug:{}, props:rows.map((x,i)=>({key:null, player:x.player, team:x.team||null, game:x.game, game_alt:x.game.split(' @ ').reverse().join(' @ '), market:x.market, side:x.side, line:x.line, odds:x.odds, book:x.book, prob:x.prob, consensus_odds:x.consensus_odds!=null?x.consensus_odds:null, consensus_other_odds:x.consensus_other_odds!=null?x.consensus_other_odds:null, mkt_prob:wMkt(x.consensus_odds!=null?x.consensus_odds:null, x.consensus_other_odds!=null?x.consensus_other_odds:null), proj:x.proj!=null?x.proj:null, ev:null, ev_model:'market'}))});
 (async()=>{ const b=await chromium.launch(); const errs=[]; try{
@@ -52,6 +52,11 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   check('(2) a sum near 0.97 and 1.26 gives none, near 0.99 and 1.24 gives a chance (as the Worker)', badSums.length===0 && T2.sums[0][3]===null && T2.sums[1][3]!=null && T2.sums[2][3]!=null && T2.sums[3][3]===null && Math.abs(T2.sums[0][2]-0.97)<0.006 && Math.abs(T2.sums[3][2]-1.26)<0.006, T2.sums);
   const T2b=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Mkt Test', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'Novig', odds:-110, prob:0.6, consensus_odds:-120, mkt_prob:0.99}]})); return R.rows[0] && R.rows[0].mktProb; });
   check('(2) a mkt_prob given in the paste is ignored (one consensus side only: model only)', T2b===null, T2b);
+  /* v5.171 (review fix, BLOCKER): the Worker computes a market chance only when both consensus sides are quoted at the offered line (src/index.js); a paste must say so with consensus_line and consensus_other_line */
+  const T2c=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const one=o=>{ const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[Object.assign({player:'Line Test', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110}, o)]})); return R.rows[0] ? R.rows[0].mktProb : 'refused'; };
+    return {none:one({}), other:one({consensus_line:23.5, consensus_other_line:23.5}), half:one({consensus_line:24.5}), mixed:one({consensus_line:24.5, consensus_other_line:25.5}), text:one({consensus_line:'24.5', consensus_other_line:'24.5'}), same:one({consensus_line:24.5, consensus_other_line:24.5})}; });
+  check('(2) both consensus sides given but no consensus line, another line, one line only, or a line as text: no market chance (model only, as the Worker)', T2c.none===null && T2c.other===null && T2c.half===null && T2c.mixed===null && T2c.text===null, T2c);
+  check('(2) both consensus sides at the offered line: the Worker rule', T2c.same===wMkt(-130,110) && T2c.same!=null, T2c);
 
   /* ---------- (3): refusals ---------- */
   const before=await P.evaluate(()=>lastRows.length);
@@ -91,7 +96,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   /* ---------- (7): the Autopilot list ---------- */
   await P.evaluate(()=>{ lastRows=lastRows.filter(r=>!/^Duet |^Row Check|^Hostile/.test(r.name||'')); });
   const readAt7=await nowIso(-45e3);
-  await paste(doc([ROWS[0], Object.assign({},ROWS[2],{player:'Duet Delta', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110})],{read_at:readAt7}));
+  await paste(doc([ROWS[0], Object.assign({},ROWS[2],{player:'Duet Delta', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:5.5, consensus_other_line:5.5})],{read_at:readAt7}));
   await P.waitForTimeout(800);
   const R7=await P.evaluate((ra)=>{ localStorage.setItem('mbev.autoSend','1'); const c=cfgRead(); audit(lastRows,c);
     const duet=lastRows.filter(r=>/^api:duet:/.test(r.src||'')); duet.forEach(r=>{ r._apQ={ref:'NV-'+r.name, outcome:'out-1'}; r._apQAt=Date.now(); });
