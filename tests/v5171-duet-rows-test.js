@@ -187,6 +187,40 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   check('(f) the bet saved from a card read from the site keeps siteRead (the read time); srcType stays api', typeof F.siteRead==='string' && !isNaN(Date.parse(F.siteRead)) && F.srcType==='api', F);
   await A.ctx.close();
 
+  /* ---------- (A) v5.171 (MONEY; owner 12/10 named Novig): a row read from the site is placed automatically at Novig only. At ProphetX and Polymarket it stays in the pick list for hand betting, never marked or sent; the same rows from the API path are marked as before ---------- */
+  { const SA=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PA=SA.page; PA.on('pageerror',e=>errs.push('A: '+String(e)));
+    const RA=await PA.evaluate(async()=>{ const W=window, now=Date.now(), R={}, t=new Date(now-30e3).toISOString();   /* the page clock */
+      W.scApproved=()=>true; W.autoTabOk=()=>true; W.autoSportOk=()=>true; localStorage.setItem('mbev.autoSend','1'); localStorage.setItem('mbev.autoSendPx','1');   /* the switches the code reads: Automatic sending (Novig and Polymarket) and the ProphetX box */
+      const startISO=new Date(now+6*3600e3).toISOString(), etDay=new Date(Date.parse(startISO)).toLocaleDateString('en-CA',{timeZone:'America/New_York'}), SLUG='aec-nba-lal-bos-'+etDay;
+      const gi={startISO, teams:[{ha:'away', abbr:'LAL', loc:'Los Angeles', nick:'Lakers', name:'Los Angeles Lakers'},{ha:'home', abbr:'BOS', loc:'Boston', nick:'Celtics', name:'Boston Celtics'}]};
+      const pmQ=o=>({q:Object.assign({ok:true, src:'poly', price:0.45, ref:SLUG, title:'Lakers vs. Celtics'}, o||{}), at:Date.now()});
+      let ix=0; const ml=o=>Object.assign({idx:900+(ix++), kind:'moneyline', name:'Los Angeles Lakers', team:'LAL', market:'Moneyline', side:'', game:'LAL @ BOS', sport:'NBA', book:'Novig', apiKey:'', src:'', stake:5, fairProb:0.58, mktProb:0.5, offeredProb:0.47, offeredRaw:'+113', actProb:0.528, actNet:0.06, net:0.06, pass:true, gameInfo:JSON.parse(JSON.stringify(gi))}, o||{});
+      const body=rows=>{ lastRows=rows; return JSON.parse(JSON.stringify(caPicksBody())); };
+      const DU='api:duet:NBA:t1', SRC={api:'api:NBA:props', duet:DU};
+      for(const k of ['api','duet']){
+        { const B=body([ml({book:'ProphetX', src:SRC[k]})]), p=B.picks.find(x=>/prophetx/i.test(x.book)); R['px_'+k]={inList:!!p, ap:p?p.ap:null, pxq:p?(p.pxq||''):null}; }
+        { const B=body([ml({book:'Polymarket US', src:SRC[k], offeredProb:0.45, _apPmQ:pmQ()})]), p=B.picks.find(x=>x.src===SRC[k] && !/^pm\|/.test(x.key)); R['pm_'+k]={inList:!!p, pm:B.picks.filter(x=>/^pm\|/.test(x.key)).length}; }
+        { const B=body([ml({book:'Novig', src:SRC[k], _apQ:{ref:'nv-mkt', outcome:'nv-out'}, _apQAt:now, _apPmQ:pmQ()})]), nv=B.picks.find(x=>x.book==='Novig'); R['nvpm_'+k]={nvAp:nv?nv.ap:null, pm:B.picks.filter(x=>/^pm\|/.test(x.key)).length}; } }
+      /* the tab's own ProphetX send (autoTick0, when this tab is the sender) */
+      { const sent=[]; W.apTabSends=true; W.apStatusLoad=async()=>({books:{autopilot:{prophetx:true}}, systems:{}}); W.apGate=()=>({ok:true}); W.pxProved=()=>true; W.acApplyCands=x=>({keep:x, held:[], done:[]}); W.apSendPx=async r=>{ sent.push(r.src); return {ok:true, j:{}}; };
+        localStorage.setItem('mbev.autoSend','0');
+        for(const k of ['duet','api']){ localStorage.removeItem('mbev.autoSent'); lastRows=[ml({book:'ProphetX', src:SRC[k]})]; const o=await autoTick0(); R['tab_'+k]=o.sent?'sent':(o.skip||o.error||'?'); }
+        R.tabSent=sent; W.apTabSends=false; localStorage.setItem('mbev.autoSend','1'); }
+      /* real pasted rows: Novig, ProphetX and Polymarket, read from the site and judged (approval held true here) */
+      lastRows=[]; const mk=(n,bk)=>({player:n, game:'GS @ LAL', market:'Points', line:20.5, side:'over', book:bk, odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:20.5, consensus_other_line:20.5});
+      duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Duet Nv','Novig'), mk('Duet Px','ProphetX'), mk('Duet Pm','Polymarket US')]}));
+      await attachGameInfo(lastRows); audit(lastRows, cfgRead()); lastRows.forEach(r=>{ r._apQ={ref:'NV-'+r.name, outcome:'out-1'}; r._apQAt=Date.now(); r._apPmQ=pmQ(); });
+      { const B=JSON.parse(JSON.stringify(caPicksBody())), f=n=>{ const r=lastRows.find(x=>x.name===n); return r?B.picks.find(p=>p.key===pxKey(r))||null:null; };
+        const nv=f('Duet Nv'), px=f('Duet Px'), pm=f('Duet Pm'); R.paste={n:lastRows.filter(isDuetRow).length, nv:nv&&{ap:nv.ap}, px:px&&{ap:px.ap, pxq:px.pxq||''}, pm:pm&&{ap:pm.ap}, pmRef:B.picks.filter(p=>/^pm\|/.test(p.key)).length}; }
+      return R; });
+    check('(A) API path unchanged: an approved ProphetX row is marked for the Worker (ap true, a pxq); a Polymarket US row and a Polymarket pick next to an approved Novig row are published (pm|)', RA.px_api.ap===true && !!RA.px_api.pxq && RA.pm_api.pm===1 && RA.nvpm_api.nvAp===true && RA.nvpm_api.pm===1, RA);
+    check('(A) an approved ProphetX row read from the site is in the pick list but not marked (ap false, no pxq)', RA.px_duet.inList && RA.px_duet.ap===false && RA.px_duet.pxq==='', RA.px_duet);
+    check('(A) an approved Polymarket US row read from the site is in the pick list but no Polymarket pick (pm|) is made for it', RA.pm_duet.inList && RA.pm_duet.pm===0, RA.pm_duet);
+    check('(A) an approved Novig row read from the site stays ap true, and no Polymarket pick is added next to it', RA.nvpm_duet.nvAp===true && RA.nvpm_duet.pm===0, RA.nvpm_duet);
+    check('(A) the tab’s own ProphetX send skips a row read from the site and still sends the API row', RA.tab_duet==='nothing new' && RA.tab_api==='sent' && RA.tabSent.join()==='api:NBA:props', {duet:RA.tab_duet, api:RA.tab_api, sent:RA.tabSent});
+    check('(A) real pasted rows: Novig ap true; ProphetX in the list with no px and an empty pxq; Polymarket with no pm: pick', RA.paste.n===3 && RA.paste.nv && RA.paste.nv.ap===true && RA.paste.px && RA.paste.px.ap===false && RA.paste.px.pxq==='' && RA.paste.pm && RA.paste.pm.ap===false && RA.paste.pmRef===0, RA.paste);
+    await SA.ctx.close(); }
+
   /* ---------- (8): the two old page formats ---------- */
   const B8=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B8.page; Q.on('pageerror',e=>errs.push(String(e)));
   const R8=await Q.evaluate(async()=>{ document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('demo').click(); await new Promise(r=>setTimeout(r,600)); const n=lastRows.filter(r=>/^paste/.test(r.src||'')).length; return {n, diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), mev:looksLikeMarketEV('Market Based EV') && !duetLooks('Market Based EV'), cheat:!duetLooks(document.getElementById('input').value)}; });
