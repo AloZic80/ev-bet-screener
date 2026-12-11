@@ -11134,18 +11134,20 @@ function duetRead(text, nowMs){ const now=nowMs||Date.now(); let o; try{ o=JSON.
     const k=duetKey(r); if(seen.has(k)){ miss('dup'); continue; } seen.add(k);
     r.duet=true; r.duetAt=readAt; if(url) r.duetUrl=url; rows.push(r); }
   return {ok:true, sport:sport, readAt:readAt, rows:rows, total:o.rows.length, out:out}; }
-/* v5.171: Run board with a duet-rows-1 paste: the rows go on the Board as source "api:duet:<sport>" with the read time as their price time, then the same steps an API load runs (games, audit and draw, save). Says what was read, kept and left out. */
+/* v5.171: Run board with a duet-rows-1 paste: the rows go on the Board as source "api:duet:<sport>:<paste id>" (v5.171 review fix: one source per paste) with the read time as their price time, then the same steps an API load runs (games, audit and draw, save). Says what was read, kept and left out. */
 function duetRun(text){ const d=document.getElementById('diag'), R=duetRead(text);
   if(!R.ok){ if(d) d.innerHTML='<b style="color:var(--out)">Nothing put on the Board.</b> '+esc(R.why); return R; }
   const fp=new Set((lastRows||[]).filter(r=>r && !isDuetRow(r) && /^api:/.test(String(r.src||''))).map(duetKey)), keep=R.rows.filter(r=>!fp.has(duetKey(r))), nBoard=R.rows.length-keep.length;
   if(nBoard) R.out.board=(R.out.board||0)+nBoard;   /* first-party wins: checked before mergeRows, which would otherwise drop a BettingPros row of the same price */
-  mergeRows('api:duet:'+R.sport, keep, R.readAt); const kept=keep.filter(r=>lastRows.indexOf(r)>=0).length;
+  let nRep=0; if(keep.length){ const nk=new Set(keep.map(duetKey)), n0=lastRows.length; lastRows=lastRows.filter(r=>!(isDuetRow(r) && nk.has(duetKey(r)))); nRep=n0-lastRows.length;   /* v5.171 (review fix): a newer read of the same bet replaces the older one; other rows from earlier pastes stay */
+    mergeRows('api:duet:'+R.sport+':'+Date.now().toString(36), keep, R.readAt); }   /* v5.171 (review fix): each paste has its own source, so a second paste of the same sport (300 rows at most a paste) no longer removes the first; a paste with nothing kept changes nothing */
+  const kept=keep.filter(r=>lastRows.indexOf(r)>=0).length; R.replaced=nRep;
   if(kept) showBoardSrc('api');
   const c=cfgRead(); render(audit(lastRows,c),c); save(); autoSaveBoard();
   try{ scAlertCheck(); }catch(e){}
   if(lastRows.length){ attachGameInfo(lastRows).then(async ()=>{ await attachAutoGrades(lastRows); if(lastRows.length){ const c2=cfgRead(); render(audit(lastRows,c2),c2); autoSaveBoard(); } }); }
   const ks=Object.keys(R.out); R.kept=kept;
-  if(d) d.innerHTML='Read <b>'+R.total+'</b> row'+(R.total===1?'':'s')+' from the BettingPros site ('+esc(R.sport)+') · <b>'+kept+'</b> put on the Board'+(ks.length?' · left out: '+ks.map(k=>R.out[k]+' '+esc(duetWhy(k))).join(' · '):'')+'. Each one is judged like any BettingPros row.';
+  if(d) d.innerHTML='Read <b>'+R.total+'</b> row'+(R.total===1?'':'s')+' from the BettingPros site ('+esc(R.sport)+') · <b>'+kept+'</b> put on the Board'+(nRep?' · '+nRep+' earlier read'+(nRep===1?'':'s')+' of the same bet'+(nRep===1?'':'s')+' replaced':'')+(ks.length?' · left out: '+ks.map(k=>R.out[k]+' '+esc(duetWhy(k))).join(' · '):'')+'. Each one is judged like any BettingPros row.';
   return R; }
 function duetTagHtml(r){ if(!isDuetRow(r)) return ''; const t=duetReadAt(r); return '<span class="tag t-duet" title="Read from the BettingPros site by your browsing agent, then judged like any BettingPros row">read from the BettingPros site'+(t?' · '+esc(whenCT(new Date(t).toISOString())):'')+'</span>'; }   /* v5.171: so the owner can always tell */
 async function run(){

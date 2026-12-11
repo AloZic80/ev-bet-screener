@@ -30,7 +30,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   const readAt=await nowIso(-60e3);
   const R1=await paste(doc(ROWS,{read_at:readAt}));
   const D=await snap();
-  check('(1) a good paste puts the 3 rows on the Board, source api:duet:NBA, price time = the read time', D.length===3 && D.every(r=>r.src==='api:duet:NBA' && r.duet && r.priceAt===readAt), D);
+  check('(1) a good paste puts the 3 rows on the Board, source api:duet:NBA:<paste id>, price time = the read time', D.length===3 && D.every(r=>/^api:duet:NBA:[a-z0-9]+$/.test(r.src) && r.duet && r.priceAt===readAt), D);
   check('(g) the message says how many rows were read and put on the Board, and the Board is shown', /Read 3 rows from the BettingPros site \(NBA\) · 3 put on the Board/.test(R1.diag) && R1.view==='v-board', R1);
   check('(f) the all-day cycle does not count these rows as BettingPros rows', await P.evaluate(()=>{ const n=ldcRowsOf('bettingpros').rows, m=lastRows.filter(r=>/^api:/.test(r.src||'') && !/^api:(propline|sbapi|duet):/.test(r.src||'')).length; return n===m; }), null);
   const L=await P.evaluate(async()=>{ window._loadAnyway='NBA'; const s=await loadApi(true,'NBA'); return {s, duetLeft:lastRows.filter(r=>/^api:duet:/.test(r.src||'')).length}; });
@@ -61,6 +61,20 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   check('(5b) a pasted "Jose Alvarez" is left out while the API row "José Álvarez Jr." is on the Board', F5.a.duet===0 && F5.a.api===1 && /1 already on the Board from BettingPros/.test(F5.a.diag), F5.a);
   check('(5b) the pasted "Jose Alvarez" gives way when the API row "José Álvarez Jr." arrives at another price', F5.b.before===1 && F5.b.duet===0 && F5.b.api.join()==='-108', F5.b);
   check('(5b) "Renée Name Jr." and "Renee Name" in one paste count as the same bet twice', F5.c.n===1 && F5.c.out.dup===1, F5.c);
+
+  /* ---------- (3b) v5.171 (review fix): a second paste of the same sport keeps the first; a paste with nothing kept changes nothing; a newer read of the same bet replaces the older one and says so ---------- */
+  const F3=await P.evaluate(async(t)=>{ const mk=(name,odds)=>({player:name, game:'GS @ LAL', market:'Points', line:12.5, side:'over', book:'Novig', odds:odds, prob:0.55});
+    const many=(pre,n)=>Array.from({length:n},(_,i)=>mk(pre+' '+String.fromCharCode(65+(i%26))+String.fromCharCode(65+Math.floor(i/26)),-110));
+    const n=()=>lastRows.filter(r=>/^Many /.test(r.name||'') && isDuetRow(r)).length, dg=()=>document.getElementById('diag').innerText.replace(/\s+/g,' '), run=rows=>duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows}));
+    run(many('Many First',300)); const a=n();
+    run(many('Many Second',150)); const b=n();
+    run([mk('Many Bad',99)]); const c=n(), cd=dg();
+    run([mk('Many First AA',-120)]); const d=n(), dd=dg(), dOdds=lastRows.filter(r=>r.name==='Many First AA').map(r=>r.offeredRaw);
+    lastRows=lastRows.filter(r=>!/^Many /.test(r.name||''));
+    return {a,b,c,cd,d,dd,dOdds}; }, await nowIso(-20e3));
+  check('(3b) a second paste of the same sport (150 rows) keeps the 300 rows of the first', F3.a===300 && F3.b===450, F3);
+  check('(3b) a paste whose rows are all refused removes nothing from the Board', F3.c===450 && /0 put on the Board/.test(F3.cd) && !/replaced/.test(F3.cd), F3);
+  check('(3b) a newer read of a bet already pasted replaces the older one (one row, the new price) and the message says so', F3.d===450 && F3.dOdds.join()==='-120' && /1 earlier read of the same bet replaced/.test(F3.dd), F3);
 
   /* ---------- (2): the market chance ---------- */
   const T2=await P.evaluate(()=>{ const pairs=[[-130,110],[-110,-110],[100,100],[-105,-105],[-200,170],[-300,250],[150,-170],[-108,null],[null,-108],[null,null]];
@@ -129,7 +143,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     lastRows=lastRows.filter(r=>r!==pl); localStorage.removeItem('mbev.autoSend');
     return {st, pa, pd:pd||null, pp:pp?{ap:pp.ap, src:pp.src}:null, ra:Date.parse(ra)}; }, readAt7);
   check('(7) the row read from the site is approved by La Contadora (pass, a stake, an allowed tab, a start time from ESPN)', R7.st.a.appr && R7.st.a.tab && !!R7.st.a.start, R7.st);
-  check('(7) with automatic sending on, the approved Novig row read from the site is in the pick list with ap true, src api:duet:NBA and load time = the read time', !!R7.pa && R7.pa.ap===true && R7.pa.src==='api:duet:NBA' && R7.pa.loadAt===R7.ra && R7.pa.ref==='NV-Duet Alpha' && R7.pa.stake>0 && R7.pa.okUpTo>0, R7.pa);
+  check('(7) with automatic sending on, the approved Novig row read from the site is in the pick list with ap true, src api:duet:NBA and load time = the read time', !!R7.pa && R7.pa.ap===true && /^api:duet:NBA:/.test(R7.pa.src) && R7.pa.loadAt===R7.ra && R7.pa.ref==='NV-Duet Alpha' && R7.pa.stake>0 && R7.pa.okUpTo>0, R7.pa);
   check('(7) a row already bet is not in the pick list', !R7.pd, R7.pd);
   check('(7) a PropLine row is still not marked for the Autopilot', !R7.pp || R7.pp.ap===false, R7.pp);
   const TG=await P.evaluate(async()=>{ const a=lastRows.find(r=>r.name==='Duet Alpha'); setMode(passFam(a)); const out={};
@@ -141,7 +155,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   const R6=await P.evaluate(()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(); lastRows.filter(r=>r.name==='Duet Alpha').forEach(r=>{ r.priceAt=old; r.duetAt=old; }); autoSaveBoard(); const p=JSON.parse(lsPlain('mbev.board')); return {saved:p.rows.filter(r=>r.name==='Duet Alpha').length, src:(p.rows.find(r=>r.name==='Duet Alpha')||{}).src}; });
   await P.reload(); await P.waitForTimeout(2500);
   const R6b=await P.evaluate(()=>({alpha:lastRows.filter(r=>r.name==='Duet Alpha').length, delta:lastRows.filter(r=>r.name==='Duet Delta').length}));
-  check('(6) a row read more than 3 hours ago is saved with its source, and is gone after a reload; a fresh one stays', R6.saved===1 && R6.src==='api:duet:NBA' && R6b.alpha===0 && R6b.delta===1, {R6, R6b});
+  check('(6) a row read more than 3 hours ago is saved with its source, and is gone after a reload; a fresh one stays', R6.saved===1 && /^api:duet:NBA:/.test(R6.src||'') && R6b.alpha===0 && R6b.delta===1, {R6, R6b});
 
   /* ---------- (f): the bet saved from such a card keeps where it came from ---------- */
   const F=await P.evaluate(()=>{ const r=lastRows.find(x=>x.name==='Duet Delta'); const n=logged.length; addToLog(r); const L=logged[logged.length-1]; const out={siteRead:L.siteRead, srcType:L.srcType, snapSame:!!L.snap}; logged.splice(n); return out; });
