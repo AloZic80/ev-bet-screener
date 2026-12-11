@@ -2408,6 +2408,15 @@ summary.dtn-row .dtn-l::before{content:"▸"; display:inline-block; width:1.1em;
   #v-brain input[type=checkbox]{width:22px; height:22px}
 /* v5.171: the plain tag on a row read from the BettingPros site */
 .tag.t-duet{background:var(--rail); color:var(--soft); border:1px solid var(--rule)}
+/* v5.172: the Sources bar folds the sources he does not use into one "More sources (N)" that opens sideways in the same line (the dock never grows) */
+.src-bar details.src-more{display:inline-flex; align-items:center; flex:none; white-space:nowrap}
+.src-bar details.src-more>summary{display:inline-flex; align-items:center; list-style:none; cursor:pointer; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; border:1px dashed var(--rule); color:var(--soft); background:var(--panel); white-space:nowrap}
+.src-bar details.src-more>summary::-webkit-details-marker{display:none}
+.src-bar details.src-more>summary::after{content:" ▸"} .src-bar details.src-more[open]>summary::after{content:" ◂"}
+.src-bar details.src-more[open]::details-content{display:contents}
+.src-bar .src-more-in{display:inline-flex; align-items:center; gap:6px; margin-left:6px; flex-wrap:nowrap}
+.src-bar .src-more-in .src-chip{box-sizing:border-box}
+.api-row .src-bar details.src-more>summary{min-height:32px; box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -11639,9 +11648,19 @@ async function loadSources(){
   try{ const u=await fetch(API_BASE+'/oddspapi/usage',{headers:apiHeaders()}); window._opUsage=await u.json(); }catch(e){}
   paintSources();
 }
+/* v5.172 (owner 2026-12-10: "if i dont touch an API on the Sources, where the bottom Bar is, remove it. If i get any, then leave."): mbev.srcSeen = {id:{press:ms, rows:ms}}, the last time he pressed a source (chip or Load) and the last time it gave the Board rows. Display only: no load, schedule or allowance changes. Hoisted. */
+function srcSeenGet(){ const o=JSON.parse(localStorage.getItem('mbev.srcSeen')||'{}'); if(!o || typeof o!=='object' || Array.isArray(o)) throw new Error('mbev.srcSeen is not an object'); return o; }
+function srcSeenMark(id, kind){ try{ id=String(id||''); if(!id || id==='worker') return; let o; try{ o=srcSeenGet(); }catch(e){ o={}; } const v=(o[id] && typeof o[id]==='object')?o[id]:{}; v[kind]=Date.now(); o[id]=v; localStorage.setItem('mbev.srcSeen', JSON.stringify(o)); }catch(e){} }
+function srcIdOfKey(k){ k=String(k||''); return /^api:sbapi:/.test(k)?'sbapi':/^api:oddsapi:/.test(k)?'oddsapi':/^api:sgo:/.test(k)?'sgo':/^api:oddspapi:/.test(k)?'oddspapi':/^api:propline:/.test(k)?'plboard':/^api:duet:/.test(k)?'':/^api:/.test(k)?'bettingpros':''; }
+/* which chips stay on the bar: BettingPros always (the dock reads it), and any source pressed or giving rows in the last 7 days, or with rows on the Board now. null = draw every chip (a storage error never breaks the bar). */
+function srcKeepSet(){ try{ const o=srcSeenGet(), now=Date.now(), keep=new Set(['bettingpros']);
+    Object.keys(o).forEach(id=>{ const v=o[id]||{}; if([v.press, v.rows].some(t=>typeof t==='number' && now-t>=0 && now-t<=7*864e5)) keep.add(id); });
+    (typeof lastRows!=='undefined' && lastRows || []).forEach(r=>{ const id=srcIdOfKey(r && r.src); if(id) keep.add(id); });
+    return keep; }catch(e){ return null; } }
 function paintSources(){
   const el=document.getElementById('srcBar'); if(!el) return;
   const left=window._bpLeft;
+  const wasOpen=!!(el.querySelector('details.src-more')||{}).open;   /* v5.172: a redraw keeps the fold as he left it */
   el.innerHTML='<span class="k">SOURCES</span>'+(srcInfo||[]).map(x=>{
     const sb = x.id==='sbapi' && sbLeft();
     const oq = x.id==='oddsapi' && chipMonthDay('oddsapi',oaLeftN());   /* v5.142 (owner 2026-12-05: "only leaving the amounts that should be left per day ... only Monthly will Carry Over"): a monthly pool shows what it gives for TODAY, (left - reserve) / days left, the same number as the Loads tab; a daily pool shows what is left today and nothing carries */
@@ -11651,6 +11670,8 @@ function paintSources(){
   const ou=window._opUsage; const opSub = ou && ou.limit ? chipMonthDay('oddspapi',ou.left) : 'usage ?'   /* v5.97 (owner: "just say 19/month") */;
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="oddspapi">OddsPapi <small>'+esc(opSub)+'</small></button>');
   el.insertAdjacentHTML('beforeend','<button type="button" class="src-chip on" data-src="plboard">PropLine books <small>'+esc(plbSub())+'</small></button>');   /* v5.114 */
+  try{ const keep=srcKeepSet(); if(keep){ const off=[...el.querySelectorAll(':scope > .src-chip[data-src]')].filter(c=>!keep.has(c.dataset.src));   /* v5.172: the chips he does not use go, still working, into one closed fold */
+    if(off.length){ const d=document.createElement('details'); d.className='src-more'; d.open=wasOpen; d.innerHTML='<summary>More sources ('+off.length+')</summary><span class="src-more-in"></span>'; const box=d.querySelector('.src-more-in'); off.forEach(c=>box.appendChild(c)); el.appendChild(d); } } }catch(e){}
   el.insertAdjacentHTML('beforeend', wkChipHtml());   // v4.24: calls to your Worker today
 }
 async function openSource(id){
@@ -11865,11 +11886,11 @@ function opBoardHtml(games){
 }
 document.addEventListener('change', e=>{ if(e.target && /^(oaMk|oaRg|oaSport)/.test(e.target.id||'')) oaCost(); });
 document.addEventListener('click', e=>{
-  const c=e.target.closest('.src-chip'); if(c){ openSource(c.dataset.src); return; }
-  if(e.target.closest('#sbLoad')){ loadSbapi(); return; }
-  if(e.target.closest('#opLoad')){ loadOddsPapi(); return; }
-  if(e.target.closest('#plbLoad')){ loadPlBoard(); return; }   /* v5.114 */
-  const ol=e.target.closest('.oddsLoad'); if(ol){ loadOddsSrc(ol.dataset.src); return; }
+  const c=e.target.closest('.src-chip'); if(c){ if(c.closest('#srcBar')) srcSeenMark(c.dataset.src,'press'); openSource(c.dataset.src); return; }   /* v5.172: a press keeps the chip on the bar for 7 days */
+  if(e.target.closest('#sbLoad')){ srcSeenMark('sbapi','press'); loadSbapi(); return; }   /* v5.172: a hand Load counts as a press */
+  if(e.target.closest('#opLoad')){ srcSeenMark('oddspapi','press'); loadOddsPapi(); return; }   /* v5.172 */
+  if(e.target.closest('#plbLoad')){ srcSeenMark('plboard','press'); loadPlBoard(); return; }   /* v5.114 */   /* v5.172: press */
+  const ol=e.target.closest('.oddsLoad'); if(ol){ srcSeenMark(ol.dataset.src,'press'); loadOddsSrc(ol.dataset.src); return; }   /* v5.172: press */
   if(e.target.closest('#srcTest')){ const pn=document.getElementById('srcPanel'); testSource(pn.dataset.src); return; }
   if(e.target.closest('#srcCopy')){ copyText(JSON.stringify(window._srcLast||{}, null, 1), e.target.closest('#srcCopy')); }
 });
@@ -12319,6 +12340,7 @@ function mergeRows(srcKey, rows, priceAt){
   const idOf=r=>[r.sport,r.name,r.market,r.side||'',r.book||'',r.offeredRaw].join('|').toLowerCase();
   const incoming=new Set(rows.map(idOf));
   lastRows=lastRows.filter(r=>r.src!==srcKey && !incoming.has(idOf(r))).concat(rows);
+  if(rows.length){ const sid=srcIdOfKey(srcKey); if(sid) srcSeenMark(sid,'rows'); }   /* v5.172: this source gave the Board rows (keeps its chip on the Sources bar 7 days) */
   duetPrune();   /* v5.171: a row read from the BettingPros site gives way to the same bet from an API source, and is gone 3 hours after it was read */
 }
 // Fetches Pinnacle's own line (book_id 2) for the same sport/date/week, so each

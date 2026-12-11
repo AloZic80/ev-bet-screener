@@ -47,6 +47,7 @@ const SB={advantages:[0,1,2].map(i=>{ const t=['WIN','WIN','DRAW'][i], pk=['p1',
   const where=await p.evaluate(()=>{ const bar=document.getElementById('srcBar'); return {inHead:!!bar.closest('#apiDock'), inSettings:!!bar.closest('#v-settings'), chips:[...bar.querySelectorAll('.src-chip')].map(c=>c.dataset.src), shown:bar.getBoundingClientRect().height>0}; });
   check('v4.92: the sources row is in the bottom dock under the tabs (not in Settings), one button per source', where.inHead && !where.inSettings && where.shown && ['bettingpros','oddsapi','sbapi','sgo'].every(s=>where.chips.includes(s)), where);
   check('Settings keeps only the passphrase', await p.evaluate(()=>!!document.querySelector('#v-settings #screenerPass') && !document.querySelector('#v-settings .src-chip')), true);
+  await p.evaluate(()=>{ const d=document.querySelector('#srcBar details.src-more'); if(d) d.open=true; });   // v5.172: a source not used in 7 days sits in the closed "More sources" fold; open it first, as he would
   await p.click('.src-chip[data-src="oddsapi"]'); await p.waitForTimeout(300);
   const menu=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#oaSport optgroup')].map(g=>[g.label,[...g.querySelectorAll('option')].map(o=>o.value)])));
   const n=Object.values(menu).reduce((t,a)=>t+a.length,0);
@@ -68,6 +69,7 @@ const SB={advantages:[0,1,2].map(i=>{ const t=['WIN','WIN','DRAW'][i], pk=['p1',
   const fa=(bx.find(x=>x.name==='Fighter A')||{}).fair, pinA=(200/300)/((200/300)+(100/280)+(100/2100));   // Pinnacle's own 3-way no-vig (-200, +180, +2000)
   check('a game with a Draw is 3-way for every book: a 2-way line (draw refunds) is not mixed in or offered', bx.length>0 && bx.every(x=>x.book!=='Novig') && Math.abs(fa-pinA)<0.002 && bx.some(x=>x.name==='Draw'), {msg:m, rows:bx, pinnacleA:+pinA.toFixed(3)});
   check('a bad key is refused before any call', /characters/.test(await load('','tennis atp!')) , await p.textContent('#srcMsg'));
+  await p.evaluate(()=>{ const d=document.querySelector('#srcBar details.src-more'); if(d) d.open=true; });   // v5.172: a source not used in 7 days sits in the closed "More sources" fold; open it first, as he would
   await p.click('.src-chip[data-src="sbapi"]'); await p.waitForTimeout(300); await p.click('#sbLoad'); await p.waitForTimeout(900);
   const sb=await p.evaluate(()=>({msg:document.getElementById('srcMsg').textContent, out:document.getElementById('srcOut').textContent, rows:lastRows.filter(r=>r.src==='api:sbapi:ev').map(r=>({sport:r.sport,name:r.name,soccer:isSoccer(r.sport),label:SPORT_NAMES[r.sport]}))}));
   check('Sportsbook API keeps a league it does not know (Belgian Pro League), 3-way, under its own name', sb.rows.length===3 && sb.rows.every(x=>x.sport==='BEL_PRO_LEAGUE' && x.soccer && x.label==='Belgian Pro League') && !/league not set up/.test(sb.out), sb);
