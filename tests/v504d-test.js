@@ -28,9 +28,9 @@ const ROWS=[row('a','Ann Novig','Novig',0.54,0.585,0.575), row('b','Ben Novig','
       const fold=await p.evaluate(async()=>{ const B=[...document.querySelectorAll('#modeBar button')]; let tab='';
         for(const bt of B){ bt.click(); await new Promise(r=>setTimeout(r,250)); const a=document.querySelector('#bookChips .bchip[data-book=""] small'); if(a && +a.textContent>0){ tab=bt.textContent.trim().slice(0,24); break; } }
         window.scrollTo(0,0); await new Promise(r=>setTimeout(r,100));
-        const y=e=>e?e.getBoundingClientRect():null, s=y(document.getElementById('shopBtn')), c=y(document.getElementById('bookChips')), card=y(document.querySelector('#placeCards .sc-card')), more=document.getElementById('barMoreBtn');
+        const y=e=>e?e.getBoundingClientRect():null, s=document.querySelector('#boardMore #shopBtn')?y(document.querySelector('#boardMore > summary')):null /* v5.172: Send the Sentinels sits inside More: its place is More's button */, c=y(document.getElementById('bookChips')), card=y(document.querySelector('#placeCards .sc-card')), more=document.getElementById('barMoreBtn');
         return {tab, shop:s&&Math.round(s.bottom), chipsTop:c&&Math.round(c.top), chipsBottom:c&&Math.round(c.bottom), card:card&&Math.round(card.top), vh:innerHeight, filtersHidden:!more.offsetParent}; });
-      check(tag+': phone-filters order holds on a tab with bets: Send the Sentinels, then the book chips, then the cards, and the chips and the first card start in the first screen', fold.tab!=='' && fold.shop!=null && fold.card!=null && fold.chipsTop>=fold.shop-1 && fold.card>=fold.chipsBottom && fold.chipsBottom<=fold.vh && fold.card<fold.vh && fold.filtersHidden, fold);
+      check(tag+': phone-filters order holds on a tab with bets: Send the Sentinels (v5.172: inside More), then the book chips, then the cards, and the chips and the first card start in the first screen', fold.tab!=='' && fold.shop!=null && fold.card!=null && fold.chipsTop>=fold.shop-1 && fold.card>=fold.chipsBottom && fold.chipsBottom<=fold.vh && fold.card<fold.vh && fold.filtersHidden, fold);
     }
     // every mode tab: chip sizes, and the counts against the cards
     const tabs=[]; const modes=await p.evaluate(()=>document.querySelectorAll('#modeBar button').length);

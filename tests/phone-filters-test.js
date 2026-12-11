@@ -22,11 +22,11 @@ const tog=p=>p.evaluate(()=>{ const b=document.getElementById('barMoreBtn'); if(
 (async()=>{ const b=await chromium.launch();
   let {ctx,p,errs}=await open(b,390);
   let v=await seen(p,['filterPlayer','barMoreBtn','shopBtn',...IDS]);
-  check('phone, closed: only Send the Sentinels shows; Filters is in More ▾ (v4.96, Alonzo: “only Send the Sentinels button” … “put it on More”)', !v.barMoreBtn && v.shopBtn && await p.evaluate(()=>!!document.querySelector('#boardMoreList button[data-f]')), v);
+  check('phone, closed: only Send the Sentinels shows; Filters is in More ▾ (v4.96, Alonzo: “only Send the Sentinels button” … “put it on More”)', !v.barMoreBtn && await p.evaluate(()=>{ const s=document.getElementById('shopBtn'), m=document.getElementById('boardMore'); return !!(s && m && m.contains(s) && !m.open && !s.checkVisibility()); }) /* v5.172 (owner 12/10: "Only the needed info to bet"): Send the Sentinels moved into More, so the bar shows none of them */ && await p.evaluate(()=>!!document.querySelector('#boardMoreList button[data-f]')), v);
   check('phone, closed: the Today’s games line, Cover bands, Show, Sort, Sport, the book chips, the tick boxes, Show all notes and Cards are folded away (v4.62: the first two were left out)', IDS.every(id=>v[id]===false), v);
   let ps=await pos(p,['filterPlayer','barMoreBtn','shopBtn']);
   const before=(a,c)=>a.y<c.y-2 || (Math.abs(a.y-c.y)<=2 && a.x<c.x);
-  check('phone: Send the Sentinels shows, and under it the book chips (v4.96: “if anything, we need this”)', ps.shopBtn.y>0 && (await seen(p,['bookChips'])).bookChips===true, ps);
+  check('phone: the book chips show (v4.96: “if anything, we need this”); v5.172: Send the Sentinels is inside More', await p.evaluate(()=>!!document.querySelector('#boardMore #shopBtn')) && (await seen(p,['bookChips'])).bookChips===true, ps);
   let t=await p.evaluate(()=>document.getElementById('barMoreBtn').textContent.trim());
   check('nothing on: the button reads "Filters ▾"', t==='Filters ▾', t);
   await tog(p); await p.waitForTimeout(200);
