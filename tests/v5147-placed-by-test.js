@@ -22,9 +22,9 @@ const SEED=()=>{ const mk=(id,sys,res,o)=>Object.assign({id, name:'Player '+id, 
     // ---- 2. the CSV
     const parse=line=>{ const o=[]; let cur='', q=false; for(let i=0;i<line.length;i++){ const c=line[i]; if(q){ if(c==='"'){ if(line[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; } else if(c==='"') q=true; else if(c===','){ o.push(cur); cur=''; } else cur+=c; } o.push(cur); return o; };
     const csv=logCsv('').split(/\r?\n/).filter(Boolean).map(parse), head=csv[0], iw=head.indexOf('placed by'), ib=head.indexOf('bet');
-    out.csvLast=head[head.length-1]; out.csvPrev=head[head.length-2]; out.csvRows=csv.slice(1).map(x=>x[ib]+'='+x[iw]).sort().join(' | '); out.csvLen=csv.every(x=>x.length===head.length);
+    out.csvLast=head[head.length-2]; out.csvPrev=head[head.length-3]; /* v5.172: read from the BettingPros site is now the last column */ out.csvRows=csv.slice(1).map(x=>x[ib]+'='+x[iw]).sort().join(' | '); out.csvLen=csv.every(x=>x.length===head.length);
     const csv2=logCsv('', new Set(logged), {basis:'game day', range:'All time', filters:'none', at:'now', cancelled:[]}).split(/\r?\n/).filter(Boolean).map(parse), h2=csv2[0];
-    out.csv2=h2.slice(-6).join('|'); out.csv2Len=csv2.every(x=>x.length===h2.length); out.csv2Who=csv2.slice(1).map(x=>x[h2.indexOf('placed by')]).sort().join(',');
+    out.csv2=h2.slice(-7,-1).join('|'); /* v5.172: read from the BettingPros site comes after the report columns */ out.csv2Len=csv2.every(x=>x.length===h2.length); out.csv2Who=csv2.slice(1).map(x=>x[h2.indexOf('placed by')]).sort().join(',');
     // ---- 3. the Bet result study
     const sw=document.getElementById('studyWho'), sc=document.getElementById('studyScope'); sc.value='all';
     const study=v=>{ sw.value=v; sw.dispatchEvent(new Event('change',{bubbles:true})); const tr=[...document.querySelectorAll('#studyRows tr')];
