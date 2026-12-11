@@ -235,7 +235,7 @@ const runs = [
   ['v5.104 (owner): a ProphetX order the app places is saved to the Bet log when it fills, and graded from ProphetX\'s own settled result', 'v5104-px-test.js', []],
   ['v5.105 (owner): the Hands-free panel left is its own $10 minus its own orders; the Autopilot keeps the shared $50; the Price sources footer names PinnWire', 'v5105-left-test.js', []],
   ['v5.106 (owner): the control page Owls Insight look is read only: League keys and Read one league call GET /owls/look and show the field names', 'v5106-owls-test.js', []],
-  ['v5.107 (owner: "its under AUTOPILOT, but it has the bets that Hands-free did"): the Autopilot card lists only its own orders, counts the Hands-free ones on a line, shows its own dollars beside the shared day and says refusals in plain words', 'v5107-ap-separate-test.js', []],
+  ['v5.107 (owner: "its under AUTOPILOT, but it has the bets that Hands-free did"): the Autopilot card lists only its own orders, leaves out the old Hands-free ones (v5.172: no line names them), shows its own dollars beside the shared day and says refusals in plain words', 'v5107-ap-separate-test.js', []],
   ['v5.108 (owner: how do I see Novig exposure): each system TODAY tiles show what is put in at Novig today of the shared day, hand bets included, and nothing when it is unreadable', 'v5108-novig-line-test.js', []],
   ['v5.108 (owner: the Autopilot says no stake left with $47 left): Almost made it names the Board row own first warning when it has no stake', 'v5108-whynot-test.js', []],
   ['v5.109 (owner): the control page BettingPros page-size look makes one call only when pressed, and the PropLine look takes typed props markets and books', 'v5109-bpg-test.js', []],
