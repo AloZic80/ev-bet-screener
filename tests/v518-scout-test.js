@@ -52,10 +52,10 @@ const safe=async(name,f)=>{ try{ await f(); }catch(e){ check(name+' (threw)', fa
   // ================= 1. 🔭 Scout now =================
   X=await open(b,1280);
   await safe('scout', async()=>{
-    const has=await X.p.evaluate(()=>{ const s=document.getElementById('scoutBtn'); return !!s && s.getClientRects().length>0 && /🔭 Scout now/.test(s.textContent); });
+    const has=await X.p.evaluate(()=>{ const m=document.getElementById('boardMore'); m.open=true; /* v5.172: inside More, next to Send the Sentinels */ const s=document.getElementById('scoutBtn'); return !!s && s.getClientRects().length>0 && /🔭 Scout now/.test(s.textContent); });
     check('the board shows a "🔭 Scout now" button next to Send the Sentinels', has, has);
     await setNext(X.p,{NBA:5, NHL:3, NFL:20, MLB:null});
-    await X.p.click('#scoutBtn'); await X.p.waitForTimeout(2500);
+    await X.p.evaluate(()=>{ const m=document.getElementById('boardMore'); if(m) m.open=true; }) /* v5.172: Scout now and its settings sit inside More */; await X.p.click('#scoutBtn'); await X.p.waitForTimeout(2500);
     const m1=await msg(X.p);
     check('Scout loads only the sports with a game in 12 hours, soonest first (NHL then NBA), BettingPros props at 2 pages each; not NFL (20 h) or MLB', JSON.stringify(X.S.props)==='["NHL:2","NBA:2"]', X.S.props);
     check('then sends the Sentinels once', X.S.live>=1, X.S.live);
@@ -65,18 +65,18 @@ const safe=async(name,f)=>{ try{ await f(); }catch(e){ check(name+' (threw)', fa
     // the daily scout cap: 6 left; NHL loads 2 (4 left), then set cap so only one fits
     X.S.props=[]; X.S.live=0;
     await X.p.evaluate(()=>{ const G=JSON.parse(localStorage.getItem('mbev.sched')||'{}'); G.cap=7; localStorage.setItem('mbev.sched',JSON.stringify(G)); });   // 4 used: 3 left of 7
-    await X.p.click('#scoutBtn'); await X.p.waitForTimeout(2500);
+    await X.p.evaluate(()=>{ const m=document.getElementById('boardMore'); if(m) m.open=true; }) /* v5.172: Scout now and its settings sit inside More */; await X.p.click('#scoutBtn'); await X.p.waitForTimeout(2500);
     const m2=await msg(X.p);
     check('the scout cap holds: with 3 left of 7, NHL loads (2 calls) and NBA does not ("scout cap reached")', JSON.stringify(X.S.props)==='["NHL:2"]' && /loaded NHL \(2 calls, 1 left of your scout cap\)/.test(m2) && /not loaded: NBA \(scout cap reached\)/.test(m2), {props:X.S.props, m2});
     // calls left today: 1 BettingPros call left
     X.S.props=[]; X.S.left=1;
     await X.p.evaluate(()=>{ const G=JSON.parse(localStorage.getItem('mbev.sched')||'{}'); G.cap=50; localStorage.setItem('mbev.sched',JSON.stringify(G)); });
-    await X.p.click('#scoutBtn'); await X.p.waitForTimeout(2500);
+    await X.p.evaluate(()=>{ const m=document.getElementById('boardMore'); if(m) m.open=true; }) /* v5.172: Scout now and its settings sit inside More */; await X.p.click('#scoutBtn'); await X.p.waitForTimeout(2500);
     const m3=await msg(X.p);
     check('never over what is left today: 1 BettingPros call left, nothing loaded ("1 BettingPros call left today")', X.S.props.length===0 && /NHL \(1 BettingPros call left today\)/.test(m3), {props:X.S.props, m3});
     // nothing to scout
     X.S.props=[]; X.S.live=0; X.S.left=40; await setNext(X.p,{NBA:null, NHL:null, NFL:30});
-    await X.p.click('#scoutBtn'); await X.p.waitForTimeout(1500);
+    await X.p.evaluate(()=>{ const m=document.getElementById('boardMore'); if(m) m.open=true; }) /* v5.172: Scout now and its settings sit inside More */; await X.p.click('#scoutBtn'); await X.p.waitForTimeout(1500);
     const m4=await msg(X.p);
     check('nothing with games in 12 hours: it says so and spends nothing (no BettingPros call, no Sentinels)', X.S.props.length===0 && X.S.live===0 && /no game starts in the next 12 hours, nothing loaded \(no calls\)/.test(m4), {m4, live:X.S.live});
   });
@@ -135,7 +135,7 @@ const safe=async(name,f)=>{ try{ await f(); }catch(e){ check(name+' (threw)', fa
     check('the honest note: "Runs while this page is open. On iPhone, keep the app on screen; Safari pauses pages in the background."', note.includes('Runs while this page is open. On iPhone, keep the app on screen; Safari pauses pages in the background.'), null);
     // the Scout's own settings open from the board
     await X.p.evaluate(()=>{ document.querySelector('.tab[data-view="v-board"]').click(); }); await X.p.waitForTimeout(150);
-    await X.p.click('#scoutSet'); await X.p.waitForTimeout(200);
+    await X.p.evaluate(()=>{ const m=document.getElementById('boardMore'); if(m) m.open=true; }) /* v5.172: Scout now and its settings sit inside More */; await X.p.click('#scoutSet'); await X.p.waitForTimeout(200);
     const se=await X.p.evaluate(()=>({open:document.getElementById('schedPanel').open, ed:(document.querySelector('#schedEd .sc-ed-h')||{}).textContent||'', line:(document.querySelector('#schedEd .sc-ed-line')||{}).textContent||''}));
     check('⚙ settings next to the Scout opens the same row editor for its default (every sport with a game in 12 h, BettingPros props, 40 props, max 10, then the Sentinels)', se.open && /Scout now settings/.test(se.ed) && se.line==='Every sport with a game in the next 12 hours, soonest first · BettingPros props · 40 props (2 calls) · max 10 calls · then the Sentinels', se);
   });
@@ -199,7 +199,7 @@ const safe=async(name,f)=>{ try{ await f(); }catch(e){ check(name+' (threw)', fa
   // ================= 5. phone 390 =================
   await safe('phone', async()=>{
     X=await open(b,390);
-    const P=await X.p.evaluate(()=>{ const s=document.getElementById('scoutBtn'), r=s.getBoundingClientRect(); return {vis:s.getClientRects().length>0, l:r.left, r:r.right, vw:innerWidth, sw:document.documentElement.scrollWidth}; });
+    const P=await X.p.evaluate(()=>{ document.getElementById('boardMore').open=true; /* v5.172: inside More */ const s=document.getElementById('scoutBtn'), r=s.getBoundingClientRect(); return {vis:s.getClientRects().length>0, l:r.left, r:r.right, vw:innerWidth, sw:document.documentElement.scrollWidth}; });
     check('390 px: the Scout button is on the board and inside the screen, nothing runs off', P.vis && P.l>=0 && P.r<=P.vw+1 && P.sw<=P.vw+1, P);
     await X.p.evaluate(()=>{ document.querySelector('.tab[data-view="v-settings"]').click(); document.getElementById('schedPanel').open=true; document.querySelector('#schedPanel [data-sc="ex"]').click(); document.querySelector('#schedPanel [data-sc="add"]').click(); });
     await X.p.waitForTimeout(200);

@@ -13,16 +13,16 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     const first=(()=>{ const h=document.getElementById('rpPanel'); const ids=[...h.querySelectorAll('[id]')].map(x=>x.id); return ids.indexOf('rpAutoHead')<ids.indexOf('rpHead'); })();
     logged.length=0; save.forEach(x=>logged.push(x)); return {only, rows, sent, data, saved, rpHost, live, first}; });
   // the Automated only section's three blocks, pulled apart
-  const blk=k=>{ const i=out.only.indexOf(k); const j=out.only.indexOf('<div class="rp-box rp-auto">', i+5); const t=out.only.slice(i, j<0?undefined:j).replace(/<[^>]+>/g,' ').replace(/\s+/g,' '); return t; };
+  const blk=k=>{ const i=out.only.indexOf('rp-auto"><b>'+k) /* v5.172: the block, not the intro sentence that also names it */; const j=out.only.indexOf('<div class="rp-box rp-auto">', i+5); const t=out.only.slice(i, j<0?undefined:j).replace(/<[^>]+>/g,' ').replace(/\s+/g,' '); return t; };
   const wlp=t=>(t.match(/Won–Lost–Push\s+(\d+–\d+–\d+)/)||[])[1], prof=t=>(t.match(/Profit\s+([+−]?\$[\d.]+)/)||[])[1], roi=t=>(t.match(/ROI\s+([+−][\d.]+%)/)||[])[1], done=t=>(t.match(/(\d+) of 1,000 settled/)||[])[1];
-  const names=[['Autopilot (the screener sent it)','Autopilot'],['Hands-free (the Worker, tab closed)','Hands-free'],['Both together','Both together']];
+  const names=[['Autopilot (the screener sent it)','Autopilot'],['Hands-free (retired)','Hands-free (retired)'] /* v5.172: the retired label, one name everywhere */,['Both together','Both together']];
   names.forEach(([blkName,rowName],i)=>{ const t=blk(blkName), r=out.rows[i]||[];
     check(rowName+': W-L-P equals the Automated only section ('+wlp(t)+')', r[0]===rowName && r[2]===wlp(t), [r,t.slice(0,200)]);
     check(rowName+': profit and ROI equal the section ('+prof(t)+', '+roi(t)+')', r[3]===prof(t) && r[4]===roi(t), [r,prof(t),roi(t)]);
     check(rowName+': "N of 1,000" equals the section ('+done(t)+' of 1,000)', r[1]===done(t) && r[5]===done(t)+' of 1,000', [r,done(t)]); });
   check('Autopilot 2 wins + 1 open, Hands-free 1-1, Both 3-1-0 (by hand and book fill are not counted)', out.rows[0][2]==='2–0–0' && out.rows[1][2]==='1–1–0' && out.rows[2][2]==='3–1–0' && out.rows[0][6]==='1', out.rows);
   check('the calm sentence: so far, N settled, M more before the 1,000-bet test', /^So far \+\$[\d.]+ over 4 settled bets; 996 more settled bets before the 1,000-bet test can say whether the edge is real or luck\./.test(out.sent||''), out.sent);
-  check('Reports has the headline host, above the report head, filled in when the page draws', out.rpHost && out.first && /Are Autopilot and Hands-free profitable/.test(out.live), [out.rpHost,out.first,out.live.slice(0,120)]);
+  check('Reports has the headline host, above the report head, filled in when the page draws', out.rpHost && out.first && /Are Autopilot and Hands-free \(retired\) profitable/.test(out.live), [out.rpHost,out.first,out.live.slice(0,120)]);
   // control page
   const run=async(w,saved,shot)=>{ const p=await (await b.newContext({viewport:{width:w,height:900}})).newPage(); await p.route(/api\.0xbeta\.dev\//,r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"ok":true}'}));
     await p.addInitScript(s=>{ if(s) localStorage.setItem('mbev.autoHead',s); }, saved); await p.goto(CTL); await p.waitForTimeout(1200); if(shot) try{ await p.screenshot({path:'/tmp/claude-0/s/580766444162/scratchpad/v5138-control-'+w+'.png'}); }catch(e){}

@@ -20,7 +20,7 @@ check('Data health bar says only "Data health" unless browser storage is at 80% 
       check('nothing but the closed bars shows (no table visible until one is opened)', C.tables===0, C);
       await p.evaluate(()=>{ document.querySelectorAll('#autoHead details.autoWk')[1].open=true; });
       const R=await p.evaluate(()=>{ const t=document.querySelectorAll('#autoHead details.autoWk')[1].querySelector('table'); return [...t.rows].slice(1).map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim())); });
-      check('opening last week lists that week\'s days only, one row per day, newest first, that day only (a day with no settled bet shows a dash)', R.length===2 && R[0][4]==='−$2.00' && R[1][1]==='—', R);
+      check('opening last week lists that week\'s days only, one row per day, newest first, that day only (a day with no settled bet shows a dash)', R.length===2 && R[0][3]==='−$2.00' && R[1][1]==='—', R);   /* v5.172: no retired Hands-free bet settled on these days, so its column is not shown and Profit is the 4th cell */
     }
     check('Control at '+W+' px: the closed bars fit, no sideways scroll', C.noScroll, C);
   }

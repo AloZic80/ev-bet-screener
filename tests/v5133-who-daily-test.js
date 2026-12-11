@@ -10,7 +10,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     const old=autoOnlyHtml(), withS=autoOnlyHtml(Sp), all=whoPlacedHtml({R:{lo:'0000-00-00',hi:'9999-99-99',lab:'all time'}, L:logged.slice(), Rm:[]}); const d2=document.createElement('div'); d2.innerHTML=all; const rows2={}; d2.querySelectorAll('tbody tr').forEach(tr=>{ rows2[tr.cells[0].textContent.trim()]=[...tr.cells].map(c=>c.textContent.trim()); });
     logged.length=0; save.forEach(x=>logged.push(x)); return {rows, rows2, old, withS}; });
   const R=out.rows;
-  check('Hands-free row: period 1 bet, ongoing 2 bets', R['Hands-free'] && R['Hands-free'][1]==='1' && R['Hands-free'][5]==='2', R['Hands-free']);
+  check('Hands-free row: period 1 bet, ongoing 2 bets', R['Hands-free (retired)'] && R['Hands-free (retired)'][1]==='1' && R['Hands-free (retired)'][5]==='2', R['Hands-free (retired)']);   /* v5.172: the retired label */
   check('Autopilot row: period 1, ongoing 1', R['Autopilot'] && R['Autopilot'][1]==='1' && R['Autopilot'][5]==='1', R['Autopilot']);
   check('"You, in total" = hand + fill + untagged (period 1, ongoing 3)', R['You, in total'] && R['You, in total'][1]==='1' && R['You, in total'][5]==='3', R['You, in total']);
   const parts=['· By hand (from a card)','· Book fill (no card)','· Untagged (before 11/30)'];

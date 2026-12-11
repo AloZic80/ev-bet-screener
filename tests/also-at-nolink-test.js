@@ -36,7 +36,8 @@ const row=(extra)=>Object.assign({name:'Shane Wright',team:'NSH',game:'NSH @ VGK
   check('the Kalshi live price with no address is plain text: a span with class nolink, not a link, and not styled as tappable', !!chip && chip.tag==='SPAN' && /\bnolink\b/.test(chip.cls) && chip.cursor==='default', chip);
   check('its hover no longer says "Tap to open it"; it says "No direct link here: open Kalshi and search for this bet."', !!chip && !/Tap to open it/.test(chip.title) && /No direct link here: open Kalshi and search for this bet\.$/.test(chip.title), chip&&chip.title);
   const url0=await p.evaluate(()=>location.href);
-  if(chip && chip.tag) await p.click('[data-test-nolink="1"]'); await p.waitForTimeout(500);
+  if(chip && chip.tag){ await p.evaluate(()=>{ const k=document.querySelector('[data-test-nolink="1"]'), d=k&&k.closest('details.sc-why'); if(d) d.open=true; });   /* v5.172: on an approved card also at sits in Why this play?: open it first, as a user would */
+    await p.click('[data-test-nolink="1"]'); } await p.waitForTimeout(500);
   const after=await p.evaluate(()=>({opens:window._opens.slice(), slip:window._slipReadyCalls, url:location.href, bar:!!(document.getElementById('slipGo') && getComputedStyle(document.getElementById('slipGo')).display!=='none' && document.getElementById('slipGo').textContent.trim())}));
   check('a real tap on it opens nothing: no slip window, no slip bar, the page stays where it is (before v5.11 it opened Novig, the card’s own book)', after.opens.length===0 && after.slip===0 && after.url===url0 && !after.bar, after);
   // control: the card's own "open slip ↗" still opens its book's slip (so the spy above can see an opening)

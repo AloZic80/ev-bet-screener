@@ -46,6 +46,7 @@ const txt=(p,id)=>p.evaluate(id=>document.getElementById(id).textContent.replace
   check('changing the sport changes the chip', /NFL/.test(await txt(p,'bpChip')), await txt(p,'bpChip'));
   await p.click('#apiSheetX'); await p.waitForTimeout(150);
   check('✕ closes it', (await seen(p,['apiSheet'])).apiSheet===false, null);
+  await p.evaluate(()=>{ const d=document.querySelector('#srcBar details.src-more'); if(d) d.open=true; });   // v5.172: a source not used in 7 days sits in the closed "More sources" fold; open it first, as he would
   await p.click('#srcBar .src-chip[data-src="sgo"]'); await p.waitForTimeout(200);
   const pn=await p.evaluate(()=>{ const e=document.getElementById('srcPanel'); return e.getBoundingClientRect().height>0 && !document.getElementById('apiSheet').hidden; });
   check('a source chip opens its own panel in the sheet above the bar', pn, pn);

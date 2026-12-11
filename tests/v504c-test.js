@@ -42,9 +42,9 @@ const NAMES=['Fresh Anders','Four Bergman','Forty Castillo','Thirteen Dahl','Unk
         /* v5.04 review: the age pill is the last pill in the score row and sits at the right end of the line it lands on */
         const top=c.querySelector('.sc-top'), last=top&&top.lastElementChild===a; let atEnd=null; if(a&&top){ const r=a.getBoundingClientRect(), tr=top.getBoundingClientRect(), pr=parseFloat(getComputedStyle(top).paddingRight)||0; atEnd=Math.abs((tr.right-pr)-r.right)<=1.5; }
         /* v5.04 review: at a narrow card, the "wins … · back …" money line never covers the "price … · OK to …" text */
-        const m=c.querySelector('.sc-money span'), pe=[...c.querySelectorAll('.sc-bet *')].filter(e=>/OK to/.test(e.textContent)&&!e.contains(m)).pop(); let moneyHit=null;
+        const m=c.querySelector('.sc-money span'), pe=[...c.querySelectorAll('.sc-bet *')].filter(e=>/OK (up )?to/.test(e.textContent)&&!e.contains(m)).pop();   /* v5.172: an approved card says OK up to */ let moneyHit=null;
         if(m&&pe){ const mr=m.getBoundingClientRect(), rg=document.createRange(); rg.selectNodeContents(pe); moneyHit=[...rg.getClientRects()].some(q=>q.width&&q.left<mr.right-0.5&&mr.left<q.right-0.5&&q.top<mr.bottom-0.5&&mr.top<q.bottom-0.5); }
-        const lim=c.querySelector('.sc-money .sc-lim');
+        const lim=c.querySelector('.sc-money .sc-lim, details.sc-why .sc-why-money .sc-lim');   /* v5.172: on an approved card capped is in Why */
         return {nm, n:P.length, last, atEnd, moneyHit, capped:!!lim, moneyLines:m?Math.round(m.getBoundingClientRect().height/14):0, t:a?a.textContent.trim():null, cls:a?a.className:'', title:a?a.title:'', dot:!!d, dotBg:cs?cs.backgroundColor:null, dotBd:cs?cs.borderTopColor:null, accent:getComputedStyle(c).getPropertyValue('--accent').trim(), inside, overlaps}; }));
       got.forEach(g=>{ perCard.push(g); if(g.nm) all[g.nm]=g; });
     }

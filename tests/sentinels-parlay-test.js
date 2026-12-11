@@ -29,7 +29,7 @@ const BOARD=[
     if(/api\.0xbeta\.dev\/live\?/.test(u)) return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"results":{}}'});
     if(/espn\.com.*scoreboard/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
   await p.goto('http://app.test/'); await p.waitForTimeout(1500);
-  await p.click('#shopBtn'); await p.waitForTimeout(1500);
+  await p.evaluate(()=>{ document.getElementById('boardMore').open=true; }) /* v5.172: Send the Sentinels sits inside More */; await p.click('#shopBtn'); await p.waitForTimeout(1500);
   const msg=await p.textContent('#shopMsg');
   check('the Sentinels come back with picks for a parlay', /🎟️\s*6 good in a parlay/.test(msg), msg);
   await p.click('#shopMsg .pk-sent-go'); await p.waitForTimeout(500);
