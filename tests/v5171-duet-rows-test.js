@@ -241,11 +241,43 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(B) the Autopilot list (apNovigCands, used by its timer and Bet all approved now) removes a row read over 3 hours ago from the Board first, and saves the Board', !RB.cands.inList && RB.cands.board===0 && RB.cands.saved===0, RB);
     const b2=await pasteB('Duet Press');
     const RP=await PB.evaluate(async()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(), r=lastRows.find(x=>x.name==='Duet Press'); r.duetAt=old; r.priceAt=old;
-      const box=document.createElement('div'), bt=document.createElement('button'); bt.className='act sm sc-place'; bt.dataset.idx=String(r.idx); box.appendChild(bt); document.body.appendChild(box);
+      const box=document.createElement('div'), bt=document.createElement('button'); bt.className='act sm sc-place'; bt.dataset.idx=String(r.idx); bt.dataset.pck=pxKey(r) /* as the card draws it */; box.appendChild(bt); document.body.appendChild(box);
       let asked=0; const keepC=window.confirm; window.confirm=()=>{ asked++; return false; }; bt.click(); await new Promise(z=>setTimeout(z,50)); window.confirm=keepC;
       const say=(box.querySelector('.sc-place-say')||{}).textContent||''; box.remove(); return {board:lastRows.filter(x=>x.name==='Duet Press').length, asked, say}; });
     check('(B) Place it for me on a row read over 3 hours ago: the row leaves the Board before any order is built, and nothing is sent', b2.indexOf('Duet Press')>=0 && RP.board===0 && RP.asked===0 && /^Not sent/.test(RP.say), RP);
     await SB.ctx.close(); }
+  /* ---------- (G) v5.171 (money review, BLOCKER): Place it for me acts on the pressed row or on nothing. The prune at the press removes and renumbers rows, so the row is found first by its number AND its own pick key ---------- */
+  { const SG=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PG=SG.page; PG.on('pageerror',e=>errs.push('G: '+String(e)));
+    const RG=await PG.evaluate(async()=>{ window.scApproved=()=>true; try{ SY.on=true; SY.key='g-test-key'; }catch(e){} window.autoTabOk=()=>true; window.autoSportOk=()=>true;
+      const mk=n=>({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:21.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:21.5, consensus_other_line:21.5});
+      const api=n=>apiRowToInternal({player:n, team:'LAL', game:'GS @ LAL', game_alt:'LAL @ GS', market:'Rebounds', side:'over', line:7.5, odds:-105, book:'Novig', prob:0.58, consensus_odds:-130, consensus_other_odds:110, mkt_prob:0.5427, proj:null, ev:null, ev_model:'market', key:null}, 'NBA');
+      const stage=()=>{ lastRows=lastRows.filter(r=>!/^Gee /.test(r.name||'')); duetRun(JSON.stringify({format:'duet-rows-1', read_at:new Date().toISOString(), sport:'NBA', rows:[mk('Gee Sited')]})); mergeRows('api:NBA:gtest', [api('Gee Pressed'), api('Gee Next')]); const c=cfgRead(); render(audit(lastRows,c),c); };
+      const age=()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(); lastRows.filter(r=>r.name==='Gee Sited').forEach(r=>{ r.duetAt=old; r.priceAt=old; }); };
+      const row=n=>lastRows.find(r=>r.name===n);
+      const press=async(idx,pck,ok)=>{ const box=document.createElement('div'), bt=document.createElement('button'); bt.className='act sm sc-place'; bt.dataset.idx=String(idx); if(pck!=null) bt.dataset.pck=pck; box.appendChild(bt); document.body.appendChild(box);
+        const kt=document.getElementById('kalToast'); if(kt){ kt.hidden=true; kt.textContent=''; }
+        const asked=[], sent=[]; const kC=window.confirm, kS=window.apSend; window.confirm=m=>{ asked.push(m); return !!ok; }; window.apSend=async r=>{ sent.push(pxKey(r)); return {ok:false, j:{reason:'test'}}; };
+        bt.click(); await new Promise(z=>setTimeout(z,60)); window.confirm=kC; window.apSend=kS;
+        const t=document.getElementById('kalToast'), vis=!!t && !t.hidden && t.getBoundingClientRect().height>0 && getComputedStyle(t).display!=='none';
+        const out={asked, sent, say:(box.querySelector('.sc-place-say')||{}).textContent||'', toast:t?t.textContent:'', toastVis:vis}; box.remove(); return out; };
+      const R={};
+      /* the card draws its own pick key on the button */
+      stage(); { const p=row('Gee Pressed'), d=document.createElement('div'); d.innerHTML=placeCardHtml(p,cfgRead(),{}); const el=d.querySelector('.sc-place[data-idx="'+p.idx+'"]'); R.drawn={has:!!el, pck:el?el.getAttribute('data-pck'):null, want:pxKey(p)}; }
+      /* (a) press B (an approved Novig row after A); A is now over 3 hours old and the minute timer has not run */
+      stage(); { const p=row('Gee Pressed'), idx0=p.idx, k=pxKey(p), want=jvPickTxt(p); age(); const o=await press(idx0, k, true); R.a=Object.assign(o,{want, k, nextTxt:jvPickTxt(row('Gee Next')), sitedLeft:!!row('Gee Sited')}); }
+      /* (b) press the button of the row the prune removes */
+      stage(); { const a=row('Gee Sited'); const idx0=a.idx, k=pxKey(a); age(); R.b=await press(idx0, k, true); R.b.left=!!row('Gee Sited'); }
+      /* (c) a button whose stored key no longer matches its number (rows reordered while the draw was held) */
+      stage(); { const p=row('Gee Pressed'), q=row('Gee Next'); R.c=await press(p.idx, pxKey(q), true); }
+      /* (c2) a button with no key at all */
+      stage(); { const p=row('Gee Pressed'); R.c2=await press(p.idx, null, true); }
+      lastRows=lastRows.filter(r=>!/^Gee /.test(r.name||'')); return R; });
+    check('(G) the card writes the row’s own pick key on its Place it for me button', RG.drawn.has && RG.drawn.pck===RG.drawn.want, RG.drawn);
+    check('(G a) press B after A (read over 3 hours ago) and before the minute timer: the confirm names B and the order is for B’s key', RG.a.asked.length===1 && RG.a.asked[0].indexOf(RG.a.want)>=0 && RG.a.asked[0].indexOf(RG.a.nextTxt)<0 && RG.a.sent.join()===RG.a.k && !RG.a.sitedLeft, RG.a);
+    check('(G b) press the row the prune removes: no confirm, no order, and the calm toast says it was read over 3 hours ago', RG.b.asked.length===0 && RG.b.sent.length===0 && !RG.b.left && RG.b.toastVis && RG.b.toast==='Not sent: this row was read from the site over 3 hours ago.', RG.b);
+    check('(G c) a button whose stored key no longer matches its number: no confirm, no order, the Board changed is said', RG.c.asked.length===0 && RG.c.sent.length===0 && RG.c.toastVis && RG.c.toast==='Not sent: the Board changed. Find the card again.', RG.c);
+    check('(G c) a button with no pick key: no confirm, no order', RG.c2.asked.length===0 && RG.c2.sent.length===0, RG.c2);
+    await SG.ctx.close(); }
 
   /* ---------- (C) v5.171: ev_pct (BettingPros' own EV in percent) is passed on as the API's ev, so the label comparing it with the app's own EV shows on a pasted row as on an API row ---------- */
   { const SC=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PC=SC.page; PC.on('pageerror',e=>errs.push('C: '+String(e)));
