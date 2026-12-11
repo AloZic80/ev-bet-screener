@@ -40,7 +40,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   const diffs=[]; D.forEach((d,i)=>cmp.forEach(k=>{ if(JSON.stringify(d[k])!==JSON.stringify(Dapi[i]&&Dapi[i][k])) diffs.push([d.name,k,d[k],Dapi[i]&&Dapi[i][k]]); }));
   check('(1) each row read from the site gets the SAME pass, stake, OK up to, conservative chance and EV, market chance and price as the same numbers from the API', diffs.length===0 && D.some(r=>r.pass), {diffs, D});
   const R5=await paste(doc(ROWS,{read_at:await nowIso(-30e3)}));
-  check('(5) pasted again while the API rows are on the Board: all 3 left out as already on the Board, and the API rows stay', /0 put on the Board/.test(R5.diag) && /3 already on the Board from BettingPros/.test(R5.diag) && (await snap()).map(r=>r.src).join()==='api:NBA:props,api:NBA:props,api:NBA:props', [R5.diag, await snap()]);
+  check('(5) pasted again while the API rows are on the Board: all 3 left out as already on the Board, and the API rows stay', /0 put on the Board/.test(R5.diag) && /3 already on the Board from an API load/.test(R5.diag) && (await snap()).map(r=>r.src).join()==='api:NBA:props,api:NBA:props,api:NBA:props', [R5.diag, await snap()]);
 
   /* ---------- (5b) v5.171 (review fix): first-party wins across spellings (accent, period, Jr.), at paste time, when the API row arrives later, and inside one paste ---------- */
   const F5=await P.evaluate(async(t)=>{ const mk=(name,odds,prob)=>({player:name, team:'LAL', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'Novig', odds:odds, prob:prob});
@@ -58,7 +58,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     lastRows=lastRows.filter(r=>!/^Fold /.test(r.name||''));
     const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Fold Renée Name Jr.',-102,0.57), mk('Fold Renee Name',-102,0.58)]}));
     return {a, b, c:{n:R.rows.length, out:R.out}}; }, await nowIso(-20e3));
-  check('(5b) a pasted "Jose Alvarez" is left out while the API row "José Álvarez Jr." is on the Board', F5.a.duet===0 && F5.a.api===1 && /1 already on the Board from BettingPros/.test(F5.a.diag), F5.a);
+  check('(5b) a pasted "Jose Alvarez" is left out while the API row "José Álvarez Jr." is on the Board', F5.a.duet===0 && F5.a.api===1 && /1 already on the Board from an API load/.test(F5.a.diag), F5.a);
   check('(5b) the pasted "Jose Alvarez" gives way when the API row "José Álvarez Jr." arrives at another price', F5.b.before===1 && F5.b.duet===0 && F5.b.api.join()==='-108', F5.b);
   check('(5b) "Renée Name Jr." and "Renee Name" in one paste count as the same bet twice', F5.c.n===1 && F5.c.out.dup===1, F5.c);
 
