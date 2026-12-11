@@ -1,0 +1,138 @@
+// node tests/v5171-duet-rows-test.js — v5.171 (owner 2026-12-10: "let our screener put the amounts on the bets, if it passes"; "if it passes, and we havent bet on it on Novig, then go for it").
+// The rows the owner's browsing agent reads from the BettingPros site (format duet-rows-1) are pasted in Paste a board and Run board. The reader decides nothing: each good row goes
+// through apiRowToInternal (the converter the BettingPros API rows use) and is judged by La Contadora like any API row.
+// (1) a good paste gets the SAME pass, stake, OK up to and conservative EV as the same numbers loaded from a fake /props answer; (2) the market chance is the Worker's rule;
+// (3) every whole-paste refusal and row refusal says why; (4) hostile text never reaches the page; (5) first-party wins at paste time and when the API row arrives later;
+// (6) rows read over 3 hours ago are gone after a reload; (7) with automatic sending on, an approved Novig row read from the site is sent (ap true, src api:duet:NBA, load time = read time),
+// a row already bet is not, and a PropLine row is still not marked; (8) the two old page formats read as before; (9) More shows Paste a board at 390 and 1280 px.
+const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,900))); };
+/* Worker's market chance (prop-bet-api src/index.js), written out again here independently */
+const wImp=o=>o>0?100/(o+100):Math.abs(o)/(Math.abs(o)+100);
+const wMkt=(a,b)=>{ if(a==null||b==null) return null; const x=wImp(a), y=wImp(b), s=x+y; return (x>0&&y>0&&s>0.98&&s<1.25)?+(x/s).toFixed(4):null; };
+const ROWS=[   /* GS @ LAL is a pre-game NBA game in the practice ESPN fixtures (00:30 UTC the next day) */
+  {player:'Duet Alpha', team:'LAL', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, proj:26.1},
+  {player:'Duet Bravo', team:'GS', game:'GS @ LAL', market:'Rebounds', line:7.5, side:'under', book:'DraftKings', odds:-110, prob:0.56, consensus_odds:-125, consensus_other_odds:105, proj:6.8},
+  {player:'Duet Charlie', game:'GS @ LAL', market:'Assists', line:5.5, side:'over', book:'Novig', odds:105, prob:0.55}];   /* no consensus: model only */
+const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:rows.length, debug:{}, props:rows.map((x,i)=>({key:null, player:x.player, team:x.team||null, game:x.game, game_alt:x.game.split(' @ ').reverse().join(' @ '), market:x.market, side:x.side, line:x.line, odds:x.odds, book:x.book, prob:x.prob, consensus_odds:x.consensus_odds!=null?x.consensus_odds:null, consensus_other_odds:x.consensus_other_odds!=null?x.consensus_other_odds:null, mkt_prob:wMkt(x.consensus_odds!=null?x.consensus_odds:null, x.consensus_other_odds!=null?x.consensus_other_odds:null), proj:x.proj!=null?x.proj:null, ev:null, ev_model:'market'}))});
+(async()=>{ const b=await chromium.launch(); const errs=[]; try{
+  const A=await openPractice(b,{html,width:1280,height:900,settleMs:2000}); const P=A.page; P.on('pageerror',e=>errs.push(String(e)));
+  let PROPS=asProps(ROWS), propsHits=0;
+  await P.route(/\/props\?/, r=>{ const nba=/[?&]sport=NBA(&|$)/.test(r.request().url()); if(nba) propsHits++; r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:JSON.stringify(nba?PROPS:asProps([]))}); });   /* only the NBA load gets the rows */
+  const paste=async(obj)=>P.evaluate(async(t)=>{ const tb=document.querySelector('.tab[data-view="v-paste"]'); tb.click(); document.getElementById('input').value=t; document.getElementById('run').click(); await new Promise(r=>setTimeout(r,700)); return {diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), view:(document.querySelector('.view.on')||{}).id||document.body.dataset.view}; }, typeof obj==='string'?obj:JSON.stringify(obj));
+  const doc=(rows,o)=>Object.assign({format:'duet-rows-1', read_at:null, sport:'NBA', rows}, o||{});
+  const nowIso=async(ms)=>P.evaluate(m=>new Date(Date.now()+m).toISOString(), ms||0);
+  const snap=()=>P.evaluate(async()=>{ await attachGameInfo(lastRows); const c=cfgRead(); audit(lastRows,c);   /* the games first: a per-game cap needs them */ return lastRows.filter(r=>/^Duet /.test(r.name)).map(r=>({name:r.name, src:r.src, pass:!!r.pass, stake:r.stake, ok:jvMax(r), actNet:r.actNet!=null?+r.actNet.toFixed(6):null, actProb:r.actProb!=null?+r.actProb.toFixed(6):null, mktProb:r.mktProb, fairProb:r.fairProb, offeredRaw:r.offeredRaw, market:r.market, book:r.book, side:r.side, priceAt:r.priceAt, duet:!!r.duet})).sort((a,b)=>a.name<b.name?-1:1); });
+
+  /* ---------- (1) + (5): paste, then the same numbers from the API ---------- */
+  await P.evaluate(()=>{ lastRows=lastRows.filter(r=>r.src!=='api:NBA:props'); });   /* a load drops the earlier rows of its own source: start both runs from the same Board */
+  const readAt=await nowIso(-60e3);
+  const R1=await paste(doc(ROWS,{read_at:readAt}));
+  const D=await snap();
+  check('(1) a good paste puts the 3 rows on the Board, source api:duet:NBA, price time = the read time', D.length===3 && D.every(r=>r.src==='api:duet:NBA' && r.duet && r.priceAt===readAt), D);
+  check('(g) the message says how many rows were read and put on the Board, and the Board is shown', /Read 3 rows from the BettingPros site \(NBA\) · 3 put on the Board/.test(R1.diag) && R1.view==='v-board', R1);
+  check('(f) the all-day cycle does not count these rows as BettingPros rows', await P.evaluate(()=>{ const n=ldcRowsOf('bettingpros').rows, m=lastRows.filter(r=>/^api:/.test(r.src||'') && !/^api:(propline|sbapi|duet):/.test(r.src||'')).length; return n===m; }), null);
+  const L=await P.evaluate(async()=>{ window._loadAnyway='NBA'; const s=await loadApi(true,'NBA'); return {s, duetLeft:lastRows.filter(r=>/^api:duet:/.test(r.src||'')).length}; });
+  const Dapi=await snap();
+  check('(5) when the same bets arrive from the API, the rows read from the site are removed (first-party wins)', propsHits>=1 && L.duetLeft===0 && Dapi.length===3 && Dapi.every(r=>r.src==='api:NBA:props'), {L, Dapi, propsHits});
+  const cmp=['pass','stake','ok','actNet','actProb','mktProb','fairProb','offeredRaw','market','book','side'];
+  const diffs=[]; D.forEach((d,i)=>cmp.forEach(k=>{ if(JSON.stringify(d[k])!==JSON.stringify(Dapi[i]&&Dapi[i][k])) diffs.push([d.name,k,d[k],Dapi[i]&&Dapi[i][k]]); }));
+  check('(1) each row read from the site gets the SAME pass, stake, OK up to, conservative chance and EV, market chance and price as the same numbers from the API', diffs.length===0 && D.some(r=>r.pass), {diffs, D});
+  const R5=await paste(doc(ROWS,{read_at:await nowIso(-30e3)}));
+  check('(5) pasted again while the API rows are on the Board: all 3 left out as already on the Board, and the API rows stay', /0 put on the Board/.test(R5.diag) && /3 already on the Board from BettingPros/.test(R5.diag) && (await snap()).map(r=>r.src).join()==='api:NBA:props,api:NBA:props,api:NBA:props', [R5.diag, await snap()]);
+
+  /* ---------- (2): the market chance ---------- */
+  const T2=await P.evaluate(()=>{ const pairs=[[-130,110],[-110,-110],[100,100],[-105,-105],[-200,170],[-300,250],[150,-170],[-108,null],[null,-108],[null,null]];
+    /* sums 0.97, 0.99, 1.24 and 1.26 built from odds whose implied chances are exact */
+    const toAm=p=>p>=0.5?-Math.round(100*p/(1-p)):Math.round(100*(1-p)/p);
+    return {pairs:pairs.map(x=>[x[0],x[1],duetMkt(x[0],x[1])]), sums:[[0.485,0.485],[0.495,0.495],[0.62,0.62],[0.63,0.63]].map(([a,c])=>{ const o1=toAm(a), o2=toAm(c); return [o1,o2,duetImp(o1)+duetImp(o2),duetMkt(o1,o2)]; })}; });
+  const badPairs=T2.pairs.filter(x=>x[2]!==wMkt(x[0],x[1])), badSums=T2.sums.filter(x=>x[3]!==wMkt(x[0],x[1]));
+  check('(2) the market chance equals the Worker rule on a table of consensus pairs, a missing side gives none', badPairs.length===0 && T2.pairs.slice(-3).every(x=>x[2]===null), {badPairs, T2});
+  check('(2) a sum near 0.97 and 1.26 gives none, near 0.99 and 1.24 gives a chance (as the Worker)', badSums.length===0 && T2.sums[0][3]===null && T2.sums[1][3]!=null && T2.sums[2][3]!=null && T2.sums[3][3]===null && Math.abs(T2.sums[0][2]-0.97)<0.006 && Math.abs(T2.sums[3][2]-1.26)<0.006, T2.sums);
+  const T2b=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Mkt Test', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'Novig', odds:-110, prob:0.6, consensus_odds:-120, mkt_prob:0.99}]})); return R.rows[0] && R.rows[0].mktProb; });
+  check('(2) a mkt_prob given in the paste is ignored (one consensus side only: model only)', T2b===null, T2b);
+
+  /* ---------- (3): refusals ---------- */
+  const before=await P.evaluate(()=>lastRows.length);
+  const whole=[
+    ['not valid JSON', '{"format":"duet-rows-1", rows:[', /not valid JSON/],
+    ['another format', JSON.stringify({format:'duet-rows-2', read_at:readAt, sport:'NBA', rows:ROWS}), /not in the duet-rows-1 format/],
+    ['an unknown sport', JSON.stringify(doc(ROWS,{read_at:readAt, sport:'CRICKET'})), /sport is not one the app loads/],
+    ['read_at missing', JSON.stringify(doc(ROWS,{read_at:undefined})), /missing or cannot be read/],
+    ['read_at unreadable', JSON.stringify(doc(ROWS,{read_at:'yesterday-ish'})), /missing or cannot be read/],
+    ['read_at 31 minutes old', JSON.stringify(doc(ROWS,{read_at:await nowIso(-31*60e3)})), /more than 30 minutes ago/],
+    ['read_at 3 minutes in the future', JSON.stringify(doc(ROWS,{read_at:await nowIso(3*60e3)})), /in the future/],
+    ['rows not a list', JSON.stringify(doc({a:1},{read_at:readAt})), /no rows/],
+    ['rows empty', JSON.stringify(doc([],{read_at:readAt})), /no rows/],
+    ['301 rows', JSON.stringify(doc(Array.from({length:301},(_,i)=>Object.assign({},ROWS[0],{player:'Many Rows '+i})),{read_at:readAt})), /More than 300 rows/]];
+  for(const [n,t,re] of whole){ const r=await paste(t); const after=await P.evaluate(()=>lastRows.length); check('(3) whole paste refused, nothing on the Board: '+n, re.test(r.diag) && /Nothing put on the Board/.test(r.diag) && after===before, {diag:r.diag, before, after}); }
+  const good=(o)=>Object.assign({player:'Row Check', game:'GS @ LAL', market:'Steals', line:1.5, side:'over', book:'Novig', odds:120, prob:0.5}, o);
+  const rowCases=[['player',{player:'X'}],['player',{player:''}],['game',{game:'GS at LAL'}],['game',{game:'gs @ lal'}],['market',{market:'Points;'}],['line',{line:'24.5'}],['line',{line:2001}],['line',{line:-1}],['side',{side:'Over'}],['book',{book:'MyBook'}],['book',{book:'PrizePicks'}],
+    ['odds',{odds:-110.5}],['odds',{odds:99}],['odds',{odds:5001}],['odds',{odds:'-110'}],['prob',{prob:0.02}],['prob',{prob:0.98}],['prob',{prob:'0.5'}],['started',{start:'2026-01-01T00:00:00Z'}],['row','just text']];
+  const R3=await P.evaluate(([cases,t])=>{ const out=[]; for(const [why,o] of cases){ const row=typeof o==='string'?o:Object.assign({player:'Row Check', game:'GS @ LAL', market:'Steals', line:1.5, side:'over', book:'Novig', odds:120, prob:0.5}, o); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[row]})); out.push([why, R.ok, R.rows.length, JSON.stringify(R.out)]); } return out; }, [rowCases, readAt]);
+  const bad3=R3.filter(([why,ok,n,out])=>!(ok && n===0 && JSON.parse(out)[why]===1));
+  check('(3) each bad row is left out with its own reason (player, game, market, line, side, book, odds, chance, started, not a row)', bad3.length===0, bad3);
+  const R3b=await paste(doc([good({}), good({player:'Too Short X', odds:99}), good({player:'Started Row', start:'2020-01-01T00:00:00Z'}), good({})],{read_at:readAt}));
+  check('(3) the message counts each reason in plain words', /Read 4 rows/.test(R3b.diag) && /1 put on the Board/.test(R3b.diag) && /1 odds not a whole number from 100 to 5000/.test(R3b.diag) && /1 the game has started/.test(R3b.diag) && /1 the same bet twice in the paste/.test(R3b.diag), R3b.diag);
+  const R3c=await P.evaluate((t)=>{ const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Optional Bad', team:'lal', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'novig', odds:110, prob:0.5, start:'not a time', proj:'x', consensus_odds:-110.5, consensus_other_odds:99999, url:'http://www.bettingpros.com/x'}]})); const r=R.rows[0]; return r?{team:r.team, book:r.book, proj:r.projValue, co:r.consOdds, cx:r.consOtherOdds, mkt:r.mktProb, url:r.duetUrl||null}:null; }, readAt);
+  check('(3) bad optional fields are left out and the row kept: team, start, proj, consensus odds and a url off the BettingPros site; the book name is the app’s own (novig -> Novig)', R3c && R3c.team===null && R3c.book==='Novig' && R3c.proj===null && R3c.co===null && R3c.cx===null && R3c.mkt===null && R3c.url===null, R3c);
+
+  /* ---------- (4): hostile text ---------- */
+  const H=['<img src=x onerror="window.__pwn=1">', "it'); window.__pwn=1; //", '<script>window.__pwn=1</script>', 'javascript:window.__pwn=1', 'A"><b id=pwnb>x</b>'];
+  const hostRows=[]; H.forEach((h,i)=>{ ['player','game','market','book','side'].forEach(f=>hostRows.push(good({[f]:h, player:f==='player'?h:'Hostile '+String.fromCharCode(65+i)+f}))); hostRows.push(good({player:'Hostile Url '+String.fromCharCode(65+i), team:h, url:'https://www.bettingpros.com/'+h, start:h})); });
+  const n0=await P.evaluate(()=>document.querySelectorAll('img,script,b#pwnb').length);
+  const R4=await paste(doc(hostRows,{read_at:readAt}));
+  const H4=await P.evaluate(()=>({pwn:window.__pwn||null, els:document.querySelectorAll('img,script,b#pwnb').length, onBoard:lastRows.filter(r=>/Hostile|onerror|script|javascript|pwn/i.test([r.name,r.game,r.market,r.book,r.team,r.duetUrl].join(' '))).map(r=>({name:r.name, team:r.team, url:r.duetUrl||null})), diag:document.getElementById('diag').innerHTML}));
+  check('(4) hostile text in a required field refuses the row: none of the 25 reaches the Board', H4.onBoard.every(r=>/^Hostile Url /.test(r.name)) && H4.onBoard.length===5, H4.onBoard);
+  check('(4) a hostile team, url or start is left out of the row (team none, no url)', H4.onBoard.every(r=>r.team===null && (r.url===null || (r.url.indexOf('https://www.bettingpros.com/')===0 && !/[<>"\'\s]/.test(r.url)))), H4.onBoard);
+  check('(4) nothing ran and no element was made from the paste; the message holds no pasted text', H4.pwn===null && H4.els===n0 && !/onerror|script|pwn|javascript/i.test(H4.diag), {pwn:H4.pwn, els:H4.els, n0, diag:H4.diag});
+
+  /* ---------- (7): the Autopilot list ---------- */
+  await P.evaluate(()=>{ lastRows=lastRows.filter(r=>!/^Duet |^Row Check|^Hostile/.test(r.name||'')); });
+  const readAt7=await nowIso(-45e3);
+  await paste(doc([ROWS[0], Object.assign({},ROWS[2],{player:'Duet Delta', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110})],{read_at:readAt7}));
+  await P.waitForTimeout(800);
+  const R7=await P.evaluate((ra)=>{ localStorage.setItem('mbev.autoSend','1'); const c=cfgRead(); audit(lastRows,c);
+    const duet=lastRows.filter(r=>/^api:duet:/.test(r.src||'')); duet.forEach(r=>{ r._apQ={ref:'NV-'+r.name, outcome:'out-1'}; r._apQAt=Date.now(); });
+    const a=duet.find(r=>r.name==='Duet Alpha'), d=duet.find(r=>r.name==='Duet Delta');
+    const st={a:{appr:scApproved(a), pass:a.pass, stake:a.stake, tab:autoTabOk(a), start:a.gameInfo&&a.gameInfo.startISO}, d:{appr:scApproved(d)}};
+    if(d) d.prior=true;   /* already bet */
+    const pl=Object.assign(JSON.parse(JSON.stringify(a)), {name:'Duet PropLine', apiKey:'plb-1-prop-0-novig', src:'api:propline:NBA'}); pl._apQ={ref:'NV-pl', outcome:'out-1'}; lastRows.push(pl);
+    const B=caPicksBody(), find=n=>B.picks.find(p=>p.name===jvPickTxt(lastRows.find(r=>r.name===n)));
+    const pa=find('Duet Alpha'), pd=find('Duet Delta'), pp=find('Duet PropLine');
+    lastRows=lastRows.filter(r=>r!==pl); localStorage.removeItem('mbev.autoSend');
+    return {st, pa, pd:pd||null, pp:pp?{ap:pp.ap, src:pp.src}:null, ra:Date.parse(ra)}; }, readAt7);
+  check('(7) the row read from the site is approved by La Contadora (pass, a stake, an allowed tab, a start time from ESPN)', R7.st.a.appr && R7.st.a.tab && !!R7.st.a.start, R7.st);
+  check('(7) with automatic sending on, the approved Novig row read from the site is in the pick list with ap true, src api:duet:NBA and load time = the read time', !!R7.pa && R7.pa.ap===true && R7.pa.src==='api:duet:NBA' && R7.pa.loadAt===R7.ra && R7.pa.ref==='NV-Duet Alpha' && R7.pa.stake>0 && R7.pa.okUpTo>0, R7.pa);
+  check('(7) a row already bet is not in the pick list', !R7.pd, R7.pd);
+  check('(7) a PropLine row is still not marked for the Autopilot', !R7.pp || R7.pp.ap===false, R7.pp);
+  const TG=await P.evaluate(async()=>{ const a=lastRows.find(r=>r.name==='Duet Alpha'); setMode(passFam(a)); const out={};
+    for(const cards of ['1','0']){ localStorage.setItem('mbev.cards',cards); refresh(); await new Promise(r=>setTimeout(r,300)); out[cards]=[...document.querySelectorAll('.tag.t-duet')].map(x=>x.textContent); }
+    localStorage.setItem('mbev.cards','1'); refresh(); return out; });
+  check('(f) the card and the table row say "read from the BettingPros site" with the time read (Central)', ['1','0'].every(k=>TG[k].length>=1 && TG[k].length<=2 /* Alpha and Delta, each once */ && TG[k].every(x=>/^read from the BettingPros site · (Today|Yesterday) \d{1,2}:\d{2} [AP]M CT$/.test(x))), TG);
+
+  /* ---------- (6): read over 3 hours ago: gone after a reload ---------- */
+  const R6=await P.evaluate(()=>{ const old=new Date(Date.now()-3*3600e3-60e3).toISOString(); lastRows.filter(r=>r.name==='Duet Alpha').forEach(r=>{ r.priceAt=old; r.duetAt=old; }); autoSaveBoard(); const p=JSON.parse(lsPlain('mbev.board')); return {saved:p.rows.filter(r=>r.name==='Duet Alpha').length, src:(p.rows.find(r=>r.name==='Duet Alpha')||{}).src}; });
+  await P.reload(); await P.waitForTimeout(2500);
+  const R6b=await P.evaluate(()=>({alpha:lastRows.filter(r=>r.name==='Duet Alpha').length, delta:lastRows.filter(r=>r.name==='Duet Delta').length}));
+  check('(6) a row read more than 3 hours ago is saved with its source, and is gone after a reload; a fresh one stays', R6.saved===1 && R6.src==='api:duet:NBA' && R6b.alpha===0 && R6b.delta===1, {R6, R6b});
+
+  /* ---------- (f): the bet saved from such a card keeps where it came from ---------- */
+  const F=await P.evaluate(()=>{ const r=lastRows.find(x=>x.name==='Duet Delta'); const n=logged.length; addToLog(r); const L=logged[logged.length-1]; const out={siteRead:L.siteRead, srcType:L.srcType, snapSame:!!L.snap}; logged.splice(n); return out; });
+  check('(f) the bet saved from a card read from the site keeps siteRead (the read time); srcType stays api', typeof F.siteRead==='string' && !isNaN(Date.parse(F.siteRead)) && F.srcType==='api', F);
+  await A.ctx.close();
+
+  /* ---------- (8): the two old page formats ---------- */
+  const B8=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B8.page; Q.on('pageerror',e=>errs.push(String(e)));
+  const R8=await Q.evaluate(async()=>{ document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('demo').click(); await new Promise(r=>setTimeout(r,600)); const n=lastRows.filter(r=>/^paste/.test(r.src||'')).length; return {n, diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), mev:looksLikeMarketEV('Market Based EV') && !duetLooks('Market Based EV'), cheat:!duetLooks(document.getElementById('input').value)}; });
+  check('(8) the Sample (Prop Bet Cheat Sheet) still reads its rows through the page parser, not the reader', R8.n>0 && /Read \d+ props from \d+ lines/.test(R8.diag) && !/BettingPros site/.test(R8.diag) && R8.cheat && R8.mev, R8);
+  await B8.ctx.close();
+
+  /* ---------- (9): More lists Paste a board at 390 and 1280 px ---------- */
+  for(const w of [390,1280]){ const S=await openPractice(b,{html,width:w,height:900,settleMs:1500}); S.page.on('pageerror',e=>errs.push(w+': '+String(e)));
+    const M=await S.page.evaluate(async()=>{ boardMorePaint(); const bm=document.getElementById('boardMore'); bm.open=true; await new Promise(r=>setTimeout(r,200)); const items=[...document.querySelectorAll('#boardMoreList button')]; const it=items.find(x=>/Paste a board/.test(x.textContent)); const vis=!!(it && it.getBoundingClientRect().width>0); if(it) it.click(); await new Promise(r=>setTimeout(r,300)); return {vis, closed:!bm.open, open:document.getElementById('pastePanel').open, input:!!document.getElementById('input').offsetParent, sx:document.documentElement.scrollWidth-innerWidth}; });
+    check('(9) '+w+' px: More lists Paste a board; it opens the panel, More closes, nothing scrolls sideways', M.vis && M.closed && M.open && M.input && M.sx<=1, M); await S.ctx.close(); }
+  check('no page errors', errs.length===0, errs);
+}catch(e){ fail++; console.log('FAIL crashed: '+(e&&e.stack||e)); } finally{ await b.close(); }
+  console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();

@@ -346,6 +346,7 @@ const runs = [
   ['v5.170: the pick list sent to the Worker adds model, market, app and rej (data only for the Worker brain check); the picks are byte-identical apart from them; the body stays under 120,000 characters', 'v5170-ca-brain-test.js', []],
   ['v5.170: the control page shows only betting info, everything else in one closed drawer (#ctlMore) at the bottom; ?full=1 keeps the old layout, ?part=brain as before (4 widths)', 'v5170-control-compact-test.js', []],
   ['v5.170: the control page card Worker brain check (practice only) reads /brain/shadow and says it plainly; a 404, a network error or a 401 says it is not running yet', 'v5170-brain-check-test.js', []],
+  ['v5.171 (money): rows read from the BettingPros site by the browsing agent (duet-rows-1) are checked, judged like API rows (same pass, stake, OK up to, EV), refused when bad or hostile, give way to API rows, gone after 3 hours, sent to the Autopilot only when approved', 'v5171-duet-rows-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
