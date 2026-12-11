@@ -135,7 +135,7 @@ const SNAP=()=>{ const vis=e=>{ const r=e.getBoundingClientRect(); return r.widt
     check('Labels '+W+' '+theme+': the tabs, dock, header and first card do not move and the tab text is unchanged', bad.length===0, bad);
     await p.evaluate(()=>{ document.getElementById('boardMore').open=true; }); await p.waitForTimeout(150);
     const mo=await p.evaluate(()=>{ const bs=[...document.querySelectorAll('#boardMoreList button')]; return {n:bs.length, lv:bs.filter(x=>x.dataset.lv==='god').length, txt:bs.map(x=>x.textContent.trim()).join('|'), pseudo:bs.every(x=>/⚡/.test(getComputedStyle(x,'::after').content))}; });
-    check('Labels '+W+' '+theme+': every More item (Filters & sort, Leagues, Parole, Moneylines) carries a God label and its text is unchanged', mo.n===4 && mo.lv===4 && mo.pseudo && mo.txt==='🔎 Filters & sort|🌍 Leagues|🔓 Parole|Moneylines', mo);
+    check('Labels '+W+' '+theme+': every More item (Filters & sort, Leagues, Parole, Moneylines, and v5.171 Paste a board) carries a God label and its text is unchanged', mo.n===5 && mo.lv===5 && mo.pseudo && mo.txt==='🔎 Filters & sort|🌍 Leagues|🔓 Parole|Moneylines|Paste a board', mo);
     await p.click('.tabs .tab[data-view="v-log"]'); await p.waitForTimeout(150);
     const sub=await p.evaluate(()=>[...document.querySelectorAll('#subTabs>.tab')].filter(t=>t.getBoundingClientRect().width>0).map(t=>t.dataset.lv+'|'+/⚡/.test(getComputedStyle(t,'::after').content)));
     check('Labels '+W+' '+theme+': the Bet log row (+ Add a bet, Performance, Reports) is labelled', sub.length===3 && sub.every(x=>x==='god|true'), sub);
