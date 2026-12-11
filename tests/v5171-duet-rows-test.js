@@ -286,6 +286,17 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(D) a player needs at least two letters: "A1", "J.", "7 X" and "J. 9" are left out, "Al" is kept', RD.player.kept.join()==='Al' && RD.player.out.player===4, RD.player);
     await SD.ctx.close(); }
 
+  /* ---------- (E) v5.171: after a paste with rows left out, the same count of reasons is said on the Board, in its own note line (the one a load writes to), at 390 and 1280 px ---------- */
+  for(const w of [390,1280]){ const SE=await openPractice(b,{html,width:w,height:900,settleMs:1500}); const PE=SE.page; PE.on('pageerror',e=>errs.push('E '+w+': '+String(e)));
+    const RE=await PE.evaluate(async()=>{ const t=new Date(Date.now()-30e3).toISOString(), mk=(n,o)=>Object.assign({player:n, game:'GS @ LAL', market:'Points', line:25.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+      document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('input').value=JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Note Kept'), mk('Note Odds',{odds:99}), mk('Note Odds Two',{odds:5001}), mk('Note Side',{side:'Over'}), mk('<b>Note Hostile</b>')]});
+      document.getElementById('run').click(); await new Promise(r=>setTimeout(r,800));
+      const st=document.getElementById('apiStatus'), bx=st.getBoundingClientRect(), cs=getComputedStyle(st), lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3;
+      return {view:(document.querySelector('.view.on')||{}).id||null, text:st.innerText.replace(/\s+/g,' '), html:st.innerHTML, vis:bx.width>0 && bx.height>0 && !!st.offsetParent && cs.visibility!=='hidden', lines:Math.round(bx.height/lh), right:bx.right, left:bx.left, iw:innerWidth, sx:document.documentElement.scrollWidth-innerWidth, ownX:st.scrollWidth-st.clientWidth, ws:cs.whiteSpace}; });
+    check('(E) '+w+' px: the view is the Board and its note line says the paste’s count with each reason left out', RE.view==='v-board' && /^From the BettingPros site \(NBA\): 1 put on the Board · left out: /.test(RE.text) && /2 odds not a whole number from 100 to 5000/.test(RE.text) && /1 side not over or under/.test(RE.text) && /1 player name not readable/.test(RE.text), RE);
+    check('(E) '+w+' px: the line is visible, wraps inside the screen and nothing scrolls sideways; no pasted text and no markup in it', RE.vis && RE.left>=0 && RE.right<=RE.iw+0.5 && RE.sx<=1 && RE.ownX<=1 && RE.ws!=='nowrap' && (w>=1000 || RE.lines>=2) && !/Hostile|<b>/.test(RE.html), RE);
+    await SE.ctx.close(); }
+
   /* ---------- (8): the two old page formats ---------- */
   const B8=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B8.page; Q.on('pageerror',e=>errs.push(String(e)));
   const R8=await Q.evaluate(async()=>{ document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('demo').click(); await new Promise(r=>setTimeout(r,600)); const n=lastRows.filter(r=>/^paste/.test(r.src||'')).length; return {n, diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), mev:looksLikeMarketEV('Market Based EV') && !duetLooks('Market Based EV'), cheat:!duetLooks(document.getElementById('input').value)}; });
