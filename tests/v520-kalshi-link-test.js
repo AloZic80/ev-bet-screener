@@ -71,7 +71,8 @@ const TITLE={ 'M-OH':'Miami (OH) wins', 'Jaylen Brown':'Jaylen Brown: 25+ points
   const chip=await p.evaluate(()=>{ const c=[...document.querySelectorAll('#placeCards .sc-card')].find(x=>x.textContent.includes('Bam Adebayo')); if(!c) return null;
     const k=[...c.querySelectorAll('.sc-alts a.sc-alt')].find(x=>/kalshi\.com/.test(x.getAttribute('href')||'')); if(!k) return {none:true, alts:(c.querySelector('.sc-alts')||{}).textContent||''}; k.setAttribute('data-t520','c1'); return {href:k.getAttribute('href'), title:k.getAttribute('title')}; });
   check('the Kalshi "also at" chip is a link and its hover is the short form "Kalshi game page · copies the market"', !!chip && !chip.none && /Kalshi game page · copies the market/.test(chip.title), chip);
-  if(chip && chip.href){ await reset(); await p.click('[data-t520="c1"]'); await p.waitForTimeout(700); S=await state();
+  if(chip && chip.href){ await reset(); await p.evaluate(()=>{ const k=document.querySelector('[data-t520="c1"]'), d=k&&k.closest('details.sc-why'); if(d) d.open=true; });   /* v5.172: on an approved card also at sits in Why this play?: open it first, as a user would */
+    await p.click('[data-t520="c1"]'); await p.waitForTimeout(700); S=await state();
     check('tap the chip: copies "Bam Adebayo: 8+ rebounds", the toast names YES and the url is unchanged', S.clip.length===1 && S.clip[0]==='Bam Adebayo: 8+ rebounds' && /^Copied “Bam Adebayo: 8\+ rebounds”\. On Kalshi, paste it in Search, pick YES/.test(S.toast) && S.hrefs.includes(chip.href), S); }
   else check('chip tapped', false, chip);
   check('no page errors', !errs.length, errs);
