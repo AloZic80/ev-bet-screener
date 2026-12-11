@@ -280,6 +280,21 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(G c) a button with no pick key: no confirm, no order', RG.c2.asked.length===0 && RG.c2.sent.length===0, RG.c2);
     await SG.ctx.close(); }
 
+  /* ---------- (J) v5.171 (money review): the Jarvis pop-up's Auto bet resolves its row, then prunes; a row read from the site over 3 hours ago sends nothing ---------- */
+  { const SJ=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PJ=SJ.page; PJ.on('pageerror',e=>errs.push('J: '+String(e)));
+    const RJ=await PJ.evaluate(async()=>{ window.scApproved=()=>true; try{ SY.on=true; SY.key='j-test-key'; }catch(e){} const R={};
+      const mk=n=>({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:19.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:19.5, consensus_other_line:19.5});
+      const one=async(old)=>{ lastRows=lastRows.filter(r=>!/^Jay /.test(r.name||'')); duetRun(JSON.stringify({format:'duet-rows-1', read_at:new Date().toISOString(), sport:'NBA', rows:[mk('Jay Pick')]})); const c=cfgRead(); render(audit(lastRows,c),c);
+        const r=lastRows.find(x=>x.name==='Jay Pick'); window._jvCur={k:pxKey(r), near:false}; jvShow(r,false);
+        if(old){ const t=new Date(Date.now()-3*3600e3-60e3).toISOString(); r.duetAt=t; r.priceAt=t; }
+        const kt=document.getElementById('kalToast'); if(kt){ kt.hidden=true; kt.textContent=''; }
+        const asked=[], posts=[]; const kC=window.confirm, kF=window.fetch, kQ=window.quoteFor; window.confirm=m=>{ asked.push(m); return false; }; window.fetch=async(u,o)=>{ if(/autobet/.test(String(u))) posts.push(o&&o.body); return kF(u,o); }; window.quoteFor=async()=>({ok:false});
+        const bt=document.querySelector('#jvPop .jv-auto'); const had=!!bt; if(bt) bt.click(); await new Promise(z=>setTimeout(z,80)); window.confirm=kC; window.fetch=kF; window.quoteFor=kQ;
+        const t=document.getElementById('kalToast'); return {had, asked:asked.length, posts:posts.length, left:lastRows.some(x=>x.name==='Jay Pick'), toast:t&&!t.hidden?t.textContent:'', msg:(document.querySelector('#jvPop .jv-msg')||{}).textContent||''}; };
+      R.fresh=await one(false); R.old=await one(true); try{ jvClose(true); }catch(e){} lastRows=lastRows.filter(r=>!/^Jay /.test(r.name||'')); return R; });
+    check('(J) a fresh row read from the site: Auto bet asks its confirm as before (cancelled here, nothing sent)', RJ.fresh.had && RJ.fresh.asked===1 && RJ.fresh.posts===0 && RJ.fresh.left, RJ.fresh);
+    check('(J) a row read over 3 hours ago: Auto bet asks nothing, sends nothing, the row leaves the Board and the toast says it was read over 3 hours ago', RJ.old.had && RJ.old.asked===0 && RJ.old.posts===0 && !RJ.old.left && RJ.old.toast==='Not sent: this row was read from the site over 3 hours ago.', RJ.old);
+    await SJ.ctx.close(); }
   /* ---------- (H) v5.171 (money review, BLOCKER): a pasted row must name its team, so it gets the same weighted game cap as the same API row. Another bet on a player of that team is already logged for the game ---------- */
   { const SH=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PH=SH.page; PH.on('pageerror',e=>errs.push('H: '+String(e)));
     const RH=await PH.evaluate(async()=>{ const R={}, t=()=>new Date(Date.now()-30e3).toISOString();
