@@ -7726,7 +7726,7 @@ async function fetchScoreboard(sport){
       scoreboardCache[sport]=data.events||[];
       return scoreboardCache[sport];
     }
-    const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD()+'&limit=300');
+    const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD()+'&limit=300'+(sport==='NCAAB'?'&groups=50':''));   // v5.171: NCAAB without groups=50 answers a short list (14 of 102 games on 12/12): most Division I games were never found
     const data = await res.json();
     scoreboardCache[sport]=data.events||[];
   }catch(e){ scoreboardCache[sport]=[]; }
@@ -9959,7 +9959,7 @@ async function fetchScoreboardDay(sport, day){   // day = 'YYYY-MM-DD' (CT)
   const allDone=evs=>evs.every(e=>{ const st=(e.status&&e.status.type)||{}; return st.state==='post' || st.completed || /postponed|canceled|cancelled/i.test(st.name||st.description||''); });
   if(hit && ((day<ctDay(Date.now()) && allDone(hit.evs)) || Date.now()-hit.at<240000)) return hit.evs;   // v3.18: past day kept only when all final
   let evs=[];
-  try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':''));
+  try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':'')+(sport==='NCAAB'?'&groups=50':''));   // v5.171: all of Division I for NCAAB
        evs=(await res.json()).events||[]; }catch(e){ evs=hit?hit.evs:[]; }
   sbDayCache[k]={at:Date.now(), evs};
   return evs;
@@ -13671,7 +13671,7 @@ async function checkResultsRun(){
 function histEligible(b){ return !!(b && b.kind!=='parlay' && !b.sold && !b.voided && b.gradedBy!=='manual' && b.gradedBy!=='import' && b.gradedBy!=='book' && !(b.resultSrc && b.resultSrc!=='ESPN' && b.resultSrc!=='you') &&   /* v5.25 round 2 (G-6, HS-6): the book's settlement stands */ /^(win|loss|push)$/.test(b.result||'') && ESPN_MAP[b.sport]); }
 function histDaysOf(b){ const s=Date.parse(b.start); if(!isNaN(s)) return [ctDay(s)]; return b.date ? [b.date, dayPlus(b.date,1)] : []; }
 async function histScoreboard(cache, bad, sport, day){ const k=sport+'|'+day; if(k in cache) return cache[k];
-  let evs=null; try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+ESPN_MAP[sport]+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':''));
+  let evs=null; try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+ESPN_MAP[sport]+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':'')+(sport==='NCAAB'?'&groups=50':''));   // v5.171: all of Division I for NCAAB
     if(res.ok){ const j=await res.json(); evs=(j&&Array.isArray(j.events))?j.events:null; } }catch(e){ evs=null; }
   if(!evs) bad.add(sport+' '+day); cache[k]=evs||[]; return cache[k]; }
 function histResWord(r){ return r==='win'?'Won':r==='loss'?'Lost':r==='push'?'Push':r==='none'?'Not played (postponed / cancelled)':String(r||'-'); }
