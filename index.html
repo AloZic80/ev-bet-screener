@@ -4260,7 +4260,7 @@ function auditCore(rows,cfg){
         const nm=x=>(x||'').toLowerCase().trim();
         r.gameWeighted = same.reduce((t,L)=>{
           let w=1;
-          if(L.team && r.team && L.team===r.team && L.side && r.side) w = L.side===r.side ? 1.5 : 0.75;
+          if(L.team && r.team && L.side && r.side){ if(L.side===r.side){ if(L.team===r.team || normAbbr(String(L.team))===normAbbr(String(r.team))) w=1.5; } else if(L.team===r.team) w=0.75; }   /* v5.171 (money review): the same team is also recognised when one source writes GSW and another GS (normAbbr, as + Add a bet already does), but only to RAISE the weight to 1.5: a row read from the site with the other spelling escaped it and was sized bigger than the same API row. The 0.75 is still given only when both codes are written the same, as before, so this change can only make a stake smaller */
           return t+(L.free?0:(+L.stake||0))*w;   // v5.26 (STAKE-5): a free bet counts $0
         },0);
         const sameP=L=>nm(L.name)===nm(r.name) || samePlayerAs(L,r);   // v4.47: worded by the book too (Lekkerimäki, a first initial)
@@ -4513,7 +4513,7 @@ function kalshiFitRow(r, budget, cfg){ cfg=cfg||cfgRead(); const P=r&&r.offeredP
    ESPN event, else its game text and start hour. Off when the cap is 0. Hoisted. */
 function applyGameCaps(rows,cfg){ cfg=cfg||cfgRead(); const cap=+cfg.gameCap||0; if(!(cap>0)) return;
   const gid=r=>(r.gameInfo&&r.gameInfo.eventId)?'e'+r.gameInfo.eventId:(r.game?gameKey(r.game)+'|'+String((r.gameInfo&&r.gameInfo.startISO)||'').slice(0,13):'');
-  const took={}, wOf=(a,r)=>(a.team && r.team && a.team===r.team && a.side && r.side) ? (a.side===r.side?1.5:0.75) : 1;
+  const took={}, wOf=(a,r)=>(a.team && r.team && a.side && r.side) ? (a.side===r.side ? ((a.team===r.team || normAbbr(String(a.team))===normAbbr(String(r.team))) ? 1.5 : 1) : (a.team===r.team ? 0.75 : 1)) : 1;   /* v5.171 (money review): the same team across spellings (GSW = GS) counts for the 1.5 only, as in auditCore; the 0.75 as before, so a stake can only get smaller */
   rows.filter(r=>r && r.stake>0 && !r.prior && !r.waitOrder && !r.hiddenDup && gid(r)).sort((a,b)=>mathKey(b)-mathKey(a)).forEach(r=>{
     const g=gid(r), T=took[g]=took[g]||[], plain=T.reduce((t,x)=>t+x.stake,0), wt=T.reduce((t,x)=>t+x.stake*wOf(x,r),0);
     const room=Math.max(0, Math.min(cap-(r.gameWeighted||0)-wt, cap-(r.gameInPlay||0)-plain));
@@ -6313,7 +6313,7 @@ function easyBankNeed(keys, wantRows){ const c=cfgRead(), want={}, wantR=new Set
   const rows=(lastRows||[]).filter(r=>r && r.pass && !r.prior && !r.waitOrder && !r.removed && !r.hiddenDup && !r.longShot && !r.samePlayer && !(r.glConflict) && r.actNet>0 && r.offeredProb>0 && r.offeredProb<1 && (r.stake>0 || flagged(r) || isWant(r))).map(r=>({r, key:pxKey(r), per:c.kelly*(r.actNet*c.shrink)/(1/r.offeredProb-1), day:rowDay(r,slate), pool:poolOf(r), score:mathKey(r), g:gid(r), gl:/^(moneyline|spread|total)$/.test(r.kind||'')})).sort((a,b)=>b.score-a.score);
   const used0={}; (logged||[]).forEach(b=>{ if(!b || b.sold) return; const k=gameDayOf(b)+'|'+poolOf(b); used0[k]=(used0[k]||0)+(b.free?0:(+b.stake||0)); });   /* v5.26 (STAKE-5): a free bet counts $0 */
   try{ ((myOrders&&myOrders.orders)||[]).forEach(o=>{ if(o.action==='sell' || o.price==null) return; const t=orderStart(o); if(t==null || t<Date.now()) return; const k=ctDay(t)+'|proj'; used0[k]=(used0[k]||0)+(+o.price||0)*(+o.qty||0); }); }catch(e){}
-  const ce=r=>r.actNet!=null?r.actNet:(r.net!=null?r.net:-1), wOf=(a,r)=>(a.team && r.team && a.team===r.team && a.side && r.side) ? (a.side===r.side?1.5:0.75) : 1;
+  const ce=r=>r.actNet!=null?r.actNet:(r.net!=null?r.net:-1), wOf=(a,r)=>(a.team && r.team && a.side && r.side) ? (a.side===r.side ? ((a.team===r.team || normAbbr(String(a.team))===normAbbr(String(r.team))) ? 1.5 : 1) : (a.team===r.team ? 0.75 : 1)) : 1;   /* v5.171 (money review): the same team across spellings (GSW = GS) counts for the 1.5 only, as in auditCore; the 0.75 as before, so a stake can only get smaller */
   const tries=[]; for(let x=50;x<=2000;x+=50) tries.push(x); for(let x=2250;x<=10000;x+=250) tries.push(x); for(let x=11000;x<=100000;x+=1000) tries.push(x);
   for(const B of tries){ if(B<=(+c.bank||0)+1e-9) continue; const bsB=bankStakes(B);   /* v5.168: bets follow the bankroll, so each amount tried uses its own smallest and largest bet */   /* v5.26: never an amount at or under the one set aside */
     const used=Object.assign({}, used0), gcap=B*c.gameCapPct/100, st=new Map();
