@@ -267,6 +267,25 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(C) an ev_pct that is text, above 100, below -100 or null drops the field (no label), not the row', RC.kept.length===6 && Object.keys(RC.out||{}).length===0 && RC.bad.every(x=>x[1]===null && x[2]===0), RC);
     await SC.ctx.close(); }
 
+  /* ---------- (D) v5.171: three reader edges: 1 to 9 fraction digits in read_at and start; a game naming one team twice; a player with at least two letters ---------- */
+  { const SD=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PD=SD.page; PD.on('pageerror',e=>errs.push('D: '+String(e)));
+    const RD=await PD.evaluate(()=>{ const now=Date.now(), iso=ms=>new Date(ms).toISOString(), frac=(ms,d)=>iso(ms).replace(/\.\d{3}Z$/, '.'+(String(ms%1000).padStart(3,'0')+'1234567').slice(0,d)+'Z'), R={};
+      const mk=(n,o)=>Object.assign({player:n, game:'GS @ LAL', market:'Points', line:23.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+      const rd=(ra,rows)=>duetRead(JSON.stringify({format:'duet-rows-1', read_at:ra, sport:'NBA', rows:rows||[mk('Frac Row')]}));
+      const ra=now-60e3; R.ra={};
+      for(const d of [1,3,6,9,10]){ const x=rd(frac(ra,d)); R.ra[d]={ok:x.ok, at:x.ok?Date.parse(x.readAt):null, want:Math.floor(ra/1000)*1000+Math.floor((ra%1000)/Math.pow(10,Math.max(0,3-d)))*Math.pow(10,Math.max(0,3-d))}; }
+      const rs=rd(frac(ra,3),[mk('Start Past',{start:frac(now-3600e3,6)}), mk('Start Future',{start:frac(now+3600e3,9)}), mk('Start Ten',{start:frac(now-3600e3,10)})]);
+      R.start={kept:rs.ok?rs.rows.map(r=>r.name):['refused'], out:rs.out||{}};
+      const rg=rd(frac(ra,3),[mk('Same Team',{game:'LAL @ LAL'}), mk('Two Teams')]); R.game={kept:rg.ok?rg.rows.map(r=>r.name):['refused'], out:rg.out||{}, why:duetWhy('sameteam')};
+      const rp=rd(frac(ra,3),[mk('A1'),mk('J.'),mk('7 X'),mk('Al'),mk('J. 9')]); R.player={kept:rp.ok?rp.rows.map(r=>r.name):['refused'], out:rp.out||{}};
+      document.querySelector('.tab[data-view="v-paste"]').click(); duetRun(JSON.stringify({format:'duet-rows-1', read_at:frac(ra,3), sport:'NBA', rows:[mk('Same Team',{game:'LAL @ LAL'})]})); R.diag=document.getElementById('diag').innerText.replace(/\s+/g,' ');
+      return R; });
+    check('(D) read_at with 1, 3, 6 or 9 fraction digits is read (to the millisecond); 10 digits is refused', [1,3,6,9].every(d=>RD.ra[d].ok && RD.ra[d].at===RD.ra[d].want) && RD.ra[10].ok===false, RD.ra);
+    check('(D) start with 6 or 9 fraction digits is read: an hour ago is left out as started, an hour ahead is kept; 10 digits is not a time (row kept, no start read)', RD.start.kept.join()==='Start Future,Start Ten' && RD.start.out.started===1, RD.start);
+    check('(D) a game whose two codes are the same is left out: "the game names one team twice"', RD.game.kept.join()==='Two Teams' && RD.game.out.sameteam===1 && RD.game.why==='the game names one team twice' && /1 the game names one team twice/.test(RD.diag), RD.game);
+    check('(D) a player needs at least two letters: "A1", "J.", "7 X" and "J. 9" are left out, "Al" is kept', RD.player.kept.join()==='Al' && RD.player.out.player===4, RD.player);
+    await SD.ctx.close(); }
+
   /* ---------- (8): the two old page formats ---------- */
   const B8=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const Q=B8.page; Q.on('pageerror',e=>errs.push(String(e)));
   const R8=await Q.evaluate(async()=>{ document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('demo').click(); await new Promise(r=>setTimeout(r,600)); const n=lastRows.filter(r=>/^paste/.test(r.src||'')).length; return {n, diag:document.getElementById('diag').innerText.replace(/\s+/g,' '), mev:looksLikeMarketEV('Market Based EV') && !duetLooks('Market Based EV'), cheat:!duetLooks(document.getElementById('input').value)}; });
