@@ -310,6 +310,23 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(H) the same numbers pasted and loaded from the API give the same stake and game cap when a bet on a player of that team is logged for the game', RH.logged===1 && RH.paste && RH.api && /^api:duet:/.test(RH.paste.src) && RH.paste.team==='LAL' && RH.paste.stake===RH.api.stake && JSON.stringify(RH.paste.gw)===JSON.stringify(RH.api.gw) && JSON.stringify(RH.paste.flags)===JSON.stringify(RH.api.flags), RH);
     check('(H) a row with no team and a row with a third team are left out and counted: "team missing or not one of the two in the game"', RH.read.kept.join()==='Hach Ok' && RH.read.out.team===2 && RH.read.why==='team missing or not one of the two in the game', RH.read);
     await SH.ctx.close(); }
+  /* ---------- (K) v5.171 (review): first-party wins when the market is worded differently (the already-bet match: propSame and its stat family), at paste time and when the API row arrives later ---------- */
+  { const SK=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PK=SK.page; PK.on('pageerror',e=>errs.push('K: '+String(e)));
+    const RK=await PK.evaluate(async()=>{ const R={}, t=new Date(Date.now()-30e3).toISOString();
+      const mk=(n,m,o)=>Object.assign({player:n, team:'LAL', game:'GS @ LAL', market:m, line:30.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+      const api=(n,m,bk)=>apiRowToInternal({player:n, team:'LAL', game:'GS @ LAL', game_alt:'LAL @ GS', market:m, side:'over', line:30.5, odds:-105, book:bk||'Novig', prob:0.57, consensus_odds:null, consensus_other_odds:null, mkt_prob:null, proj:null, ev:null, ev_model:'market', key:null}, 'NBA');
+      const run=rows=>duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows}));
+      const kay=()=>lastRows.filter(r=>/^Kay /.test(r.name||'')).map(r=>(isDuetRow(r)?'duet:':'api:')+r.name+':'+r.market+':'+r.book).sort();
+      lastRows=lastRows.filter(r=>!/^Kay /.test(r.name||''));
+      mergeRows('api:NBA:ktest', [api('Kay Word','Points + Rebounds'), api('Kay Three','3-Pointers Made')]);
+      run([mk('Kay Word','Pts + Reb'), mk('Kay Three','Threes'), mk('Kay Word','Pts + Ast'), mk('Kay Word','Pts + Reb',{book:'DraftKings'})]);
+      R.a={rows:kay(), board:(document.getElementById('diag').innerText.match(/(\d+) already on the Board from an API load/)||[])[1]||'0'};
+      lastRows=lastRows.filter(r=>!/^Kay /.test(r.name||''));
+      run([mk('Kay Later','Pts + Reb')]); R.b0=kay(); mergeRows('api:NBA:ktest2', [api('Kay Later','Points + Rebounds')]); R.b=kay();
+      lastRows=lastRows.filter(r=>!/^Kay /.test(r.name||'')); return R; });
+    check('(K) pasted "Pts + Reb" and "Threes" are left out while the API rows "Points + Rebounds" and "3-Pointers Made" are on the Board at the same book; another stat or another book stays', RK.a.board==='2' && RK.a.rows.join()==='api:Kay Three:30.5 3-Pointers Made:Novig,api:Kay Word:30.5 Points + Rebounds:Novig,duet:Kay Word:30.5 Pts + Ast:Novig,duet:Kay Word:30.5 Pts + Reb:DraftKings', RK.a);
+    check('(K) a pasted "Pts + Reb" gives way when the API row "Points + Rebounds" arrives later', RK.b0.join()==='duet:Kay Later:30.5 Pts + Reb:Novig' && RK.b.join()==='api:Kay Later:30.5 Points + Rebounds:Novig', RK);
+    await SK.ctx.close(); }
   /* ---------- (C) v5.171: ev_pct (BettingPros' own EV in percent) is passed on as the API's ev, so the label comparing it with the app's own EV shows on a pasted row as on an API row ---------- */
   { const SC=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PC=SC.page; PC.on('pageerror',e=>errs.push('C: '+String(e)));
     const RC=await PC.evaluate(()=>{ const t=new Date(Date.now()-30e3).toISOString(), c=cfgRead(), R={};

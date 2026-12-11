@@ -11098,8 +11098,12 @@ function isDuetRow(r){ return /^api:duet:/.test(String((r&&r.src)||'')); }
 function duetKey(r){ return [r.sport||'', nrmT(r.name), nrmT(r.market), r.side||'', String(r.book||'').toLowerCase()].join('|'); }   /* v5.171: sport, player, market with its line, side and book */   /* v5.171 (review fix): name and market folded with nrmT (accents, periods, Jr.), as pxKey, so "Jose" pasted cannot displace the API row "José" */
 function duetReadAt(r){ return Date.parse((r&&(r.duetAt||r.priceAt))||'')||0; }
 /* v5.171: first-party data wins. A row read from the site is removed when the Board holds the same bet from another API source, and when it was read more than 3 hours ago. Runs at the end of every mergeRows and when the saved Board is restored. */
-function duetPrune(){ try{ if(!Array.isArray(lastRows) || !lastRows.some(isDuetRow)) return 0; const fp=new Set(lastRows.filter(r=>r && !isDuetRow(r) && /^api:/.test(String(r.src||''))).map(duetKey)), now=Date.now(), n0=lastRows.length;
-    lastRows=lastRows.filter(r=>!isDuetRow(r) || (!fp.has(duetKey(r)) && (()=>{ const t=duetReadAt(r); return !!t && now-t<=3*3600e3; })()));
+/* v5.171 (review): the first-party test. A row read from the site is the same bet as an API row when their keys match, or when the already-bet match (propSame: same sport, player, line and side, the same stat family, so "Pts + Reb" = "Points + Rebounds") says so at the same book. API rows are grouped by book, sport and last name first, so only a few are compared. Hoisted. */
+function duetFpTest(rows){ const api=(rows||[]).filter(r=>r && !isDuetRow(r) && /^api:/.test(String(r.src||''))), ks=new Set(api.map(duetKey)), by=new Map(), lk=r=>String(r.book||'').toLowerCase()+'|'+String(r.sport||'')+'|'+(nrmT(r.name).split(' ').pop()||'');
+  api.forEach(a=>{ const k=lk(a); if(!by.has(k)) by.set(k,[]); by.get(k).push(a); });
+  return r=>ks.has(duetKey(r)) || (by.get(lk(r))||[]).some(a=>{ try{ return propSame(a,r); }catch(e){ return false; } }); }
+function duetPrune(){ try{ if(!Array.isArray(lastRows) || !lastRows.some(isDuetRow)) return 0; const fp=duetFpTest(lastRows) /* v5.171 (review): the same bet worded differently counts too */, now=Date.now(), n0=lastRows.length;
+    lastRows=lastRows.filter(r=>!isDuetRow(r) || (!fp(r) && (()=>{ const t=duetReadAt(r); return !!t && now-t<=3*3600e3; })()));
     return n0-lastRows.length; }catch(e){ return 0; } }
 /* v5.171: the same 3-hour rule when nothing else loads: called at the top of caPicksPush (run by the minute timer that publishes the pick list, before the list is built), at the top of apNovigCands (the Autopilot timer and Bet all approved now) and before Place it for me builds its order. When a row went, the Board is audited, drawn and saved by the same functions a load uses. Hoisted. */
 function duetPruneNow(){ let n=0; try{ n=duetPrune(); if(n){ const c=cfgRead(); render(audit(lastRows,c),c); save(); autoSaveBoard(); } }catch(e){} return n; }
@@ -11143,7 +11147,7 @@ function duetRead(text, nowMs){ const now=nowMs||Date.now(); let o; try{ o=JSON.
 /* v5.171: Run board with a duet-rows-1 paste: the rows go on the Board as source "api:duet:<sport>:<paste id>" (v5.171 review fix: one source per paste) with the read time as their price time, then the same steps an API load runs (games, audit and draw, save). Says what was read, kept and left out. */
 function duetRun(text){ const d=document.getElementById('diag'), R=duetRead(text);
   if(!R.ok){ if(d) d.innerHTML='<b style="color:var(--out)">Nothing put on the Board.</b> '+esc(R.why); return R; }
-  const fp=new Set((lastRows||[]).filter(r=>r && !isDuetRow(r) && /^api:/.test(String(r.src||''))).map(duetKey)), keep=R.rows.filter(r=>!fp.has(duetKey(r))), nBoard=R.rows.length-keep.length;
+  const fp=duetFpTest(lastRows||[]) /* v5.171 (review): the same bet worded differently counts too */, keep=R.rows.filter(r=>!fp(r)), nBoard=R.rows.length-keep.length;
   if(nBoard) R.out.board=(R.out.board||0)+nBoard;   /* first-party wins: checked before mergeRows, which would otherwise drop a BettingPros row of the same price */
   let nRep=0; if(keep.length){ const nk=new Set(keep.map(duetKey)), n0=lastRows.length; lastRows=lastRows.filter(r=>!(isDuetRow(r) && nk.has(duetKey(r)))); nRep=n0-lastRows.length;   /* v5.171 (review fix): a newer read of the same bet replaces the older one; other rows from earlier pastes stay */
     mergeRows('api:duet:'+R.sport+':'+Date.now().toString(36), keep, R.readAt); }   /* v5.171 (review fix): each paste has its own source, so a second paste of the same sport (300 rows at most a paste) no longer removes the first; a paste with nothing kept changes nothing */
