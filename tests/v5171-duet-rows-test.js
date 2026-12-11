@@ -14,7 +14,7 @@ const wMkt=(a,b)=>{ if(a==null||b==null) return null; const x=wImp(a), y=wImp(b)
 const ROWS=[   /* GS @ LAL is a pre-game NBA game in the practice ESPN fixtures (00:30 UTC the next day) */
   {player:'Duet Alpha', team:'LAL', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:24.5, consensus_other_line:24.5, proj:26.1},
   {player:'Duet Bravo', team:'GS', game:'GS @ LAL', market:'Rebounds', line:7.5, side:'under', book:'DraftKings', odds:-110, prob:0.56, consensus_odds:-125, consensus_other_odds:105, consensus_line:7.5, consensus_other_line:7.5, proj:6.8},
-  {player:'Duet Charlie', game:'GS @ LAL', market:'Assists', line:5.5, side:'over', book:'Novig', odds:105, prob:0.55}];   /* no consensus: model only */
+  {player:'Duet Charlie', team:'LAL', game:'GS @ LAL', market:'Assists', line:5.5, side:'over', book:'Novig', odds:105, prob:0.55}];   /* no consensus: model only */
 const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:rows.length, debug:{}, props:rows.map((x,i)=>({key:null, player:x.player, team:x.team||null, game:x.game, game_alt:x.game.split(' @ ').reverse().join(' @ '), market:x.market, side:x.side, line:x.line, odds:x.odds, book:x.book, prob:x.prob, consensus_odds:x.consensus_odds!=null?x.consensus_odds:null, consensus_other_odds:x.consensus_other_odds!=null?x.consensus_other_odds:null, mkt_prob:wMkt(x.consensus_odds!=null?x.consensus_odds:null, x.consensus_other_odds!=null?x.consensus_other_odds:null), proj:x.proj!=null?x.proj:null, ev:null, ev_model:'market'}))});
 (async()=>{ const b=await chromium.launch(); const errs=[]; try{
   const A=await openPractice(b,{html,width:1280,height:900,settleMs:2000}); const P=A.page; P.on('pageerror',e=>errs.push(String(e)));
@@ -63,7 +63,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   check('(5b) "Renée Name Jr." and "Renee Name" in one paste count as the same bet twice', F5.c.n===1 && F5.c.out.dup===1, F5.c);
 
   /* ---------- (3b) v5.171 (review fix): a second paste of the same sport keeps the first; a paste with nothing kept changes nothing; a newer read of the same bet replaces the older one and says so ---------- */
-  const F3=await P.evaluate(async(t)=>{ const mk=(name,odds)=>({player:name, game:'GS @ LAL', market:'Points', line:12.5, side:'over', book:'Novig', odds:odds, prob:0.55});
+  const F3=await P.evaluate(async(t)=>{ const mk=(name,odds)=>({player:name, team:'LAL', game:'GS @ LAL', market:'Points', line:12.5, side:'over', book:'Novig', odds:odds, prob:0.55});
     const many=(pre,n)=>Array.from({length:n},(_,i)=>mk(pre+' '+String.fromCharCode(65+(i%26))+String.fromCharCode(65+Math.floor(i/26)),-110));
     const n=()=>lastRows.filter(r=>/^Many /.test(r.name||'') && isDuetRow(r)).length, dg=()=>document.getElementById('diag').innerText.replace(/\s+/g,' '), run=rows=>duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows}));
     run(many('Many First',300)); const a=n();
@@ -98,10 +98,10 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   const badPairs=T2.pairs.filter(x=>x[2]!==wMkt(x[0],x[1])), badSums=T2.sums.filter(x=>x[3]!==wMkt(x[0],x[1]));
   check('(2) the market chance equals the Worker rule on a table of consensus pairs, a missing side gives none', badPairs.length===0 && T2.pairs.slice(-3).every(x=>x[2]===null), {badPairs, T2});
   check('(2) a sum near 0.97 and 1.26 gives none, near 0.99 and 1.24 gives a chance (as the Worker)', badSums.length===0 && T2.sums[0][3]===null && T2.sums[1][3]!=null && T2.sums[2][3]!=null && T2.sums[3][3]===null && Math.abs(T2.sums[0][2]-0.97)<0.006 && Math.abs(T2.sums[3][2]-1.26)<0.006, T2.sums);
-  const T2b=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Mkt Test', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'Novig', odds:-110, prob:0.6, consensus_odds:-120, mkt_prob:0.99}]})); return R.rows[0] && R.rows[0].mktProb; });
+  const T2b=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Mkt Test', team:'LAL', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'Novig', odds:-110, prob:0.6, consensus_odds:-120, mkt_prob:0.99}]})); return R.rows[0] && R.rows[0].mktProb; });
   check('(2) a mkt_prob given in the paste is ignored (one consensus side only: model only)', T2b===null, T2b);
   /* v5.171 (review fix, BLOCKER): the Worker computes a market chance only when both consensus sides are quoted at the offered line (src/index.js); a paste must say so with consensus_line and consensus_other_line */
-  const T2c=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const one=o=>{ const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[Object.assign({player:'Line Test', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110}, o)]})); return R.rows[0] ? R.rows[0].mktProb : 'refused'; };
+  const T2c=await P.evaluate(()=>{ const t=new Date(Date.now()-60e3).toISOString(); const one=o=>{ const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[Object.assign({player:'Line Test', team:'LAL', game:'GS @ LAL', market:'Points', line:24.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110}, o)]})); return R.rows[0] ? R.rows[0].mktProb : 'refused'; };
     return {none:one({}), other:one({consensus_line:23.5, consensus_other_line:23.5}), half:one({consensus_line:24.5}), mixed:one({consensus_line:24.5, consensus_other_line:25.5}), text:one({consensus_line:'24.5', consensus_other_line:'24.5'}), same:one({consensus_line:24.5, consensus_other_line:24.5})}; });
   check('(2) both consensus sides given but no consensus line, another line, one line only, or a line as text: no market chance (model only, as the Worker)', T2c.none===null && T2c.other===null && T2c.half===null && T2c.mixed===null && T2c.text===null, T2c);
   check('(2) both consensus sides at the offered line: the Worker rule', T2c.same===wMkt(-130,110) && T2c.same!=null, T2c);
@@ -120,25 +120,26 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     ['rows empty', JSON.stringify(doc([],{read_at:readAt})), /no rows/],
     ['301 rows', JSON.stringify(doc(Array.from({length:301},(_,i)=>Object.assign({},ROWS[0],{player:'Many Rows '+i})),{read_at:readAt})), /More than 300 rows/]];
   for(const [n,t,re] of whole){ const r=await paste(t); const after=await P.evaluate(()=>lastRows.length); check('(3) whole paste refused, nothing on the Board: '+n, re.test(r.diag) && /Nothing put on the Board/.test(r.diag) && after===before, {diag:r.diag, before, after}); }
-  const good=(o)=>Object.assign({player:'Row Check', game:'GS @ LAL', market:'Steals', line:1.5, side:'over', book:'Novig', odds:120, prob:0.5}, o);
+  const good=(o)=>Object.assign({player:'Row Check', team:'LAL', game:'GS @ LAL', market:'Steals', line:1.5, side:'over', book:'Novig', odds:120, prob:0.5}, o);
   const rowCases=[['player',{player:'X'}],['player',{player:''}],['game',{game:'GS at LAL'}],['game',{game:'gs @ lal'}],['market',{market:'Points;'}],['line',{line:'24.5'}],['line',{line:2001}],['line',{line:-1}],['side',{side:'Over'}],['book',{book:'MyBook'}],['book',{book:'PrizePicks'}],
-    ['odds',{odds:-110.5}],['odds',{odds:99}],['odds',{odds:5001}],['odds',{odds:'-110'}],['prob',{prob:0.02}],['prob',{prob:0.98}],['prob',{prob:'0.5'}],['started',{start:'2026-01-01T00:00:00Z'}],['row','just text']];
-  const R3=await P.evaluate(([cases,t])=>{ const out=[]; for(const [why,o] of cases){ const row=typeof o==='string'?o:Object.assign({player:'Row Check', game:'GS @ LAL', market:'Steals', line:1.5, side:'over', book:'Novig', odds:120, prob:0.5}, o); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[row]})); out.push([why, R.ok, R.rows.length, JSON.stringify(R.out)]); } return out; }, [rowCases, readAt]);
+    ['odds',{odds:-110.5}],['odds',{odds:99}],['odds',{odds:5001}],['odds',{odds:'-110'}],['prob',{prob:0.02}],['prob',{prob:0.98}],['prob',{prob:'0.5'}],['started',{start:'2026-01-01T00:00:00Z'}],['row','just text'],
+    ['team',{team:undefined}],['team',{team:null}],['team',{team:'BOS'}],['team',{team:'lal'}],['team',{team:7}],['team',{team:'<b>LAL</b>'}]];   /* v5.171 (money review, BLOCKER): team is required and must be one of the two codes of the game */
+  const R3=await P.evaluate(([cases,t])=>{ const out=[]; for(const [why,o] of cases){ const row=typeof o==='string'?o:Object.assign({player:'Row Check', team:'LAL', game:'GS @ LAL', market:'Steals', line:1.5, side:'over', book:'Novig', odds:120, prob:0.5}, o); const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[row]})); out.push([why, R.ok, R.rows.length, JSON.stringify(R.out)]); } return out; }, [rowCases, readAt]);
   const bad3=R3.filter(([why,ok,n,out])=>!(ok && n===0 && JSON.parse(out)[why]===1));
-  check('(3) each bad row is left out with its own reason (player, game, market, line, side, book, odds, chance, started, not a row)', bad3.length===0, bad3);
+  check('(3) each bad row is left out with its own reason (player, game, market, line, side, book, odds, chance, started, not a row, team missing or not in the game)', bad3.length===0, bad3);
   const R3b=await paste(doc([good({}), good({player:'Too Short X', odds:99}), good({player:'Started Row', start:'2020-01-01T00:00:00Z'}), good({})],{read_at:readAt}));
   check('(3) the message counts each reason in plain words', /Read 4 rows/.test(R3b.diag) && /1 put on the Board/.test(R3b.diag) && /1 odds not a whole number from 100 to 5000/.test(R3b.diag) && /1 the game has started/.test(R3b.diag) && /1 the same bet twice in the paste/.test(R3b.diag), R3b.diag);
-  const R3c=await P.evaluate((t)=>{ const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Optional Bad', team:'lal', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'novig', odds:110, prob:0.5, start:'not a time', proj:'x', consensus_odds:-110.5, consensus_other_odds:99999, url:'http://www.bettingpros.com/x'}]})); const r=R.rows[0]; return r?{team:r.team, book:r.book, proj:r.projValue, co:r.consOdds, cx:r.consOtherOdds, mkt:r.mktProb, url:r.duetUrl||null}:null; }, readAt);
-  check('(3) bad optional fields are left out and the row kept: team, start, proj, consensus odds and a url off the BettingPros site; the book name is the app’s own (novig -> Novig)', R3c && R3c.team===null && R3c.book==='Novig' && R3c.proj===null && R3c.co===null && R3c.cx===null && R3c.mkt===null && R3c.url===null, R3c);
+  const R3c=await P.evaluate((t)=>{ const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[{player:'Optional Bad', team:'LAL', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'novig', odds:110, prob:0.5, start:'not a time', proj:'x', consensus_odds:-110.5, consensus_other_odds:99999, url:'http://www.bettingpros.com/x'}]})); const r=R.rows[0]; return r?{team:r.team, book:r.book, proj:r.projValue, co:r.consOdds, cx:r.consOtherOdds, mkt:r.mktProb, url:r.duetUrl||null}:null; }, readAt);
+  check('(3) bad optional fields are left out and the row kept: start, proj, consensus odds and a url off the BettingPros site; the book name is the app’s own (novig -> Novig); the team is kept', R3c && R3c.team==='LAL' && R3c.book==='Novig' && R3c.proj===null && R3c.co===null && R3c.cx===null && R3c.mkt===null && R3c.url===null, R3c);
 
   /* ---------- (4): hostile text ---------- */
   const H=['<img src=x onerror="window.__pwn=1">', "it'); window.__pwn=1; //", '<script>window.__pwn=1</script>', 'javascript:window.__pwn=1', 'A"><b id=pwnb>x</b>'];
-  const hostRows=[]; H.forEach((h,i)=>{ ['player','game','market','book','side'].forEach(f=>hostRows.push(good({[f]:h, player:f==='player'?h:'Hostile '+String.fromCharCode(65+i)+f}))); hostRows.push(good({player:'Hostile Url '+String.fromCharCode(65+i), team:h, url:'https://www.bettingpros.com/'+h, start:h})); });
+  const hostRows=[]; H.forEach((h,i)=>{ ['player','game','market','book','side'].forEach(f=>hostRows.push(good({[f]:h, player:f==='player'?h:'Hostile '+String.fromCharCode(65+i)+f}))); hostRows.push(good({player:'Hostile Team '+String.fromCharCode(65+i), team:h})); hostRows.push(good({player:'Hostile Url '+String.fromCharCode(65+i), url:'https://www.bettingpros.com/'+h, start:h})); });   /* v5.171 (money review): a hostile team now refuses the row */
   const n0=await P.evaluate(()=>document.querySelectorAll('img,script,b#pwnb').length);
   const R4=await paste(doc(hostRows,{read_at:readAt}));
   const H4=await P.evaluate(()=>({pwn:window.__pwn||null, els:document.querySelectorAll('img,script,b#pwnb').length, onBoard:lastRows.filter(r=>/Hostile|onerror|script|javascript|pwn/i.test([r.name,r.game,r.market,r.book,r.team,r.duetUrl].join(' '))).map(r=>({name:r.name, team:r.team, url:r.duetUrl||null})), diag:document.getElementById('diag').innerHTML}));
-  check('(4) hostile text in a required field refuses the row: none of the 25 reaches the Board', H4.onBoard.every(r=>/^Hostile Url /.test(r.name)) && H4.onBoard.length===5, H4.onBoard);
-  check('(4) a hostile team, url or start is left out of the row (team none, no url)', H4.onBoard.every(r=>r.team===null && (r.url===null || (r.url.indexOf('https://www.bettingpros.com/')===0 && !/[<>"\'\s]/.test(r.url)))), H4.onBoard);
+  check('(4) hostile text in a required field (team included) refuses the row: none of the 30 reaches the Board', H4.onBoard.every(r=>/^Hostile Url /.test(r.name)) && H4.onBoard.length===5, H4.onBoard);
+  check('(4) a hostile url or start is left out of the row (no url); the team is the checked code', H4.onBoard.every(r=>r.team==='LAL' && (r.url===null || (r.url.indexOf('https://www.bettingpros.com/')===0 && !/[<>"\'\s]/.test(r.url)))), H4.onBoard);
   check('(4) nothing ran and no element was made from the paste; the message holds no pasted text', H4.pwn===null && H4.els===n0 && !/onerror|script|pwn|javascript/i.test(H4.diag), {pwn:H4.pwn, els:H4.els, n0, diag:H4.diag});
 
   /* ---------- (7): the Autopilot list ---------- */
@@ -207,7 +208,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
         for(const k of ['duet','api']){ localStorage.removeItem('mbev.autoSent'); lastRows=[ml({book:'ProphetX', src:SRC[k]})]; const o=await autoTick0(); R['tab_'+k]=o.sent?'sent':(o.skip||o.error||'?'); }
         R.tabSent=sent; W.apTabSends=false; localStorage.setItem('mbev.autoSend','1'); }
       /* real pasted rows: Novig, ProphetX and Polymarket, read from the site and judged (approval held true here) */
-      lastRows=[]; const mk=(n,bk)=>({player:n, game:'GS @ LAL', market:'Points', line:20.5, side:'over', book:bk, odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:20.5, consensus_other_line:20.5});
+      lastRows=[]; const mk=(n,bk)=>({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:20.5, side:'over', book:bk, odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:20.5, consensus_other_line:20.5});
       duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Duet Nv','Novig'), mk('Duet Px','ProphetX'), mk('Duet Pm','Polymarket US')]}));
       await attachGameInfo(lastRows); audit(lastRows, cfgRead()); lastRows.forEach(r=>{ r._apQ={ref:'NV-'+r.name, outcome:'out-1'}; r._apQAt=Date.now(); r._apPmQ=pmQ(); });
       { const B=JSON.parse(JSON.stringify(caPicksBody())), f=n=>{ const r=lastRows.find(x=>x.name===n); return r?B.picks.find(p=>p.key===pxKey(r))||null:null; };
@@ -223,7 +224,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
 
   /* ---------- (B) v5.171: rows read from the site leave the Board 3 hours after the read even when nothing loads: the minute timer that publishes the pick list, the Autopilot list (apNovigCands: its timer and Bet all approved now) and Place it for me ---------- */
   { const SB=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PB=SB.page; PB.on('pageerror',e=>errs.push('B: '+String(e)));
-    const mkB=(n)=>({player:n, game:'GS @ LAL', market:'Points', line:21.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:21.5, consensus_other_line:21.5});
+    const mkB=(n)=>({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:21.5, side:'over', book:'Novig', odds:-102, prob:0.58, consensus_odds:-130, consensus_other_odds:110, consensus_line:21.5, consensus_other_line:21.5});
     const pasteB=n=>PB.evaluate(r=>{ duetRun(JSON.stringify({format:'duet-rows-1', read_at:new Date().toISOString(), sport:'NBA', rows:[r]})); return lastRows.filter(isDuetRow).map(x=>x.name); }, mkB(n));
     await PB.evaluate(()=>{ window.scApproved=()=>true; window.autoTabOk=()=>true; window.autoSportOk=()=>true; localStorage.setItem('mbev.autoSend','1'); });   /* approval held true: the rows would be in the pick list */
     const b0=await pasteB('Duet Old');
@@ -279,10 +280,25 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
     check('(G c) a button with no pick key: no confirm, no order', RG.c2.asked.length===0 && RG.c2.sent.length===0, RG.c2);
     await SG.ctx.close(); }
 
+  /* ---------- (H) v5.171 (money review, BLOCKER): a pasted row must name its team, so it gets the same weighted game cap as the same API row. Another bet on a player of that team is already logged for the game ---------- */
+  { const SH=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PH=SH.page; PH.on('pageerror',e=>errs.push('H: '+String(e)));
+    const RH=await PH.evaluate(async()=>{ const R={}, t=()=>new Date(Date.now()-30e3).toISOString();
+      const mk=(n,o)=>Object.assign({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:21.5, side:'over', book:'Novig', odds:-102, prob:0.60, consensus_odds:-130, consensus_other_odds:110, consensus_line:21.5, consensus_other_line:21.5}, o||{});
+      const api=x=>apiRowToInternal({player:x.player, team:x.team, game:x.game, game_alt:'LAL @ GS', market:x.market, side:x.side, line:x.line, odds:x.odds, book:x.book, prob:x.prob, consensus_odds:x.consensus_odds, consensus_other_odds:x.consensus_other_odds, mkt_prob:duetMkt(x.consensus_odds, x.consensus_other_odds), proj:null, ev:null, ev_model:'market', key:null}, 'NBA');
+      lastRows=[]; mergeRows('api:NBA:htest', [api(mk('Hach Logged',{market:'Rebounds', line:7.5}))]); await attachGameInfo(lastRows); let c=cfgRead(); audit(lastRows,c);
+      const lr=lastRows.find(r=>r.name==='Hach Logged'); lr.stake=Math.max(lr.stake||0, c.gameCap*0.85); const n0=logged.length; addToLog(lr); R.logged=logged.length-n0;
+      const one=async(how)=>{ lastRows=[]; if(how==='api') mergeRows('api:NBA:htest', [api(mk('Hach Target'))]); else duetRun(JSON.stringify({format:'duet-rows-1', read_at:t(), sport:'NBA', rows:[mk('Hach Target')]}));
+        await attachGameInfo(lastRows); const c2=cfgRead(); audit(lastRows,c2); const r=lastRows.find(x=>x.name==='Hach Target'); return r?{src:r.src, team:r.team, pass:!!r.pass, stake:r.stake, gw:r.gameWeighted||null, flags:(r.flags||[]).map(f=>f[1]).filter(x=>/game cap/.test(x))}:null; };
+      R.paste=await one('paste'); R.api=await one('api');
+      lastRows=[]; const D=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t(), sport:'NBA', rows:[mk('Hach None',{team:undefined}), mk('Hach Third',{team:'BOS'}), mk('Hach Ok')]})); R.read={kept:D.rows.map(r=>r.name), out:D.out, why:duetWhy('team')};
+      logged.splice(n0); try{ saveLog(); }catch(e){} lastRows=[]; return R; });
+    check('(H) the same numbers pasted and loaded from the API give the same stake and game cap when a bet on a player of that team is logged for the game', RH.logged===1 && RH.paste && RH.api && /^api:duet:/.test(RH.paste.src) && RH.paste.team==='LAL' && RH.paste.stake===RH.api.stake && JSON.stringify(RH.paste.gw)===JSON.stringify(RH.api.gw) && JSON.stringify(RH.paste.flags)===JSON.stringify(RH.api.flags), RH);
+    check('(H) a row with no team and a row with a third team are left out and counted: "team missing or not one of the two in the game"', RH.read.kept.join()==='Hach Ok' && RH.read.out.team===2 && RH.read.why==='team missing or not one of the two in the game', RH.read);
+    await SH.ctx.close(); }
   /* ---------- (C) v5.171: ev_pct (BettingPros' own EV in percent) is passed on as the API's ev, so the label comparing it with the app's own EV shows on a pasted row as on an API row ---------- */
   { const SC=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PC=SC.page; PC.on('pageerror',e=>errs.push('C: '+String(e)));
     const RC=await PC.evaluate(()=>{ const t=new Date(Date.now()-30e3).toISOString(), c=cfgRead(), R={};
-      const mk=(n,o)=>Object.assign({player:n, game:'GS @ LAL', market:'Points', line:22.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+      const mk=(n,o)=>Object.assign({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:22.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
       const run=rows=>duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows}));
       const lab=r=>((r&&r.flags)||[]).map(f=>f[1]).filter(x=>/^screener said /.test(x));
       run([mk('Ev Base')]); audit(lastRows,c); const g=lastRows.find(r=>r.name==='Ev Base').gross; R.g=g;
@@ -302,7 +318,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   /* ---------- (D) v5.171: three reader edges: 1 to 9 fraction digits in read_at and start; a game naming one team twice; a player with at least two letters ---------- */
   { const SD=await openPractice(b,{html,width:1280,height:900,settleMs:1500}); const PD=SD.page; PD.on('pageerror',e=>errs.push('D: '+String(e)));
     const RD=await PD.evaluate(()=>{ const now=Date.now(), iso=ms=>new Date(ms).toISOString(), frac=(ms,d)=>iso(ms).replace(/\.\d{3}Z$/, '.'+(String(ms%1000).padStart(3,'0')+'1234567').slice(0,d)+'Z'), R={};
-      const mk=(n,o)=>Object.assign({player:n, game:'GS @ LAL', market:'Points', line:23.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+      const mk=(n,o)=>Object.assign({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:23.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
       const rd=(ra,rows)=>duetRead(JSON.stringify({format:'duet-rows-1', read_at:ra, sport:'NBA', rows:rows||[mk('Frac Row')]}));
       const ra=now-60e3; R.ra={};
       for(const d of [1,3,6,9,10]){ const x=rd(frac(ra,d)); R.ra[d]={ok:x.ok, at:x.ok?Date.parse(x.readAt):null, want:Math.floor(ra/1000)*1000+Math.floor((ra%1000)/Math.pow(10,Math.max(0,3-d)))*Math.pow(10,Math.max(0,3-d))}; }
@@ -320,7 +336,7 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
 
   /* ---------- (E) v5.171: after a paste with rows left out, the same count of reasons is said on the Board, in its own note line (the one a load writes to), at 390 and 1280 px ---------- */
   for(const w of [390,1280]){ const SE=await openPractice(b,{html,width:w,height:900,settleMs:1500}); const PE=SE.page; PE.on('pageerror',e=>errs.push('E '+w+': '+String(e)));
-    const RE=await PE.evaluate(async()=>{ const t=new Date(Date.now()-30e3).toISOString(), mk=(n,o)=>Object.assign({player:n, game:'GS @ LAL', market:'Points', line:25.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
+    const RE=await PE.evaluate(async()=>{ const t=new Date(Date.now()-30e3).toISOString(), mk=(n,o)=>Object.assign({player:n, team:'LAL', game:'GS @ LAL', market:'Points', line:25.5, side:'over', book:'Novig', odds:-102, prob:0.58}, o||{});
       document.querySelector('.tab[data-view="v-paste"]').click(); document.getElementById('input').value=JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Note Kept'), mk('Note Odds',{odds:99}), mk('Note Odds Two',{odds:5001}), mk('Note Side',{side:'Over'}), mk('<b>Note Hostile</b>')]});
       document.getElementById('run').click(); await new Promise(r=>setTimeout(r,800));
       const st=document.getElementById('apiStatus'), bx=st.getBoundingClientRect(), cs=getComputedStyle(st), lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3;
