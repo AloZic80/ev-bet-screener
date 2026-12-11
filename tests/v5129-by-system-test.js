@@ -8,7 +8,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('a fill matching a Hands-free order is tagged handsfree', r.hf==='handsfree', r);
   check('a fill matching a Worker Autopilot order is tagged autopilot', r.ap==='autopilot', r);
   check('an order older than 6 hours, no match, or no name leaves the old tag (null)', r.old===null && r.none===null && r.noname===null, r);
-  check('Reports names Hands-free in "System that placed it"', /handsfree:'Hands-free \(the Worker, tab closed\)'/.test(html), 0);
+  check('Reports names Hands-free in "System that placed it" (v5.172: as "Hands-free (retired)", written once in hfRetiredTxt)', /handsfree:hfRetiredTxt\(\)/.test(html) && /function hfRetiredTxt\(\)\{ return 'Hands-free \(retired\)'; \}/.test(html), 0);
   check('the money strip has a "Today, by who placed it" block with By hand, Autopilot, Hands-free, Book fill and Untagged rows', /Today, by who placed it/.test(html) && ['By hand \\(from a card\\)','Autopilot','Hands-free','Book fill \\(no card\\)','Untagged \\(before 11\\/30\\)'].every(w=>new RegExp(w).test(html)), 0);
   check('the Worker stamps each placed order with its system (read from the order record, never from the page)', /system:'autopilot'|x\.system==='handsfree'/.test(html), 0);
  } finally { await b.close(); } console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();

@@ -18,7 +18,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   const R=out.rows;
   check('fair 0.55 taken at +100 shows +10.0%', Math.abs(out.edge0-0.10)<1e-9, out.edge0);
   check('a bet with no reading, or an unread one, has no edge (null, never 0)', out.edgeNone===null && out.edgeUn===null, [out.edgeNone,out.edgeUn]);
-  check('Hands-free: 2 with a reading, 1 beat it, average -0.0%… (+10% and -10%) shown', R['Hands-free'] && R['Hands-free'][1]==='2' && R['Hands-free'][2]==='1' && /0\.0%/.test(R['Hands-free'][3]), R['Hands-free']);
+  check('Hands-free: 2 with a reading, 1 beat it, average -0.0%… (+10% and -10%) shown', R['Hands-free (retired)'] && R['Hands-free (retired)'][1]==='2' && R['Hands-free (retired)'][2]==='1' && /0\.0%/.test(R['Hands-free (retired)'][3]), R['Hands-free (retired)']);   /* v5.172: the retired label */
   check('Autopilot: 0 readings, the unread one is counted with its reason', R['Autopilot'] && R['Autopilot'][1]==='0' && /1 not read \(game not listed\)/.test(R['Autopilot'][4]) && R['Autopilot'][3]==='—', R['Autopilot']);
   check('You, in total: 1 with a reading (+20.0%), the bet with no reading is not averaged in', R['You, in total'] && R['You, in total'][1]==='1' && R['You, in total'][2]==='1' && /\+20\.0%/.test(R['You, in total'][3]), R['You, in total']);
   check('the words: not the true closing price, before fees', /Not the true closing price/.test(out.text) && /before fees/.test(out.text), out.text.slice(0,200));
