@@ -42,6 +42,26 @@ const asProps=rows=>({date:'x', sport:'NBA', count:rows.length, source_count:row
   const R5=await paste(doc(ROWS,{read_at:await nowIso(-30e3)}));
   check('(5) pasted again while the API rows are on the Board: all 3 left out as already on the Board, and the API rows stay', /0 put on the Board/.test(R5.diag) && /3 already on the Board from BettingPros/.test(R5.diag) && (await snap()).map(r=>r.src).join()==='api:NBA:props,api:NBA:props,api:NBA:props', [R5.diag, await snap()]);
 
+  /* ---------- (5b) v5.171 (review fix): first-party wins across spellings (accent, period, Jr.), at paste time, when the API row arrives later, and inside one paste ---------- */
+  const F5=await P.evaluate(async(t)=>{ const mk=(name,odds,prob)=>({player:name, team:'LAL', game:'GS @ LAL', market:'Points', line:10.5, side:'over', book:'Novig', odds:odds, prob:prob});
+    const api=(name,odds,prob)=>{ const r=apiRowToInternal(Object.assign(mk(name,odds,prob),{game_alt:'LAL @ GS', consensus_odds:null, consensus_other_odds:null, mkt_prob:null, proj:null, ev:null, ev_model:'market', key:null}),'NBA'); return r; };
+    const fold=()=>lastRows.filter(r=>/^Fold /.test(r.name||''));
+    const dg=()=>document.getElementById('diag').innerText.replace(/\s+/g,' ');
+    mergeRows('api:NBA:foldtest', [api('Fold José Álvarez Jr.',-102,0.56)]);
+    duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Fold Jose Alvarez',-102,0.575)]}));
+    const a={duet:fold().filter(isDuetRow).length, api:fold().filter(r=>!isDuetRow(r)).length, diag:dg()};
+    lastRows=lastRows.filter(r=>r.src!=='api:NBA:foldtest');
+    duetRun(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Fold Jose Alvarez',-102,0.575)]}));
+    const b0=fold().filter(isDuetRow).length;
+    mergeRows('api:NBA:foldtest', [api('Fold José Álvarez Jr.',-108,0.56)]);   /* another price: only duetPrune can remove the pasted row */
+    const b={before:b0, duet:fold().filter(isDuetRow).length, api:fold().filter(r=>!isDuetRow(r)).map(r=>r.offeredRaw)};
+    lastRows=lastRows.filter(r=>!/^Fold /.test(r.name||''));
+    const R=duetRead(JSON.stringify({format:'duet-rows-1', read_at:t, sport:'NBA', rows:[mk('Fold Renée Name Jr.',-102,0.57), mk('Fold Renee Name',-102,0.58)]}));
+    return {a, b, c:{n:R.rows.length, out:R.out}}; }, await nowIso(-20e3));
+  check('(5b) a pasted "Jose Alvarez" is left out while the API row "José Álvarez Jr." is on the Board', F5.a.duet===0 && F5.a.api===1 && /1 already on the Board from BettingPros/.test(F5.a.diag), F5.a);
+  check('(5b) the pasted "Jose Alvarez" gives way when the API row "José Álvarez Jr." arrives at another price', F5.b.before===1 && F5.b.duet===0 && F5.b.api.join()==='-108', F5.b);
+  check('(5b) "Renée Name Jr." and "Renee Name" in one paste count as the same bet twice', F5.c.n===1 && F5.c.out.dup===1, F5.c);
+
   /* ---------- (2): the market chance ---------- */
   const T2=await P.evaluate(()=>{ const pairs=[[-130,110],[-110,-110],[100,100],[-105,-105],[-200,170],[-300,250],[150,-170],[-108,null],[null,-108],[null,null]];
     /* sums 0.97, 0.99, 1.24 and 1.26 built from odds whose implied chances are exact */
