@@ -13,14 +13,15 @@ const GOOD={ok:true, practiceOnly:true, brain:'v5.170', days:1, checks:12, same:
       stakeDiff:[it(5,'decision','the same row, another stake',{tab:2.5, worker:3}), ...[6,7,8,9,10,11,12].map(i=>it(i,'data','not the same row: price 0.5 vs 0.52',{tab:2, worker:1.5}))], notJudged:[]},
     {t:T0-600e3, kind:'none', why:'an older reason'}]};
 (async()=>{ const b=await chromium.launch(); try{
-  for(const mode of ['good','404','neterr','401','good-full']){ const ctx=await b.newContext({viewport:{width:1280,height:900}, timezoneId:'America/Chicago'});
+  const NEW=Object.assign({}, GOOD, {judged:10, same:8, nothingJudged:2, compared:7, decisionCompared:5});   /* v5.171: Worker v3.200 answer: same counts only judged checks */
+  for(const mode of ['good','404','neterr','401','good-full','good-v3200']){ const ctx=await b.newContext({viewport:{width:1280,height:900}, timezoneId:'America/Chicago'});
     await ctx.addInitScript(()=>{ try{ localStorage.setItem('mbev.pass','pw-secret'); localStorage.setItem('mbev.syncKey','sync-secret'); }catch(e){} });
     const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e))); const seen=[];
     await p.route(/^https?:/,r=>{ const u=r.request().url(); if(/\/brain\/shadow/.test(u)){ seen.push({u, h:r.request().headers()});
         if(mode==='404') return r.fulfill({status:404, contentType:'application/json', body:'{"error":"not found"}'});
         if(mode==='neterr') return r.abort();
         if(mode==='401') return r.fulfill({status:401, contentType:'application/json', body:'{"ok":false,"error":"wrong sync password","code":"bad_key"}'});
-        return r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:JSON.stringify(GOOD)}); }
+        return r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:JSON.stringify(mode==='good-v3200'?NEW:GOOD)}); }
       return r.abort(); });
     await p.goto(CTL+(mode==='good-full'?'?full=1':'')); await p.waitForTimeout(700);
     if(mode!=='good-full') await p.evaluate(()=>{ document.getElementById('ctlMore').open=true; }); else await p.evaluate(()=>{ document.getElementById('tab-other').click(); });
@@ -33,6 +34,9 @@ const GOOD={ok:true, practiceOnly:true, brain:'v5.170', days:1, checks:12, same:
     if(mode==='good' || mode==='good-full'){
       check(nm+'last check time in Central, the same list in 9 of 12 checks, no comparison 4 with the latest reason', /Last check: Dec 10, 3:05 PM Central\./.test(o.box) && /The same list in 9 of 12 checks today\./.test(o.box) && /No comparison: 4 \(latest: the tab’s list is 7 minutes old \(more than 3\), so no comparison was made\)\./.test(o.box), o.box);
       check(nm+'up to 10 differences in plain words, each tagged data or decision, then how many more', o.items.length===11 && o.items[0]==='decisionOnly the Worker approved: NBA|player 1|points|O|2026-12-10 (the tab said: not past the floor)' && o.items[1].startsWith('dataOnly the Worker approved: NBA|player 2') && o.items[2]==='dataOnly the tab approved: NBA|player 3|points|O|2026-12-10 (the Worker’s saved loads have no row for it)' && o.items[3].startsWith('decisionOnly the tab approved:') && o.items[4]==='decisionStake differs: NBA|player 5|points|O|2026-12-10 (the tab $2.50, the Worker $3.00; the same row, another stake)' && o.items[10]==='and 2 more', o.items);
+    } else if(mode==='good-v3200'){
+      check(nm+'v5.171: with judged in the answer: the same list in 8 of 10 checks that could be judged, 5 picks had their decision compared, nothing to judge in 2, no comparison 4', /Last check: Dec 10, 3:05 PM Central\./.test(o.box) && /The same list in 8 of 10 checks that could be judged today\./.test(o.box) && /5 picks had their decision compared\./.test(o.box) && /Nothing to judge: 2 checks\./.test(o.box) && /No comparison: 4 \(latest: /.test(o.box) && !/of 12 checks/.test(o.box), o.box);
+      check(nm+'the differences list is the same as before', o.items.length===11, o.items.length);
     } else {
       check(nm+'says plainly that the Worker brain check is not running yet, lists nothing', /^The Worker brain check is not running yet\./.test(o.box) && !o.items.length && (mode!=='401' || /sign in/.test(o.box)), o.box);
     }
