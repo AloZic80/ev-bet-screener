@@ -349,6 +349,7 @@ const runs = [
   ['v5.171 (money): rows read from the BettingPros site by the browsing agent (duet-rows-1) are checked, judged like API rows (same pass, stake, OK up to, EV), refused when bad or hostile, give way to API rows, gone after 3 hours, sent to the Autopilot only when approved', 'v5171-duet-rows-test.js', []],
   ['v5.171: college basketball finds its games: every NCAAB ESPN scoreboard request asks for all of Division I (groups=50) in fetchScoreboard, fetchScoreboardDay and histScoreboard; NCAAF and NBA unchanged', 'v5171-ncaab-groups-test.js', []],
   ['v5.172 (owner 12/10: "remove anything related to Hands-free"): with an empty Bet log no view and no chooser names Hands-free; a bet it placed shows only as "Hands-free (retired)" with the same numbers as v5.171', 'v5172-no-hf-test.js', []],
+  ['v5.172 (money path, display and a refusing guard): Place it for me after a Board redraw writes Placed / Not placed on the card on the page, a second press of the same pick while the first is out sends nothing, and every earlier refusal still refuses', 'v5172-place-redraw-test.js', []],
 ];
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
