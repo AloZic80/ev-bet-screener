@@ -3489,6 +3489,100 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 </div>
 <script>
 const SCREENER_VERSION='v5.172';
+/* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
+   (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
+const STAT_MAP_V = "sm1";
+/* STAT_MAP begin */
+const STAT_MAP = {
+  "bk_points": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["pts"], "aliases": ["points", "pts", "player points"], "novig": ["PLAYER_POINTS"] },
+  "bk_rebounds": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["oreb", "dreb"], "aliases": ["rebounds", "reb", "rebs", "total rebounds"], "novig": [] },
+  "bk_oreb": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["oreb"], "aliases": ["offensive rebounds", "off rebounds", "oreb"], "novig": [] },
+  "bk_dreb": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["dreb"], "aliases": ["defensive rebounds", "def rebounds", "dreb"], "novig": [] },
+  "bk_assists": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["ast"], "aliases": ["assists", "ast", "asts"], "novig": [] },
+  "bk_pra": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["pts", "oreb", "dreb", "ast"], "aliases": ["pts rebs asts", "pts reb ast", "points rebounds assists", "points rebounds and assists", "pra"], "novig": [] },
+  "bk_pr": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["pts", "oreb", "dreb"], "aliases": ["pts rebs", "pts reb", "points rebounds", "points and rebounds"], "novig": [] },
+  "bk_pa": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["pts", "ast"], "aliases": ["pts asts", "pts ast", "points assists", "points and assists"], "novig": [] },
+  "bk_ra": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["oreb", "dreb", "ast"], "aliases": ["rebs asts", "reb ast", "rebounds assists", "rebounds and assists"], "novig": [] },
+  "bk_3pm": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["fg3m"], "aliases": ["threes", "threes made", "3pm", "3 pointers made", "three pointers made", "3 point field goals", "3 point field goals made", "made threes"], "novig": [] },
+  "bk_3pa": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["fg3a"], "aliases": ["3pa", "threes attempted", "3 pointers attempted", "three pointers attempted", "3 point field goals attempted"], "novig": [] },
+  "bk_fgm": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["fgm"], "aliases": ["field goals made", "fgm"], "novig": [] },
+  "bk_fga": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["fga"], "aliases": ["field goals attempted", "fga"], "novig": [] },
+  "bk_ftm": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["ftm"], "aliases": ["free throws made", "ftm"], "novig": [] },
+  "bk_steals": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["stl"], "aliases": ["steals", "stl"], "novig": [] },
+  "bk_blocks": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["blk"], "aliases": ["blocks", "blk", "blocked shots"], "novig": [] },
+  "bk_stocks": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["stl", "blk"], "aliases": ["steals blocks", "blocks steals", "steals and blocks", "stl blk", "stocks"], "novig": [] },
+  "bk_turnovers": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["tov"], "aliases": ["turnovers", "tov"], "novig": [] },
+  "bk_fantasy": { "sports": ["NBA", "WNBA", "NCAAB"], "comps": ["fantasy"], "aliases": ["fantasy points", "fantasy score"], "novig": [] },
+  "fb_pass_yds": { "sports": ["NFL", "NCAAF"], "comps": ["pass_yds"], "aliases": ["passing yards", "pass yds", "pass yards"], "novig": [] },
+  "fb_pass_att": { "sports": ["NFL", "NCAAF"], "comps": ["pass_att"], "aliases": ["passing attempts", "pass attempts", "pass att"], "novig": [] },
+  "fb_pass_cmp": { "sports": ["NFL", "NCAAF"], "comps": ["pass_cmp"], "aliases": ["passing completions", "pass completions", "completions", "pass cmp"], "novig": [] },
+  "fb_pass_td": { "sports": ["NFL", "NCAAF"], "comps": ["pass_td"], "aliases": ["passing touchdowns", "passing tds", "passing td", "pass tds", "pass td"], "novig": [] },
+  "fb_int": { "sports": ["NFL", "NCAAF"], "comps": ["int_thrown"], "aliases": ["interceptions", "interceptions thrown", "passing interceptions", "ints"], "novig": [] },
+  "fb_rush_yds": { "sports": ["NFL", "NCAAF"], "comps": ["rush_yds"], "aliases": ["rushing yards", "rush yds", "rush yards"], "novig": [] },
+  "fb_rush_att": { "sports": ["NFL", "NCAAF"], "comps": ["rush_att"], "aliases": ["rushing attempts", "rush attempts", "rush att", "carries"], "novig": [] },
+  "fb_rec_yds": { "sports": ["NFL", "NCAAF"], "comps": ["rec_yds"], "aliases": ["receiving yards", "rec yds", "rec yards"], "novig": [] },
+  "fb_receptions": { "sports": ["NFL", "NCAAF"], "comps": ["rec"], "aliases": ["receptions", "recs"], "novig": [] },
+  "fb_rush_td": { "sports": ["NFL", "NCAAF"], "comps": ["rush_td"], "aliases": ["rushing touchdowns", "rushing tds", "rushing td", "rush tds", "rush td"], "novig": [] },
+  "fb_rec_td": { "sports": ["NFL", "NCAAF"], "comps": ["rec_td"], "aliases": ["receiving touchdowns", "receiving tds", "receiving td", "rec tds", "rec td"], "novig": [] },
+  "fb_anytime_td": { "sports": ["NFL", "NCAAF"], "comps": ["rush_td", "rec_td", "ret_td", "def_td"], "aliases": ["anytime td", "anytime touchdown", "anytime td scorer", "anytime touchdown scorer"], "novig": [] },
+  "fb_rush_rec_yds": { "sports": ["NFL", "NCAAF"], "comps": ["rush_yds", "rec_yds"], "aliases": ["rush rec yds", "rush rec yards", "rushing receiving yards", "rushing and receiving yards", "scrimmage yards"], "novig": [] },
+  "fb_rush_rec_td": { "sports": ["NFL", "NCAAF"], "comps": ["rush_td", "rec_td"], "aliases": ["rush rec tds", "rush rec td", "rushing receiving touchdowns", "rushing and receiving touchdowns"], "novig": [] },
+  "fb_pass_rush_yds": { "sports": ["NFL", "NCAAF"], "comps": ["pass_yds", "rush_yds"], "aliases": ["pass rush yds", "pass rush yards", "passing rushing yards", "passing and rushing yards"], "novig": [] },
+  "fb_pass_rush_td": { "sports": ["NFL", "NCAAF"], "comps": ["pass_td", "rush_td"], "aliases": ["pass rush tds", "pass rush td", "passing rushing touchdowns", "passing and rushing touchdowns"], "novig": [] },
+  "fb_longest_rush": { "sports": ["NFL", "NCAAF"], "comps": ["long_rush"], "aliases": ["longest rush"], "novig": [] },
+  "fb_longest_rec": { "sports": ["NFL", "NCAAF"], "comps": ["long_rec"], "aliases": ["longest reception"], "novig": [] },
+  "fb_longest_pass": { "sports": ["NFL", "NCAAF"], "comps": ["long_pass"], "aliases": ["longest pass", "longest completion", "longest pass completion"], "novig": [] },
+  "fb_tackles": { "sports": ["NFL", "NCAAF"], "comps": ["tackles"], "aliases": ["tackles"], "novig": [] },
+  "fb_solo_tackles": { "sports": ["NFL", "NCAAF"], "comps": ["solo_tkl"], "aliases": ["solo tackles"], "novig": [] },
+  "fb_tackles_assists": { "sports": ["NFL", "NCAAF"], "comps": ["solo_tkl", "ast_tkl"], "aliases": ["tackles assists", "tackles and assists"], "novig": [] },
+  "fb_sacks": { "sports": ["NFL", "NCAAF"], "comps": ["sacks"], "aliases": ["sacks"], "novig": [] },
+  "fb_kicking_points": { "sports": ["NFL", "NCAAF"], "comps": ["kick_pts"], "aliases": ["kicking points"], "novig": [] },
+  "fb_fg_made": { "sports": ["NFL", "NCAAF"], "comps": ["fg_k"], "aliases": ["field goals made", "fg made"], "novig": [] },
+  "mlb_hits": { "sports": ["MLB"], "comps": ["hits"], "aliases": ["hits"], "novig": [] },
+  "mlb_runs": { "sports": ["MLB"], "comps": ["runs"], "aliases": ["runs", "runs scored"], "novig": [] },
+  "mlb_rbi": { "sports": ["MLB"], "comps": ["rbi"], "aliases": ["rbi", "rbis", "runs batted in"], "novig": [] },
+  "mlb_hrr": { "sports": ["MLB"], "comps": ["hits", "runs", "rbi"], "aliases": ["h r rbi", "hits runs rbi", "hits runs rbis", "hits runs and rbis"], "novig": [] },
+  "mlb_total_bases": { "sports": ["MLB"], "comps": ["tb"], "aliases": ["total bases"], "novig": [] },
+  "mlb_home_runs": { "sports": ["MLB"], "comps": ["hr"], "aliases": ["home runs", "hr", "hrs"], "novig": [] },
+  "mlb_stolen_bases": { "sports": ["MLB"], "comps": ["sb"], "aliases": ["stolen bases"], "novig": [] },
+  "mlb_singles": { "sports": ["MLB"], "comps": ["1b"], "aliases": ["singles"], "novig": [] },
+  "mlb_doubles": { "sports": ["MLB"], "comps": ["2b"], "aliases": ["doubles"], "novig": [] },
+  "mlb_batter_walks": { "sports": ["MLB"], "comps": ["bat_bb"], "aliases": ["walks", "batter walks"], "novig": [] },
+  "mlb_batter_strikeouts": { "sports": ["MLB"], "comps": ["bat_k"], "aliases": ["batter strikeouts", "hitter strikeouts"], "novig": [] },
+  "mlb_pitcher_strikeouts": { "sports": ["MLB"], "comps": ["pit_k"], "aliases": ["strikeouts", "pitcher strikeouts", "strikeouts thrown"], "novig": [] },
+  "mlb_walks_allowed": { "sports": ["MLB"], "comps": ["pit_bb"], "aliases": ["walks allowed", "pitcher walks"], "novig": [] },
+  "mlb_hits_allowed": { "sports": ["MLB"], "comps": ["hits_allowed"], "aliases": ["hits allowed"], "novig": [] },
+  "mlb_earned_runs": { "sports": ["MLB"], "comps": ["er"], "aliases": ["earned runs", "earned runs allowed"], "novig": [] },
+  "mlb_runs_allowed": { "sports": ["MLB"], "comps": ["runs_allowed"], "aliases": ["runs allowed"], "novig": [] },
+  "mlb_outs": { "sports": ["MLB"], "comps": ["outs"], "aliases": ["outs recorded", "pitching outs"], "novig": [] },
+  "hk_goals": { "sports": ["NHL"], "comps": ["goals"], "aliases": ["goals"], "novig": [] },
+  "hk_assists": { "sports": ["NHL"], "comps": ["assists"], "aliases": ["assists"], "novig": [] },
+  "hk_points": { "sports": ["NHL"], "comps": ["goals", "assists"], "aliases": ["points"], "novig": ["POWERPLAY_POINTS"], "novigPeriod": { "POWERPLAY_POINTS": "pp" } },
+  "hk_sog": { "sports": ["NHL"], "comps": ["sog"], "aliases": ["shots on goal", "sog"], "novig": ["SHOTS_ON_GOAL", "PLAYER_SHOTS_ON_GOAL"] },
+  "hk_shots": { "sports": ["NHL"], "comps": ["shot_att"], "aliases": ["shots", "shot attempts"], "novig": [] },
+  "hk_blocked_shots": { "sports": ["NHL"], "comps": ["blocked"], "aliases": ["blocked shots", "blocks"], "novig": [] },
+  "hk_hits": { "sports": ["NHL"], "comps": ["hk_hits"], "aliases": ["hits"], "novig": [] },
+  "hk_saves": { "sports": ["NHL"], "comps": ["saves"], "aliases": ["saves", "goalie saves"], "novig": [] },
+  "hk_goals_against": { "sports": ["NHL"], "comps": ["goals_against"], "aliases": ["goals against", "goals allowed"], "novig": [] }
+};
+/* STAT_MAP end */
+const STAT_PERIODS = [
+  ["1q", ["1st quarter", "first quarter", "1q", "q1"]], ["2q", ["2nd quarter", "second quarter", "2q", "q2"]], ["3q", ["3rd quarter", "third quarter", "3q", "q3"]], ["4q", ["4th quarter", "fourth quarter", "4q", "q4"]],
+  ["1h", ["1st half", "first half", "1h", "h1"]], ["2h", ["2nd half", "second half", "2h", "h2"]],
+  ["1p", ["1st period", "first period", "1p", "p1"]], ["2p", ["2nd period", "second period", "2p", "p2"]], ["3p", ["3rd period", "third period", "3p", "p3"]],
+  ["f5", ["first 5 innings", "first five innings", "1st 5 innings", "f5"]], ["f3", ["first 3 innings", "first three innings", "1st 3 innings", "f3"]], ["1i", ["1st inning", "first inning"]],
+  ["pp", ["power play", "powerplay", "pp"]], ["sh", ["shorthanded", "short handed"]], ["alt", ["alternate", "alt"]], ["reg", ["regulation"]]
+];
+function statNorm(t){ return String(t == null ? "" : t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+function statSplit(text){ let s = " " + statNorm(text) + " "; const found = []; const all = []; for (const [p, ph] of STAT_PERIODS) for (const x of ph) all.push([p, x]); all.sort((a, b) => b[1].length - a[1].length);
+  for (const [p, x] of all) { const k = " " + x + " "; if (s.includes(k)) { if (!found.includes(p)) found.push(p); while (s.includes(k)) s = s.replace(k, " "); } }
+  return { period: found.length ? found.sort().join("+") : "full", base: s.replace(/\s+/g, " ").trim() }; }
+function statPeriod(text){ return statSplit(text).period; }
+function statCanon(sport, text){ const sp = String(sport == null ? "" : sport).trim().toUpperCase(), base = statSplit(text).base; if (!sp || !base) return null; const hit = [];
+  for (const [id, e] of Object.entries(STAT_MAP)) if (e.sports.includes(sp) && e.aliases.includes(base)) hit.push(id); return hit.length === 1 ? hit[0] : null; }
+function statSame(a, b){ return !!(a && b && STAT_MAP[a] && a === b); }
+function statNested(a, b){ const c = id => (id && STAT_MAP[id] ? STAT_MAP[id].comps : null), A = c(a), B = c(b); if (!A || !B) return false; const sub = (x, y) => x.length < y.length && x.every(z => y.includes(z)); return sub(A, B) || sub(B, A); }
+/* v5.173 STAT_MAP block end */
 /* v5.24 (step 5): DEV_APP is now defined once, in the head script at the top of this file (the first paint reads it too) */
 if(!DEV_APP) document.documentElement.setAttribute('data-viewas','easy');   // v5.24 (step 3b): a customer build is Easy whatever mbev.viewAs holds
 /* v5.24 (owner 11/20: "we need to differentiate already"; "for me in GOD mode, let me tell the difference of what they cant see and i can"): levels.
