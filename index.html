@@ -7938,13 +7938,13 @@ async function fetchScoreboard(sport){
       const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?week='+wk+'&seasontype=2'+extra);
       if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
       const data = await res.json();
-      scoreboardCache[sport]=data.events||[];
+      scoreboardCache[sport]=espnTag(data.events||[], sport);   /* v5.174 */
       return scoreboardCache[sport];
     }
     const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD()+'&limit=300'+(sport==='NCAAB'?'&groups=50':''));   // v5.171: NCAAB without groups=50 answers a short list (14 of 102 games on 12/12): most Division I games were never found
     if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
     const data = await res.json();
-    scoreboardCache[sport]=data.events||[];
+    scoreboardCache[sport]=espnTag(data.events||[], sport);   /* v5.174: + the sport on each event (espnTag) */
   }catch(e){ espnFailAt['sb|'+sport]=Date.now(); return scoreboardCache[sport]||[]; }   /* v5.172 (was: scoreboardCache[sport]=[] for the whole session): a failed read is not today's slate */
   return scoreboardCache[sport];
 }
@@ -7952,17 +7952,27 @@ function todayYMD(){
   const d=new Date(); const p=n=>String(n).padStart(2,'0');
   return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
 }
+/* v5.174 (team codes): ESPN college codes with & or - (M-OH, TA&M, W&M, L-MD) are read, and the pro fixes (UTA → UTAH for the Jazz, KCC → KC for the Chiefs) are
+   not used for college sports, where UTA is UT Arlington (Utah is UTAH) and KCC is not Kansas City (KC). Each ESPN event carries its sport (espnTag); an event
+   without one keeps the old reading. When the same codes match events of two different teams (two teams with one code), no game is taken. Hoisted. */
+function teamCodeRe(){ return '(?:[A-Z]{1,3}[&-][A-Z]{1,3}|[A-Z]{2,4})'; }   /* one team code: LAL, UTAH, M-OH, TA&M, W&M */
+function espnTag(evs, sport){ (evs||[]).forEach(e=>{ try{ if(e && typeof e==='object' && !e._sp) Object.defineProperty(e,'_sp',{value:sport, enumerable:false, configurable:true}); }catch(_){} }); return evs; }
+function isCollegeSp(sp){ return /^NCAA/.test(String(sp||'')); }
+function abbrFor(a, sp){ a=String(a||'').toUpperCase(); return isCollegeSp(sp) ? a : (ABBR_FIX[a]||a); }
+function teamsRawOf(s){ const m=String(s||'').match(new RegExp('(?:^|[^A-Za-z0-9_&])('+teamCodeRe()+')\\s*(?:@|-|vs\\.?)\\s*('+teamCodeRe()+')(?![A-Za-z0-9_&-])')); return m?[m[1],m[2]]:null; }
+function evIdsOf(e, codes, sp){ return codes.map(cd=>{ const c=compsOf(e).find(x=>abbrFor(x.team&&x.team.abbreviation, sp)===cd); return c&&c.team?String(c.team.id||c.team.displayName||c.team.name||''):''; }).join('|'); }
+function oneTeamPair(L, codes){ if(L.length<2) return L[0]||null; const ids=new Set(L.map(e=>evIdsOf(e, codes, e._sp))); return ids.size>1 ? null : L[0]; }   /* v5.174: two different teams behind one code: no game */
 function findGame(events, matchup){
   if(!events||!matchup) return null;
-  const m=matchup.match(/([A-Z]{2,4})\s*@\s*([A-Z]{2,4})/);
+  const m=String(matchup).match(new RegExp('('+teamCodeRe()+')\\s*@\\s*('+teamCodeRe()+')'));   /* v5.174: + codes with & or - */
   if(!m) return null;
-  const away=normAbbr(m[1]), home=normAbbr(m[2]);
-  return events.find(ev=>{
+  const L=events.filter(ev=>{ const sp=ev&&ev._sp, away=abbrFor(m[1],sp), home=abbrFor(m[2],sp);   /* v5.174: per sport (was normAbbr for every sport) */
     const comps=(ev.competitions&&ev.competitions[0]&&ev.competitions[0].competitors)||[];
     const a=comps.find(c=>c.homeAway==='away'), h=comps.find(c=>c.homeAway==='home');
     if(!a||!h) return false;
-    return normAbbr(a.team&&a.team.abbreviation)===away && normAbbr(h.team&&h.team.abbreviation)===home;
-  }) || null;
+    return abbrFor(a.team&&a.team.abbreviation,sp)===away && abbrFor(h.team&&h.team.abbreviation,sp)===home;
+  });
+  return oneTeamPair(L, [m[1],m[2]].map(x=>abbrFor(x, L[0]&&L[0]._sp)));
 }
 function gameStatusOf(ev){
   if(!ev) return null;
@@ -7986,14 +7996,15 @@ function evPlayed(ev){ if(!ev) return false; const st=(ev.status&&ev.status.type
 function notPlayedWhy(){ return 'game postponed / cancelled: ask the book; usually the stake comes back'; }   // v5.25
 /* v2.59: game lines (moneyline / spread / total) graded from the final score */
 const GL_KINDS=/^(moneyline|spread|total)$/;
-function teamsOf(s){ const m=String(s||'').match(/\b([A-Z]{2,4})\s*(?:@|-|vs\.?)\s*([A-Z]{2,4})\b/); return m?[normAbbr(m[1]),normAbbr(m[2])]:null; }
+function teamsOf(s){ const m=teamsRawOf(s); return m?[normAbbr(m[0]),normAbbr(m[1])]:null; }   /* v5.174: reads codes with & or - too (teamsRawOf) */
 function compsOf(ev){ return (ev&&ev.competitions&&ev.competitions[0]&&ev.competitions[0].competitors)||[]; }
 function findGameAny(events, ...labels){
   if(!events) return null;
   for(const lab of labels){
-    const t=teamsOf(lab); if(!t) continue;
-    const ev=events.find(e=>{ const ab=compsOf(e).map(c=>normAbbr(c.team&&c.team.abbreviation)); return ab.length===2 && ab.includes(t[0]) && ab.includes(t[1]); });
-    if(ev) return ev;
+    const t0=teamsRawOf(lab); if(!t0) continue;   /* v5.174: + codes with & or -, per sport */
+    const L=events.filter(e=>{ const sp=e&&e._sp, t=t0.map(x=>abbrFor(x,sp)), ab=compsOf(e).map(c=>abbrFor(c.team&&c.team.abbreviation,sp)); return ab.length===2 && ab.includes(t[0]) && ab.includes(t[1]); });
+    const ev=oneTeamPair(L, t0.map(x=>abbrFor(x, L[0]&&L[0]._sp)));
+    if(ev) return ev; if(L.length) return null;   /* v5.174: found but two different teams: no game */
   }
   return null;
 }
@@ -10183,7 +10194,7 @@ async function fetchScoreboardDay(sport, day){   // day = 'YYYY-MM-DD' (CT)
   let evs=[];
   try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':'')+(sport==='NCAAB'?'&groups=50':''));   // v5.171: all of Division I for NCAAB
        if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
-       evs=(await res.json()).events||[]; }catch(e){ espnFailAt['day|'+k]=Date.now(); return hit?hit.evs:[]; }   /* v5.172 (was: stored the earlier list or [] as fresh, and [] for a past day reads as "all final", so one failed read kept the day empty all session): a failed read is never stored as the day */
+       evs=espnTag((await res.json()).events||[], sport) /* v5.174 */; }catch(e){ espnFailAt['day|'+k]=Date.now(); return hit?hit.evs:[]; }   /* v5.172 (was: stored the earlier list or [] as fresh, and [] for a past day reads as "all final", so one failed read kept the day empty all session): a failed read is never stored as the day */
   sbDayCache[k]={at:Date.now(), evs};
   return evs;
 }
@@ -13969,7 +13980,7 @@ function histEligible(b){ return !!(b && b.kind!=='parlay' && !b.sold && !b.void
 function histDaysOf(b){ const s=Date.parse(b.start); if(!isNaN(s)) return [ctDay(s)]; return b.date ? [b.date, dayPlus(b.date,1)] : []; }
 async function histScoreboard(cache, bad, sport, day){ const k=sport+'|'+day; if(k in cache) return cache[k];
   let evs=null; try{ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+ESPN_MAP[sport]+'/scoreboard?dates='+day.replace(/-/g,'')+'&limit=300'+(sport==='NCAAF'?'&groups=80':'')+(sport==='NCAAB'?'&groups=50':''));   // v5.171: all of Division I for NCAAB
-    if(res.ok){ const j=await res.json(); evs=(j&&Array.isArray(j.events))?j.events:null; } }catch(e){ evs=null; }
+    if(res.ok){ const j=await res.json(); evs=(j&&Array.isArray(j.events))?espnTag(j.events, sport) /* v5.174 */:null; } }catch(e){ evs=null; }
   if(!evs) bad.add(sport+' '+day); cache[k]=evs||[]; return cache[k]; }
 function histResWord(r){ return r==='win'?'Won':r==='loss'?'Lost':r==='push'?'Push':r==='none'?'Not played (postponed / cancelled)':String(r||'-'); }
 function histScoreTxt(ev){ const tm=compsOf(ev), a=tm.find(c=>c.homeAway==='away'), h=tm.find(c=>c.homeAway==='home'), sc=finalScores(ev), ab=c=>normAbbr(c&&c.team&&c.team.abbreviation);
