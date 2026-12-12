@@ -2492,6 +2492,12 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .sc-nvl .sc-nv-px{display:inline-flex; align-items:center; gap:4px; color:var(--soft); opacity:.75}
 .sc-nvl .sc-nv-px img{height:16px; width:auto; filter:grayscale(1)}
 .sc-nvl .sc-nv-w{color:var(--warn); flex:1 1 16em; min-width:0}
+/* v5.174 board: the Today strip says whose day it counts (TODAY’S GAMES) and adds "· N placed today", a chip that opens the list of bets saved that day */
+#todayBar>.tb-k{column-gap:10px}
+#todayBar>.tb-k .tb-placed, #todayBar .tb-l1 .tb-placed{font:inherit; font-size:12.5px; margin-left:6px; vertical-align:middle; padding:4px 10px; border:1px dashed var(--rule); border-radius:999px; background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap}
+#todayBar .tb-placed[aria-expanded="true"]{border-style:solid; background:var(--panel-2)}
+#todayBar>.tb-plist{padding:10px 18px; border-bottom:1px solid var(--rule); min-width:0; cursor:default}
+@media (max-width:760px){ #todayBar>.tb-plist{padding:10px 14px} }
 </style>
 </head>
 <body>
@@ -5631,6 +5637,7 @@ function hdFoldPaint(){ const h=document.querySelector('.head'); if(!h) return; 
   if(t){ const kk=document.querySelector('#todayBar .tb-k>span'), day=kk?((kk.firstChild && kk.firstChild.nodeType===3)?kk.firstChild.textContent:kk.textContent).replace(/\s+/g,' ').trim():'TODAY';
     const rec=txt('#todayBar .tb-t.all .tb-l1 .open'), tot=txt('#todayBar .tb-k .tb-tot'), n=txt('#todayBar .tb-k .tb-n'), inPlay=(()=>{ const e=[...document.querySelectorAll('#todayBar .tb-t.all .tb-inplay')].find(x=>/IN PLAY/i.test(x.textContent)); return e?e.textContent.replace(/\s+/g,' ').trim().replace(/^▶\s*IN PLAY\s*/i,''):''; })() /* v5.00 (Karens: "$0.50 in play" when nothing is: it read the grey "worst" number) */, look=txt('#todayBar .tb-look'), none=!!document.querySelector('#todayBar .tb-empty');
     const bits=[]; if(none) bits.push('no bets'); else { if(tot) bits.push(tot+(n?' · '+n:'')); if(rec) bits.push(rec); if(inPlay) bits.push(inPlay+' in play'); }
+    { const pe=document.querySelector('#todayBar .tb-placed'); if(pe) bits.push(pe.textContent.replace(/^[·\s]+/,'').trim()); }   /* v5.174: · 7 placed today */
     t.setAttribute('aria-expanded', String(to)); t.title=(to?'Close':'Open')+' the day’s card: played, won and lost, in play, best and worst, by book';
     t.innerHTML='<span class="hf-k">'+esc(day||'TODAY')+'</span><span class="hf-sum">'+esc(bits.join(' · '))+(look?' · <span class="hf-look">'+esc(look)+'</span>':'')+'</span><span class="hf-ar">'+(to?'▴':'▾')+'</span>'; } }
 document.addEventListener('click', e=>{ const t=e.target && e.target.closest && e.target.closest('#bpFoldBtn, #srcFoldBtn, #tbFoldBtn, #sbFoldBtn, #ssFoldBtn'); if(!t) return; if(t.id==='bpFoldBtn') window._bpOpen=!window._bpOpen; else if(t.id==='tbFoldBtn') window._tbOpen=!window._tbOpen; else if(t.id==='sbFoldBtn') window._sbOpen=!window._sbOpen; else if(t.id==='ssFoldBtn') window._ssOpen=!window._ssOpen; else window._srcOpen=!window._srcOpen; hdFoldPaint(); });
@@ -10094,6 +10101,9 @@ async function espnRefreshNow(btn){   // v2.85: manual ESPN refresh — scores, 
     espnAt=Date.now();
   } finally { espnBusy=false; renderTodayBar(); }
 }
+/* v5.174 (owner: "Yes"): the bets SAVED on a Central day, any route (by hand, Autopilot, book fill, Hands-free), whatever day the game is: the same day Reports › Today uses (planPlacedDay: the book’s placed time, else the save time). Hoisted. */
+function tbPlacedOf(day){ return (logged||[]).filter(b=>{ try{ return !!b && planPlacedDay(b)===day; }catch(e){ return false; } }); }
+function tbSavedMs(b){ const t=Date.parse(b&&b.placedAt); return isNaN(t)?loggedAtOf(b):t; }
 var tbDay=null;   // v4.01: the day the Today card shows (null = today, and it follows the clock past midnight)
 function renderTodayBar(){   // v2.75: per book — bet · won · lost · riding → to win   // v3.98 (Alonzo): played / playing / to play, in bets and in money, per day and per book
   const el=document.getElementById('todayBar'); if(!el) return;
@@ -10138,12 +10148,14 @@ function renderTodayBar(){   // v2.75: per book — bet · won · lost · riding
   const tiles=order.map(tile).join('');
   const now=tot.net;   // v4.07: now = settled only   /* v5.01: best and worst are gone (Settled · Open upside · In play) */
   const espnBtn='<button class="tb-espn" type="button" aria-label="Refresh scores and results from ESPN" title="Refresh scores and results from ESPN now (no BettingPros calls)'+(espnAt?' — last '+new Date(espnAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'')+'">⟳</button>';
-  const isToday=today===realToday, lbl=isToday?'TODAY':esc(dayLabel(today)).toUpperCase();
+  const isToday=today===realToday, lbl=isToday?'TODAY’S GAMES':esc(dayLabel(today)).toUpperCase().replace(',','')+' GAMES';   /* v5.174 (owner: "ahhhh, so, specify"): the strip counts bets by their GAME day: it says so (TODAY’S GAMES, SAT 12/13 GAMES) */
+  const PL=tbPlacedOf(today), plOpen=!!window._tbPlacedOpen, placedChip='<button type="button" class="tb-placed" data-n="'+PL.length+'" aria-expanded="'+plOpen+'" title="Every bet you saved '+(isToday?'today':'that day')+' (Central time), by hand, by the Autopilot or from a book fill, whatever day its game is. Tap to list them.">· '+PL.length+' placed '+(isToday?'today':'that day')+'</button>';   /* v5.174 (owner: "Yes"): + the bets saved on this day, any route */
+  const plList=plOpen?'<div class="tb-plist"><b>'+PL.length+' bet'+(PL.length===1?'':'s')+' placed '+(isToday?'today':'on '+esc(dayLabel(today)))+'</b>'+(PL.length?(()=>{ const byT=(x,y)=>(tbSavedMs(y)||0)-(tbSavedMs(x)||0), O=PL.filter(b=>heldValue(b).open).sort(byT), S=PL.filter(b=>!heldValue(b).open).sort(byT); return (O.length?rpListHtml(O, true, true):'')+(S.length?rpListHtml(S, false, true):''); })():'<p class="meta">None.</p>')+'</div>':'';   /* v5.174: the list the chip opens (the Reports list rows), newest first */
   const navBtns='<span class="tb-nav"><button type="button" class="tb-day" data-d="-1" aria-label="Previous day" title="Previous day">‹</button><button type="button" class="tb-day" data-d="1" aria-label="Next day" title="Next day">›</button>'+(isToday?'':'<button type="button" class="tb-day tb-back" data-d="0" title="Back to today">Today</button>')+'</span>';
   if(!tot.n && !tot.cancel){   // v3.54: nothing today — one quiet line, not a row of "no bets"
     const q=['No bets today. Your bankroll thanks you for the day off.','Nothing riding today. The sportsbooks will have to wait.','No action yet. Patience is a position too.','Zero bets, zero bad beats.'];
-    el.innerHTML='<span class="tb-k"><span>'+lbl+' '+espnBtn+navBtns+'</span>'+lookChip()+'</span><span class="tb-empty">'+(isToday?esc(q[Math.floor(Date.parse(today)/864e5)%q.length]):'No bets on '+esc(dayLabel(today))+'.')+'</span>'; return; }   // v3.57: + bets to check
-  const allCard='<div class="tb-t all"><div class="tb-l1"><b>All</b> <span class="open">'+tot.w+'–'+tot.l+(tot.p?'–'+tot.p:'')+'</span></div>'+
+    el.innerHTML='<span class="tb-k"><span>'+lbl+' '+espnBtn+navBtns+'</span>'+lookChip()+placedChip /* v5.174 */+'</span><span class="tb-empty">'+(isToday?esc(q[Math.floor(Date.parse(today)/864e5)%q.length]):'No bets on '+esc(dayLabel(today))+'.')+'</span>'+plList; return; }   // v3.57: + bets to check
+  const allCard='<div class="tb-t all"><div class="tb-l1"><b>All</b> <span class="open">'+tot.w+'–'+tot.l+(tot.p?'–'+tot.p:'')+'</span> '+placedChip /* v5.174: on the All line, so the day’s header row stays one line on a computer */+'</div>'+
     '<div class="tb-l2"><span class="open">✓ played</span> <b>'+usd(tot.playedAmt)+'</b> → <span class="open">won</span> <span class="tb-up'+(z(tot.won)?'':' d-up')+'" title="profit on the winning bets: your stake coming back is not in it">'+(z(tot.won)?'':'+')+usd(tot.won)+'</span> <span class="open">profit vs lost</span> <span class="tb-down'+(z(tot.lost)?'':' d-dn')+'">'+usd(tot.lost)+'</span></div>'+ /* v5.04: ▲/▼ on All won and lost (none on $0.00) */
     (tot.playing?'<div class="tb-l2"><span class="tb-inplay">▶ IN PLAY '+usd(tot.playingAmt)+'</span> <span class="open">not won or lost yet</span></div>':'')+   // v4.07
     (tot.toPlay?'<div class="tb-l2"><span class="open">⏳ to play '+usd(tot.toPlayAmt)+': not counted yet</span></div>':'')+
@@ -10152,7 +10164,7 @@ function renderTodayBar(){   // v2.75: per book — bet · won · lost · riding
     '<button type="button" class="tb-more" aria-expanded="'+tbBooksOpen()+'" title="Show or hide the money per book">'+(tbBooksOpen()?'by book ▴':'by book ▾')+'</button></div>';   // v4.25
   el.innerHTML='<span class="tb-k"><span>'+lbl+' '+espnBtn+navBtns+'</span>'+lookChip()+'<b class="tb-tot">'+usd(tot.bet)+'</b><span class="tb-n">'+tot.n+' bet'+(tot.n===1?'':'s')+'</span>'+(tot.free?'<span class="tb-st" title="free bets: not your money">🎁 '+usd(tot.free)+' free</span>':'')+
     (tot.n?'<span class="tb-st" title="has a result">✓ '+tot.played+' played</span><span class="tb-st live" title="game started, no result yet">▶ '+tot.playing+' playing</span><span class="tb-st" title="game not started">⏳ '+tot.toPlay+' to play</span>':'')+
-    (z(now)?'<span class="tb-pill even" title="Nothing won or lost yet">$0.00</span>':'<span class="tb-pill '+(now>0?'good':'bad')+dCls(now)+'" title="Won − lost, on bets already settled">'+(now>0?'+':'−')+usd(now)+'</span>')+(tot.playingAmt?'<span class="tb-pill inplay" title="Games playing: not won or lost yet"><small>IN PLAY</small> '+usd(tot.playingAmt)+'</span>':'')+'</span>'+allCard+tiles; /* v5.04: ▲/▼ on the TODAY pill */   // v4.07
+    (z(now)?'<span class="tb-pill even" title="Nothing won or lost yet">$0.00</span>':'<span class="tb-pill '+(now>0?'good':'bad')+dCls(now)+'" title="Won − lost, on bets already settled">'+(now>0?'+':'−')+usd(now)+'</span>')+(tot.playingAmt?'<span class="tb-pill inplay" title="Games playing: not won or lost yet"><small>IN PLAY</small> '+usd(tot.playingAmt)+'</span>':'')+'</span>'+plList /* v5.174 */+allCard+tiles; /* v5.04: ▲/▼ on the TODAY pill */   // v4.07
 }
 /* v2.73: grade finished games in the background (ESPN, no BettingPros calls) */
 let agBusy=false; const sbStamp={};
@@ -14168,6 +14180,8 @@ document.querySelectorAll('#modeBar button').forEach(b=>b.addEventListener('clic
 document.getElementById('liveRefresh').addEventListener('click',()=>renderLive(true));
 // v2.73: Today ribbon → Bet log; parlay form; DraftKings grouping
 document.getElementById('todayBar').addEventListener('click',e=>{ const nb=e.target.closest('.tb-day'); if(nb){ e.stopPropagation(); const cur=tbDay||ctDay(Date.now()), d=+nb.dataset.d; tbDay=d===0?null:dayPlus(cur,d); if(tbDay===ctDay(Date.now())) tbDay=null; renderTodayBar(); const f=document.querySelector('#todayBar .tb-day[data-d="'+d+'"]')||document.querySelector('#todayBar .tb-day'); if(f) f.focus(); return; }   // v4.01: previous / next day
+  const pc=e.target.closest('.tb-placed'); if(pc){ e.stopPropagation(); window._tbPlacedOpen=!window._tbPlacedOpen; renderTodayBar(); const f=document.querySelector('#todayBar .tb-placed'); if(f) f.focus(); return; }   /* v5.174: N placed today opens its list in the strip */
+  if(e.target.closest('.tb-plist')){ e.stopPropagation(); return; }   /* v5.174: a tap in the list stays on the Board */
   const eb=e.target.closest('.tb-espn'); if(eb){ e.stopPropagation(); espnRefreshNow(eb); return; } const t=document.querySelector('.tab[data-view="v-log"]'); if(t) t.click(); });
 (function(){ const d=document.getElementById('plDay'); if(d) d.value=ctDay(Date.now()); })();
 /* v3.85 (Alonzo: "this one hit, I won 12.66, look what you have. I need to put the odds for each one and change if need be"):
