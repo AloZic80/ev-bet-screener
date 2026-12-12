@@ -26,7 +26,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('(1) "Placed at Novig" is written on the card that is on the page, and its button is off', after && /^Placed at Novig: \$/.test(after.say) && after.off===true && after.same===false, after);
 
   /* ---------- (2): a second press of the same pick while the first is being sent ---------- */
-  const synced=()=>ev(P,`(()=>{ window._fillOkAt=Date.now()+1; return 1; })()`);   /* v5.173: Placed holds the button until the next read of your fills; each scenario below starts after one */
+  const synced=()=>ev(P,`(()=>{ window._fillOkStart=Date.now()+1; return 1; })()`);   /* v5.173: Placed holds the button until the next read of your fills; each scenario below starts after one */
   await synced();
   const g2=hold(), n2=posts.length;
   await ev(P,`(()=>{ render(lastRows,cfgRead()); window._b0=${live}; window._b0.click(); return 1; })()`); await P.waitForTimeout(400);

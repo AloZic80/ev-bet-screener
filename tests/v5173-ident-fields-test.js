@@ -50,11 +50,11 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
 
   /* (4) not in the table */
   const n1=posts.length;
-  const NT=await ev(P,`(async()=>{ window._fillOkAt=Date.now()+1; render(lastRows,cfgRead()); const x=document.querySelector('#placeCards .sc-place'), r=lastRows.find(y=>String(y.idx)===x.dataset.idx), m0=r.market;
+  const NT=await ev(P,`(async()=>{ window._fillOkStart=Date.now()+1; render(lastRows,cfgRead()); const x=document.querySelector('#placeCards .sc-place'), r=lastRows.find(y=>String(y.idx)===x.dataset.idx), m0=r.market;
     r.market=m0.replace(/^([+-]?[\\d.]+)\\s+.*$/,'$1 Totally Unknown Stat'); x.dataset.pck=pxKey(r); x.click(); await new Promise(z=>setTimeout(z,600)); const s=(x.parentElement.querySelector('.sc-place-say')||{}).textContent||''; r.market=m0; return s; })()`);
   check('(4) a market not in the table: Place it for me sends nothing and says to place it by hand', posts.length===n1 && NT==='This market is not in the app’s table: place it by hand.', {n:posts.length-n1, NT});
   /* (6) Jarvis "Auto bet" (a real-order path): the same identity, refusal and time limit as Place it for me */
-  const jvOpen=async()=>{ await ev(P,`(()=>{ window._fillOkAt=Date.now()+1; localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; jvTick(); return 1; })()`); await P.waitForTimeout(300);
+  const jvOpen=async()=>{ await ev(P,`(()=>{ window._fillOkStart=Date.now()+1; localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; jvTick(); return 1; })()`); await P.waitForTimeout(300);
     return ev(P,`(()=>{ const b=document.querySelector('#jvPop .jv-auto'); return b?{txt:b.textContent.trim(), k:(window._jvCur||{}).k||null}:null; })()`); };
   const jvMsg=`(()=>({msg:(document.querySelector('#jvPop .jv-msg')||{}).textContent||'', off:!!(document.querySelector('#jvPop .jv-auto')||{}).disabled, lock:(window._jvSending?window._jvSending.size:0)}))()`;
   const J0=await jvOpen();
@@ -74,7 +74,7 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   check('(6) the order gets no answer in time: the lock is let go, it says it may have been placed, the button stays off', posts.length===n8+1 && J8 && J8.lock===0 && /may have been placed/.test(J8.msg) && J8.off===true, {n:posts.length-n8, J8});
   /* (7) review: only what the Worker can order is marked: a prop whose stat has no Novig market code stays bettable by hand */
   const n9=posts.length;
-  const K=await ev(P,`(async()=>{ window._fillOkAt=Date.now()+1; const keep=STAT_MAP.fb_rec_yds.novig.slice(); STAT_MAP.fb_rec_yds.novig.length=0; try{
+  const K=await ev(P,`(async()=>{ window._fillOkStart=Date.now()+1; const keep=STAT_MAP.fb_rec_yds.novig.slice(); STAT_MAP.fb_rec_yds.novig.length=0; try{
       for(const r of lastRows){ r._apQ={ref:'M', outcome:'O'}; r._apQAt=Date.now(); } const B=caPicksBody(); const nv=B.picks.filter(p=>p.book==='Novig').map(p=>({key:p.key, ap:p.ap, id:!!p.ident, stake:p.stake}));
       const rj=lastRows.find(x=>/Jefferson/.test(x.name)); const w=document.createElement('div'); w.id='fakeCardJ'; w.innerHTML=placeCardHtml(rj,cfgRead(),{}); document.body.appendChild(w); const btn=w.querySelector('.sc-place'); let said=null, has=!!btn;
       if(btn){ btn.click(); await new Promise(z=>setTimeout(z,600)); said=(btn.parentElement.querySelector('.sc-place-say')||{}).textContent||''; }

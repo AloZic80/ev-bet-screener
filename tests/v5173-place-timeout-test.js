@@ -2,6 +2,7 @@
 // (a) Novig's price read never answers: after the limit nothing is sent to /autobet, the card says Not placed, the in-flight lock SC_SENDING is let go and the button comes back on.
 // (b) the order request never answers: after the limit the lock is let go, the card says it may have been placed (never "refused"), and the button stays off ("Sent, no answer") until the next sync.
 // (c) after Placed, a redraw keeps the button off and reading "Placed" until the next read of your fills (window._fillOkAt), then it is back. (d) no page errors.
+// (e) a fills read that started before the press does not release the hold (the read's START time counts).
 // The limit is SC_TO_MS (10 s in the app); the test sets it to 700 ms so it runs quickly.
 const L=require('./v527-jarvis-lib.js'); const {chromium,open,ev}=L;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,600))); };
@@ -39,7 +40,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   const b2=await ev(P,`(()=>{ render(lastRows,cfgRead()); return ${st}; })()`);
   check('(b) a redraw keeps it off ("Sent, no answer") until the next sync', b2 && b2.off===true && /Sent, no answer/.test(b2.txt), b2);
   hangOrder=false;
-  const b3=await ev(P,`(()=>{ window._fillOkAt=Date.now()+1; render(lastRows,cfgRead()); return ${st}; })()`);
+  const b3=await ev(P,`(()=>{ window._fillOkStart=Date.now()+1; render(lastRows,cfgRead()); return ${st}; })()`);
   check('(b) after the next sync the button is back on', b3 && b3.off===false && /Place it for me/.test(b3.txt), b3);
 
   /* (c) Placed holds until the next sync */
@@ -49,8 +50,17 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('(c) Placed: the order went out and the card says Placed at Novig', posts.length===n2+1 && c1 && /^Placed at Novig/.test(c1.say) && c1.lock===0, {n:posts.length-n2, c1});
   const c2=await ev(P,`(()=>{ render(lastRows,cfgRead()); return ${st}; })()`);
   check('(c) after a redraw the button stays off and reads "Placed" (it used to come back on)', c2 && c2.off===true && c2.txt==='Placed', c2);
-  const c3=await ev(P,`(()=>{ window._fillOkAt=Date.now()+1; render(lastRows,cfgRead()); return ${st}; })()`);
+  const c3=await ev(P,`(()=>{ window._fillOkStart=Date.now()+1; render(lastRows,cfgRead()); return ${st}; })()`);
   check('(c) after the next read of your fills it is back as ▶ Place it for me', c3 && c3.off===false && /Place it for me \$/.test(c3.txt), c3);
+  /* (e) review: a fills read that started BEFORE the press but answers after it does not release the hold; the next read does */
+  let fgate=null; await P.route(/\/mine\/fills/,async rt=>{ if(fgate) await fgate; rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({fills:[],settlements:[]})}); });
+  let rel; fgate=new Promise(z=>rel=z);
+  await ev(P,`(()=>{ window._fillOkStart=Date.now()+1; window._fillOkAt=0; render(lastRows,cfgRead()); window._fs1=syncFills(true); return 1; })()`); await P.waitForTimeout(300);
+  await ev(P,`(()=>{ ${live}.click(); return 1; })()`); await P.waitForTimeout(900);
+  rel(); fgate=null; await P.waitForTimeout(200); const e1=await ev(P,`(async()=>{ await window._fs1; render(lastRows,cfgRead()); return Object.assign(${st}, {okAt:window._fillOkAt>0}); })()`);
+  check('(e) a fills read sent before the press, answered after it: the button still reads Placed', e1 && e1.okAt && e1.off===true && e1.txt==='Placed', e1);
+  const e2=await ev(P,`(async()=>{ await new Promise(z=>setTimeout(z,20)); await syncFills(true); render(lastRows,cfgRead()); return ${st}; })()`);
+  check('(e) the next fills read (started after the press) releases it', e2 && e2.off===false && /Place it for me \$/.test(e2.txt), e2);
   check('(d) no page errors', errs.length===0, errs.slice(0,3));
   await X.p.context().close();
 }catch(e){ fail++; console.log('FAIL crashed: '+(e&&e.stack||e)); } finally{ await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); } })();
