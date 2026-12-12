@@ -33,7 +33,7 @@ const txt=(p,sel)=>p.evaluate(s=>document.querySelector(s).textContent.replace(/
   check('no page errors (phone)', !errs.length, errs); await ctx.close();
   ({ctx,p,errs}=await open(b,390,[]));
   const te=await txt(p,'#tbFoldBtn');
-  check('a day with no bets: "TODAY · no bets ▾"', /^TODAY\s*no bets\s*▾$/.test(te), te);
+  check('a day with no bets: "TODAY’S GAMES · no bets · 0 placed today ▾" (v5.174: the label names the game day, and the bets placed today)', /^TODAY’S GAMES\s*no bets · 0 placed today\s*▾$/.test(te), te);
   check('no page errors (no bets)', !errs.length, errs); await ctx.close();
   for(const W of [1000,1280,1960]){ ({ctx,p,errs}=await open(b,W,LOG));
     check(W+' px: v4.96 (Alonzo: “i only need the TODAY but across”): the same one line as the phone, the card folded until tapped', await vis(p,'#tbFoldBtn')===true && await vis(p,'#todayBar')===false, null);
