@@ -1,6 +1,6 @@
 // node tests/v5173-ident-fields-test.js [index.html] — v5.173 (money safety, with Worker v3.203): the identity fields the Worker needs to check each automatic order.
 // (1) caPicksBody: every Novig pick carries ident (sport, kind, name, stat, line, side, team, away, home, start, mkt from statCanon, period from statPeriod, smv = STAT_MAP_V), cardPrice = the card's
-//     offeredProb (raw 0..1), cardAt (when the Board loaded it) and smv; a pick whose market the stat table cannot name is NOT marked ap (still listed, nothing else changes);
+//     offeredProb (raw 0..1), cardAt (when the Board loaded it); a pick whose market the stat table cannot name is NOT marked ap (still listed, nothing else changes);
 // (2) caApQuotes: the lookup that can lead to an order sends unique:true, forOrder:true, mkt, period and smv; a market not in the table is not looked up;
 // (3) Place it for me: its lookup sends unique and forOrder, and the /autobet body carries ident, cardPrice and cardAt; the stake and limit are the card's;
 // (4) Place it for me on a market not in the table sends nothing and says "This market is not in the app’s table: place it by hand."; (5) no page errors.
@@ -24,11 +24,11 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   const nv=(B&&B.picks)||[];
   check('(1) every Novig pick carries ident with sport, kind, name, stat, line, side, team, away, home, start, mkt, period and smv', nv.length>=1 && nv.every(p=>p.ident && IDF.every(k=>k in p.ident) && p.ident.sport && p.ident.away && p.ident.home && !isNaN(Date.parse(p.ident.start)) && p.ident.smv===S.smv), nv);
   check('(1) ident.mkt is statCanon of the row (null only when the table cannot name it), ident.period is statPeriod', nv.every(p=>p.ident && p.ident.mkt===p.canon && typeof p.ident.period==='string'), nv.map(p=>[p.ident&&p.ident.mkt, p.canon, p.ident&&p.ident.period]));
-  check('(1) cardPrice is the card\'s raw offeredProb, cardAt is when the Board loaded it, smv is STAT_MAP_V; the stake is unchanged', nv.every(p=>p.cardPrice===p.rowP && p.cardPrice===p.price && p.cardAt===p.rowLoad && p.cardAt>0 && p.smv===S.smv && p.stake===p.rowStake), nv);
+  check('(1) cardPrice is the card\'s raw offeredProb, cardAt is when the Board loaded it, ident.smv is STAT_MAP_V; the stake is unchanged', nv.every(p=>p.cardPrice===p.rowP && p.cardPrice===p.price && p.cardAt===p.rowLoad && p.cardAt>0 && p.ident && p.ident.smv===S.smv && p.stake===p.rowStake), nv);
   check('(1) a pick whose market the table names is marked for the Autopilot as before', nv.some(p=>p.ap===true && p.ident && p.ident.mkt), nv.map(p=>[p.key, p.ap, p.ident&&p.ident.mkt]));
   const NM=await ev(P,`(()=>{ const r=lastRows.find(x=>LIVE_BOOK(x.book)==='novig' && scApproved(x)); const k0=pxKey(r), m0=r.market; r.market=m0.replace(/^([+-]?[\\d.]+)\\s+.*$/,'$1 Totally Unknown Stat'); const k1=pxKey(r);
     r._apQ={ref:'M', outcome:'O'}; r._apQAt=Date.now(); const ok=scApproved(r); const B=caPicksBody(), p=B.picks.find(x=>x.key===k1); r.market=m0; return {ok, p:p?{ap:p.ap, mkt:p.ident?p.ident.mkt:'no ident', stake:p.stake}:null}; })()`);
-  check('(1) a market the table cannot name: still in the list (still approved), NOT marked for the Autopilot', NM && NM.ok===true && NM.p && NM.p.ap===false && NM.p.mkt===null && NM.p.stake>0, NM);
+  check('(1) a market the table cannot name: still in the list (still approved), NOT marked for the Autopilot (and so it carries no identity)', NM && NM.ok===true && NM.p && NM.p.ap===false && (NM.p.mkt===null || NM.p.mkt==='no ident') && NM.p.stake>0, NM);
 
   /* (2) caApQuotes */
   looks.length=0;

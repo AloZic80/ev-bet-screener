@@ -11,7 +11,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     const now=Date.now(), base=(lastRows&&lastRows[0])?JSON.parse(JSON.stringify(lastRows[0])):{};
     const mk=(i,o)=>Object.assign(JSON.parse(JSON.stringify(base)),{name:'Player '+i, market:'Over '+i+'.5 Points', side:'O', sport:'NBA', book:'Novig', apiKey:'k'+i, src:'api:NBA:props', stake:2, actNet:0.05, net:0.05, actProb:0.55, offeredProb:0.5, fairProb:0.58, mktProb:0.54, pass:true, outlier:false, gameInfo:{startISO:new Date(now+6*3600000).toISOString()}}, o||{});
     const old=()=>{ W.caProbs=()=>({}); W.caBrainAdd=(B)=>B; try{ return JSON.parse(JSON.stringify(caPicksBody())); } finally{ W.caProbs=keep.caProbs; W.caBrainAdd=keep.caBrainAdd; } };
-    const strip=(B)=>{ const c=JSON.parse(JSON.stringify(B)); delete c.app; delete c.rej; c.picks=c.picks.map(p=>{ delete p.model; delete p.market; return p; }); return c; };
+    const strip=(B)=>{ const c=JSON.parse(JSON.stringify(B)); delete c.app; delete c.rej; c.picks=c.picks.map(p=>{ delete p.model; delete p.market; delete p.ident; delete p.cardPrice; delete p.cardAt; return p; }); /* v5.173: + ident, cardPrice, cardAt (new fields for the Worker identity check) */ return c; };
     /* 1: a small Board, half approved; odd rows refused for different reasons */
     const rows=[mk(1),mk(2,{fairProb:null}),mk(3,{mktProb:1.4}),mk(4,{fairProb:'x'}),mk(5,{pass:false}),mk(6,{prior:true}),mk(7,{stake:0}),mk(8,{removed:true}),mk(9),mk(10,{name:'Player 1', market:'Over 1.5 Points'})];
     const ok=new Set([rows[0],rows[1],rows[2],rows[3],rows[8]]); W.scApproved=r=>ok.has(r); lastRows=rows;
