@@ -14585,14 +14585,15 @@ async function pkNovigSlip(id, btn){
   try{ await withTO(async sig=>{ const res=await fetch(API_BASE+'/live?bets='+encodeURIComponent(JSON.stringify(descs)),{headers:apiHeaders(), ...(sig?{signal:sig}:{})}); if(res.ok){ const J=(await res.json())||{}; R=J.results||null; RA=J.at||null; } else why='HTTP '+res.status+(res.status===401?' (wrong or missing passphrase)':''); }, PK_NV_TO_MS); }catch(e){ R=null; why=(e && e.timeout)?'no answer in '+Math.round(PK_NV_TO_MS/1000)+' s':'no answer'; }   /* v5.173: a 10 s limit; a timeout or any failure stops the whole slip */
   if(btn){ btn.disabled=false; btn.textContent=label||'Open filled Novig slip'; }
   if(!R) return stop('Novig could not be asked ('+(why||'no answer')+').');
-  const ids=[], P=[];
+  const ids=[], P=[], mks=[];
   for(let i=0;i<legs.length;i++){ const l=legs[i], q=R[descs[i].id], note=q&&q.note?String(q.note).replace(/^Novig:\s*/i,''):'';
     if(!q || !q.outcome) return stop(pkNovigLegTxt(l,i)+': Novig did not find this market'+(note?' ('+note+')':'')+'.');
     if(!q.ok || !(typeof q.price==='number' && q.price>0 && q.price<1)) return stop(pkNovigLegTxt(l,i)+': Novig has no price for it right now'+(note?' ('+note+')':'')+'.');
     const ag=pkNvAge(q, RA); if(ag.bad) return stop(pkNovigLegTxt(l,i)+': '+(ag.bad==='old'?'Novig price is '+Math.round(ag.age/1000)+' s old, read again.':ag.bad==='future'?'Novig price has a read time in the future, read again.':'Novig did not say when it read this price, read again.'));   /* v5.173: at most 15 s old by the Worker clock */
     const p0=FZ[i].price; if(Math.abs(q.price-p0)>SLIP_GUARD) return stop(pkNovigLegTxt(l,i)+': Novig says '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'%. It may be another market: check the leg.');   /* the slip guard, both ways, as every slip link */   /* v5.173: always checked (the card price is required above) */
     const k=ids.indexOf(String(q.outcome)); if(k>=0) return stop(pkNovigLegTxt(l,i)+' is the same Novig market as leg '+(k+1)+'.');
-    ids.push(String(q.outcome)); P.push(q.price); }
+    const mid=String(q.ref||q.marketId||''); const km=mid?mks.indexOf(mid):-1; if(km>=0) return stop('Legs '+(km+1)+' and '+(i+1)+' are the two sides of the same bet. Novig would not pay both: remove one.');   /* v5.173 review: two legs in ONE Novig market are the two sides of one bet, whatever the game check says */
+    ids.push(String(q.outcome)); P.push(q.price); mks.push(mid); }
   const C=pkNvClassify(FZ.map((z,i)=>Object.assign({}, z.id, {nvEvent:(R[descs[i].id]&&(R[descs[i].id].eventId||null))||null})));   /* v5.173: Novig event id when the Worker gives one */
   if(C.refuse) return stop(C.refuse+' Novig would not pay both: remove one.');
   const url=novigParlayUrl(ids, phone); if(!url) return stop('Novig takes a parlay of 2 to 20 legs; '+ids.length+' could be read.');

@@ -102,6 +102,12 @@ const BOARD=[prop('Nv One','AAA','BBB',20,0.70,0.60),prop('Nv Two','CCC','DDD',2
   check('(4) a leg whose game cannot be established: an "unknown" warning, never a combined chance', r.opened.length===1 && /cannot tell whether they are the same game/.test(r.msg) && /No combined chance/.test(r.msg) && !/Estimated joint chance/.test(r.msg), r.msg);
   r=await press(`legs[1].fz.id=Object.assign({}, legs[0].fz.id, {side:'U'}); return legs;`);
   check('(4) the exact opposite (same game, same player, market, period and line, Under against Over): refused, nothing opens', none(r) && /Legs 1 and 2 are the two sides of the same bet/.test(r.msg) && /Nothing was opened/.test(r.msg), r);
+  answer=(d,i)=>i<2?{ref:'mSAME', outcome:'o-side'+i}:{};
+  r=await press(`legs[0].fz.id=Object.assign({}, legs[0].fz.id, {startISO:null, eventId:null}); legs[1].fz.id=Object.assign({}, legs[0].fz.id, {side:'U'}); return legs;`);
+  check('(4) review: Points 24.5 Over and Under of the same player with no start time (game unknown), one Novig market: refused', none(r) && /Legs 1 and 2 are the two sides of the same bet/.test(r.msg), r);
+  r=await press(`const g={sport:'NBA', kind:'moneyline', mkt:'moneyline', period:'full', line:null, away:'AAA', home:'BBB', startISO:null, eventId:null}; legs[0].fz.id=Object.assign({}, g, {who:'AAA', side:'AAA'}); legs[1].fz.id=Object.assign({}, g, {who:'BBB', side:'BBB'}); return legs;`);
+  check('(4) review: the two moneylines of one game with no start time, one Novig market: refused', none(r) && /Legs 1 and 2 are the two sides of the same bet/.test(r.msg), r);
+  answer=()=>({});
   r=await p.evaluate(()=>{ const g={sport:'NBA', period:'game', away:'AAA', home:'BBB', startISO:new Date().toISOString(), line:null};
     const ml=pkNvClassify([Object.assign({}, g, {kind:'moneyline', mkt:'moneyline', who:'AAA', side:'AAA'}), Object.assign({}, g, {kind:'moneyline', mkt:'moneyline', who:'BBB', side:'BBB'})]);
     const sp=pkNvClassify([Object.assign({}, g, {kind:'spread', mkt:'spread', who:'AAA', side:'AAA', line:-3.5}), Object.assign({}, g, {kind:'spread', mkt:'spread', who:'BBB', side:'BBB', line:3.5})]);
