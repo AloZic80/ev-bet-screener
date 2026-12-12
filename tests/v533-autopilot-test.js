@@ -43,7 +43,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium,check,open,ev,safe,pop,
     await wrap(); const paths=posts.slice(p0).map((x)=>x.path);
     check('Auto bet while not armed: the Worker says not_armed_today, the app asks "Proceed for today?", arms, and sends the order again (order, arm, order)', paths.join()==='/autobet,/autobet/arm,/autobet' && X.dialogs.length===2 && /Proceed for today/.test(X.dialogs[1]), [paths, X.dialogs.map((d)=>d.slice(0,40))]);
     check('...and the pop-up says the order was placed', /Order placed at Novig/.test(await ev(X.p,()=>(document.querySelector('#jvPop .jv-msg')||{}).textContent||'')), null);
-    armedNow=false; posts.length=0; X.dialogs=[]; let n=0; X.p.removeAllListeners('dialog'); X.p.on('dialog',(d)=>{ X.dialogs.push(d.message()); n++; return n===2?d.dismiss():d.accept(); }); await wrap();
+    armedNow=false; posts.length=0; X.dialogs=[]; await ev(X.p,()=>{ window._fillOkStart=Date.now()+1; }) /* v5.173 review: a placed pick is held until the next fills read; this simulates one */; let n=0; X.p.removeAllListeners('dialog'); X.p.on('dialog',(d)=>{ X.dialogs.push(d.message()); n++; return n===2?d.dismiss():d.accept(); }); await wrap();
     check('saying no to Proceed: only the first order request is sent, nothing is armed, and the pop-up says it is not armed', posts.map((x)=>x.path).join()==='/autobet' && /not armed for today/.test(await ev(X.p,()=>(document.querySelector('#jvPop .jv-msg')||{}).textContent||'')), [posts.map((x)=>x.path)]);
     X.p.removeAllListeners('dialog'); X.p.on('dialog',(d)=>{ X.dialogs.push(d.message()); return X.answerOk?d.accept():d.dismiss(); });
   });

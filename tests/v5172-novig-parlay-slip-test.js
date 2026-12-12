@@ -36,8 +36,8 @@ const BOARD=[prop('Nv One','AAA','BBB',20,0.70,0.60),prop('Nv Two','CCC','DDD',2
   await p.route('**/*',r=>{ const u=r.request().url(); if(u.startsWith('http://app.test/')) return r.fulfill({contentType:'text/html',body:html});
     if(/api\.0xbeta\.dev/.test(u)){ const U=new URL(u);
       if(/autobet|\/order|\/place|\/mine\/(novig|kalshi|poly)/i.test(U.pathname) && !/\/mine\/fills|\/mine\/orders$/.test(U.pathname)) orders.push(U.pathname);
-      if(U.pathname==='/live'){ let bets=[]; try{ bets=JSON.parse(U.searchParams.get('bets')||'[]'); }catch(e){} live.push(bets); const R={}; bets.forEach((d,i)=>{ R[d.id]=answer(d,i); });
-        return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({results:R})}); }
+      if(U.pathname==='/live'){ let bets=[]; try{ bets=JSON.parse(U.searchParams.get('bets')||'[]'); }catch(e){} live.push(bets); const R={}; bets.forEach((d,i)=>{ R[d.id]=Object.assign({fetchedAt:new Date().toISOString(), ageMs:0}, answer(d,i)); });   /* v5.173: the Worker now says when it read each leg (a slip with no read time is refused) */
+        return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({at:new Date(Date.now()+5).toISOString(), results:R})}); }
       return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}); }
     if(/espn\.com.*scoreboard/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
   await p.goto('http://app.test/'); await p.waitForTimeout(1300);

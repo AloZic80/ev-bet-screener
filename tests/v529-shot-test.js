@@ -3,7 +3,7 @@
 // "That file is not a picture I can read (PNG or JPG screenshot)." everywhere, with no AI call; the Worker's {ok:false, error:'rejected', detail:'Schema is too complex for compilation.'}
 // shows the app's words plus the detail (as text, at most 200 characters) in El Compa (chat and 📷), the import message line and Read slip; read_last_slip reports the import rows.
 const path=require('path'); const fs=require('fs'); const { chromium } = require('playwright');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+const html=(fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8')).replace('function compaOn(){ return false; }','function compaOn(){ return true; }');   /* v5.173: El Compa is switched off in the app (reversibly); this test checks it as it works when switched back on */
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+'  → '+JSON.stringify(got===undefined?null:got).slice(0,600)); };
 const NOW=Date.parse('2026-11-23T17:00:00Z'), PASSW='pw-secret-529';
 const B64='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

@@ -1,0 +1,29 @@
+// node tests/v5173-header-fit-test.js [index.html] — v5.173 (owner, header screenshot at about 1900 px with a side panel open: "It always gets me. I hate it. it looks good only if extended.").
+// The header, filled like his (5 to bet now · of 3178 · in 70–75% 1 · 65–70% 2 · 60–65% 1 · 55–60% 1; 36 elsewhere ▸, 3137 skipped ▸, 3 already bet), at 390, 768, 1000, 1280, 1440,
+// 1600, 1760, 1900, 1960 and 2560 px, light and dark, and in the Phone layout on a computer (index.html?embed=phone, as phone.html frames it): (1) no header element's right edge passes the window; (2) each pill keeps its words on at most
+// 2 lines and stays a pill (wider than tall); (3) on a computer the count box is no wider than its contents need (no big empty box); (4) the numbers are the ones put in; (5) no page errors.
+const L=require('./v527-jarvis-lib.js'); const {chromium,open,ev}=L; const fs=require('fs'), path=require('path');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,700))); };
+const FILL=`(()=>{ document.getElementById('count').textContent='5'; document.getElementById('countNote').textContent='to bet now · of 3178'; const cw=document.getElementById('countWhere'); if(cw) cw.textContent='in 70–75% 1 · 65–70% 2 · 60–65% 1 · 55–60% 1';
+  document.getElementById('cuts').innerHTML='<details class="cut-sum pass-where"><summary class="cut"><b>36</b> elsewhere ▸</summary><div class="cut-list">x</div></details><details class="cut-sum"><summary class="cut"><b>3137</b> skipped ▸</summary><div class="cut-list">y</div></details>';
+  const al=document.getElementById('alerts'); al.style.display=''; al.innerHTML='<span class="alert dupe">3 already bet</span>'; const h=document.querySelector('.head'); if(h) h.classList.add('sb-open'); return 1; })()`;
+const MEASURE=`(()=>{ const vw=document.documentElement.clientWidth, hr=document.querySelector('.head-row'); const shown=e=>e.getClientRects().length && !e.closest('details:not([open]) > :not(summary)');
+  const bad=[...hr.querySelectorAll('*')].filter(e=>shown(e) && e.getBoundingClientRect().right>vw+0.5).map(e=>(e.id||String(e.className)||e.tagName)+':'+Math.round(e.getBoundingClientRect().right));
+  const pills=[...hr.querySelectorAll('.statbox .cut, .statbox .alert')].filter(shown).map(e=>{ const r=e.getBoundingClientRect(), cs=getComputedStyle(e), lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3, pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth); return {t:e.textContent.trim(), w:Math.round(r.width), h:Math.round(r.height), lines:Math.round((r.height-pad)/lh)}; });
+  const sb=document.querySelector('.statbox'), sr=sb.getBoundingClientRect(), cs=getComputedStyle(sb), inner=sr.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth);
+  const kids=[...sb.children].filter(shown); const used=kids.length?Math.max(...kids.map(k=>{ let w=0; const r=k.getBoundingClientRect(); [...k.querySelectorAll('*')].filter(shown).forEach(x=>{ w=Math.max(w, x.getBoundingClientRect().right-r.left); }); return Math.max(w, 0); })):0;
+  return {vw, bad, pills, box:Math.round(sr.width), inner:Math.round(inner), used:Math.round(used), shownBox:!!sr.width, nums:[document.getElementById('count').textContent, document.getElementById('countNote').textContent]}; })()`;
+(async()=>{ const b=await chromium.launch(); const errs=[]; try{
+  const cases=[]; for(const t of ['light','dark']) for(const W of [390,768,1000,1280,1440,1600,1760,1900,1960,2560]) cases.push({W, t, lay:'auto'}); for(const W of [390,430]) cases.push({W, t:'light', lay:'phone'});   /* the Phone layout on a computer is index.html?embed=phone in a phone-wide frame (phone.html) */
+  const pages={};   /* one page per theme and layout; each width is a resize of it (fewer page loads) */
+  for(const c of cases){ const k=c.t+'|'+c.lay; if(!pages[k]){ for(const [kk,Y] of Object.entries(pages)){ await Y.p.context().close(); delete pages[kk]; } const X=await open(b,c.W,{html, init:`try{ localStorage.setItem('mbev.theme','${c.t}'); localStorage.setItem('mbev.layout','auto'); }catch(e){}`}); X.p.on('pageerror',e=>errs.push(String(e))); if(c.lay==='phone'){ await X.p.goto('http://app.test/?embed=phone'); await X.p.waitForTimeout(1300); } pages[k]=X; }
+    const X=pages[k]; await X.p.setViewportSize({width:c.W, height:900}); await X.p.waitForTimeout(200); await ev(X.p,FILL); await X.p.waitForTimeout(150); const R=await ev(X.p,MEASURE); const nm=c.W+' px, '+c.t+(c.lay==='phone'?', Phone layout (embed=phone)':''); if(c.lay==='phone') R.lay=await ev(X.p,`document.documentElement.getAttribute('data-layout')`);
+    check('(1) '+nm+': nothing in the header passes the right edge', R && R.bad.length===0, R && R.bad);
+    check('(2) '+nm+': each pill keeps its words on at most 2 lines and stays wider than tall', R && R.pills.every(p=>p.lines<=2 && p.w>p.h), R && R.pills);
+    if(c.W>=1000 && c.lay==='auto') check('(3) '+nm+': the count box is no wider than its contents need (at most 24 px of empty room)', R && R.shownBox && R.inner-R.used<=24, R && {box:R.box, inner:R.inner, used:R.used});
+    check('(4) '+nm+': the numbers are the ones put in'+(c.lay==='phone'?' (layout '+R.lay+')':''), R && (c.lay!=='phone' || R.lay==='embed') && R.nums[0]==='5' && R.nums[1]==='to bet now · of 3178', R && R.nums);
+  }
+  for(const X of Object.values(pages)) await X.p.context().close();
+  check('(5) no page errors', errs.length===0, errs.slice(0,3));
+}catch(e){ fail++; console.log('FAIL crashed: '+(e&&e.stack||e)); } finally{ await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); } })();

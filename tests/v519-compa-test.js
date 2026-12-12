@@ -5,7 +5,7 @@
 // phone 390 full-screen sheet with a 16 px input; no page errors.
 const path=require('path'); const INDEX=path.join(__dirname,'..','index.html');
 const { chromium } = require('playwright'); const fs=require('fs');
-const html=fs.readFileSync(process.argv[2]||INDEX,'utf8');
+const html=(fs.readFileSync(process.argv[2]||INDEX,'utf8')).replace('function compaOn(){ return false; }','function compaOn(){ return true; }');   /* v5.173: El Compa is switched off in the app (reversibly); this test checks it as it works when switched back on */
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+'  → '+JSON.stringify(got===undefined?null:got).slice(0,600)); };
 const NOW=Date.parse('2026-11-16T18:00:00Z'), H=3600e3, iso=ms=>new Date(ms).toISOString(), DAY='2026-11-16', YDAY='2026-11-15', PASSW='pw-secret-123', SYNCK='sync-key-secret-456';
 const team=(ha,a)=>({ha,abbr:a,name:a,loc:a,color:'333333',alt:'cccccc',logo:''});
