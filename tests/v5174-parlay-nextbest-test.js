@@ -72,6 +72,19 @@ const BOARD=[prop('Nv One','AAA','BBB',20,0.70,0.60), prop('Nv Two','CCC','DDD',
   check('Use it: Nv Five takes leg 2’s place in Your entry (legs 1 and 3 stay)', r.mine.length===3 && r.mine[0]===ent[0] && r.mine[1]===five && r.mine[2]===ent[2], {mine:r.mine, five});
   check('… every leg is checked again the same way (one /live read of 3 legs, unique and the canonical market on each)', live.length===1 && live[0].length===3 && live[0].map(d=>d.name).join()==='Nv One,Nv Five,Nv Three' && live[0].every(d=>d.unique===true && d.mkt), live);
   check('… then the slip opens with the new leg', r.opened.length===1 && r.opened[0]==='https://novig.com/events/out-NvOneO,out-NvFiveO,out-NvThreeO/novig', r);
+  /* v5.174 review: Use it on a ready-made slip changes THAT card and opens its slip; Your entry is untouched */
+  const sl=await p.evaluate(()=>{ pkState.slipN=3; renderParlays(); const c=document.querySelector('#pkSlips .pk-card[data-id] .pk-nv-slip'); const card=c&&c.closest('.pk-card'); if(!card) return null; const id=card.dataset.id, L=window._pkCards[id].legs, nb=pkNextBest(L,0);
+    return {id, legs:L.map(l=>l.key), nb:nb?nb.key:null, mine:pkState.mine.slice()}; });
+  check('(review) a ready-made Novig slip with a Next best for its leg 1 is on the tab', sl && sl.nb, sl);
+  if(sl && sl.nb){ const sel='#pkSlips .pk-card[data-id="'+sl.id+'"]';
+    answer=(d,i)=>i===0?{ok:false, note:'Novig: no market at your line'}:ok(d); await press(sel+' .pk-nv-slip');
+    const msg=await p.evaluate(s=>(document.querySelector(s+' .pk-nv-msg')||{}).textContent||'', sel);
+    answer=ok; live.length=0; await p.evaluate(()=>{ window._opened=[]; }); await p.click(sel+' .pk-nv-use'); await p.waitForTimeout(800);
+    const after=await p.evaluate(([id,s])=>({legs:window._pkCards[id].legs.map(l=>l.key), mine:pkState.mine.slice(), opened:window._opened.map(o=>o.w.closed?'closed':o.w.location.href), shown:[...document.querySelectorAll(s+' .pk-legs li')].map(li=>li.innerText.split('\n')[0])}), [sl.id, sel]);
+    const want=[sl.nb].concat(sl.legs.slice(1));
+    check('(review) Use it on that slip: leg 1 becomes the Next best in THAT card (drawn again), the other legs stay', /Next best:/.test(msg) && JSON.stringify(after.legs)===JSON.stringify(want), {msg, after, want});
+    check('(review) … Your entry is untouched', JSON.stringify(after.mine)===JSON.stringify(sl.mine), {before:sl.mine, after:after.mine});
+    check('(review) … and that card’s slip is checked again and opens with the new leg', live.length===1 && live[0].length===sl.legs.length && after.opened.length===1 && /^https:\/\/novig\.com\/events\//.test(after.opened[0]), {live:live.length, opened:after.opened}); }
   check('nothing was ordered', orders.length===0, orders);
   check('no page errors', !errs.length, errs);
 } catch(e){ check('ran without an exception', false, String(e&&e.stack||e)); }

@@ -14830,16 +14830,26 @@ function pkNvOpp(a, b){ try{ if(!a || !b) return false; return a.kind===b.kind &
 /* v5.174: the Next best line under a refusal, built as elements (names are text, never HTML). Hoisted. */
 function pkNvNextHtml(out, id, legs, i, kind, nb0){ try{ const l=legs[i], nb=nb0||pkNextBest(legs, i), d=document.createElement('div'); d.className='pk-nv-nb';
     const head=pkNovigLegTxt(l,i)+(kind==='noprice'?' has no Novig price right now.':kind==='stale'?' has an old Novig price.':' isn’t at Novig.');
-    if(nb){ const t=document.createElement('span'); t.textContent=head+' Next best: '+nb.name+' '+pkPick(nb)+', '+pct(nb.fz.p)+'.'; const b=document.createElement('button'); b.type='button'; b.className='ghost sm pk-nv-use'; b.dataset.id=id; b.dataset.i=String(i); b.dataset.k=nb.key; b.textContent='Use it'; b.title='Puts '+nb.name+' in Your entry in place of leg '+(i+1)+', checks every leg again, then opens the slip'; d.appendChild(t); d.appendChild(b); }
+    if(nb){ const t=document.createElement('span'); t.textContent=head+' Next best: '+nb.name+' '+pkPick(nb)+', '+pct(nb.fz.p)+'.'; const b=document.createElement('button'); b.type='button'; b.className='ghost sm pk-nv-use'; b.dataset.id=id; b.dataset.i=String(i); b.dataset.k=nb.key; b.textContent='Use it'; b.title='Puts '+nb.name+' in '+(id==='mine'?'Your entry':'this card')+' in place of leg '+(i+1)+', checks every leg again, then opens the slip';   /* v5.174 review */ d.appendChild(t); d.appendChild(b); }
     else d.textContent=head+' No next best in your picks list: add it at Novig by hand, or tick another pick below.';
     out.appendChild(d); }catch(e){} }
 /* v5.174: Use it: the swap goes into Your entry, the entry is drawn again and checked the same way, then the slip opens (still inside the press, for pop-up blockers). */
 function pkNvUse(id, i, k){ const c=(window._pkCards||{})[id]; if(!c || !Array.isArray(c.legs) || !(i>=0 && i<c.legs.length) || !k) return false;
+  if(id!=='mine') return pkNvUseCard(id, i, k);   /* v5.174 review: Use it on a recommended card or a ready-made slip changes THAT card only, never Your entry */
   const keys=c.legs.map(l=>l.key); keys[i]=k; pkState.mine=keys.slice(0,6); renderParlays();
   const btn=document.querySelector('#pkMine .pk-nv-slip'), msg=document.getElementById('pkMsg');
   try{ const top=document.getElementById('pkTop'); if(top && top.scrollIntoView) top.scrollIntoView({block:'start'}); }catch(e){}
   if(!btn){ if(msg) msg.textContent='The swap is in Your entry, but the entry cannot open a Novig slip now: check its legs.'; return false; }
   return pkNovigSlip('mine', btn); }
+/* v5.174 review: the swap in a recommended card or a ready-made slip: that card's legs and numbers are drawn again with the new leg, then its own slip is checked and opened. Your entry is untouched. Hoisted. */
+function pkNvUseCard(id, i, k){ const c=(window._pkCards||{})[id], nl=pkLegs(window._pkRows||[]).find(l=>l.key===k), msg=document.getElementById('pkMsg');
+  if(!c || !nl){ if(msg) msg.textContent='That pick is no longer in the picks list: tick another pick below.'; return false; }
+  const legs=c.legs.slice(); legs[i]=nl; const app=pkState.app, pays=pkPays(app,pkState.play), e=pkEntry(legs, pkArr(app,pays,legs,legs.length), cfgRead());
+  window._pkCards[id]={legs, e};
+  const el=document.querySelector('#pkPanel .pk-card[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]'); let btn=null;
+  if(el){ const t=(el.querySelector('.pk-h b')||{}).textContent||'Swapped entry'; const w=document.createElement('div'); w.innerHTML=pkCard(t, legs, e, id, false); const n=w.firstElementChild; el.replaceWith(n); btn=n.querySelector('.pk-nv-slip'); }
+  if(!btn){ if(msg) msg.textContent='The swap is in that card, but it cannot open a Novig slip now: check its legs.'; return false; }
+  return pkNovigSlip(id, btn); }
 async function pkNovigSlip(id, btn){
   const card=btn?btn.closest('.pk-card'):null, out=card?card.querySelector('.pk-nv-msg'):null, phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
   const say=(t,bad)=>{ if(out){ out.textContent=t; out.style.color=bad?'var(--out)':''; } };
