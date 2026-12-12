@@ -14694,7 +14694,7 @@ function pkMineStrip(title,legs,e,id){
     (up?'<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+(stv!=null?stv.toFixed(2):'')+'"'+(nvS?' placeholder="your amount" aria-label="Stake, your own amount"':'')+'></label>'+copyB+logB+'</div>'
       :'<div class="pk-act">'+copyB+'</div>')+'</div>';
   const nv=pkNovigOk(legs), chip=(l,i)=>'<li class="pk-chip"><div class="pk-chip-a"><b>'+esc(l.name)+'</b><b class="pk-chip-p">'+pct(l.p)+'</b></div>'+
-    '<div class="pk-chip-b"><span class="pk-chip-m">'+esc(pkPick(l))+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><span class="pk-chip-x">'+(l.own?'':'<span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+(nv?pkNvLegBtn(id,i,l):'')+'</span></div>'+pkBetTag(l)+'</li>';   /* v5.174: + the Novig logo link of this one leg */
+    '<div class="pk-chip-b"><span class="pk-chip-m">'+esc(pkPick(l))+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><span class="pk-chip-x">'+(l.own?'':'<span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+(nv?(pkNvLegBet(l)?'<span class="pk-chk pk-nv-bet" title="You already bet this pick: no single slip for it here">already bet</span>':pkNvLegBtn(id,i,l)):'')+'</span></div>'+pkBetTag(l)+'</li>';   /* v5.174: + the Novig logo link of this one leg */
   const s2='<ul class="pk-legs pk-chips">'+legs.map(chip).join('')+'</ul>';
   const s3='<div class="pk-s3">'+pkRetHtml(e, stv!=null?stv:0, !!dep)+
     '<div class="pk-s3-n">'+(dep?'<div class="pk-dep-warn" role="note">⚠ '+esc(pkDepTxt(dep))+'</div><div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'.</div>'
@@ -14777,6 +14777,9 @@ function pkNvClassify(I){ const warn=[], why=[]; let refuse=null, indep=true; co
 function pkNvWords(l){ try{ const r=l&&l.r||{}; if(l.label) return String(l.label); let st=String(l.stat||''); const I=(l.fz&&l.fz.id)||null, e=I&&I.mkt?STAT_MAP[I.mkt]:null;
     if(e && Array.isArray(e.novig) && e.novig.length){ const c=String(e.novig[e.novig.length-1]).replace(/^PLAYER_/,'').toLowerCase().split('_').map(w=>w?w[0].toUpperCase()+w.slice(1):w).join(' '); if(c) st=c; }
     return [String(l.name||r.name||''), st, (l.side==='U'?'Under ':'Over ')+String(l.line||'')].filter(Boolean).join(' · '); }catch(e){ return String(l&&l.name||''); } }
+/* v5.174 review (money): a leg he already bet (or has an order waiting on) gets no one-leg link; a leg alone opens only when the Board itself would open that single:
+   approved (scApproved) and, once read, the live price at or under its OK up to (jvMax), the same checks as the Board's logo. Hoisted. */
+function pkNvLegBet(l){ return !!(l && (l.prior || (l.r && (l.r.prior || l.r.waitOrder)))); }
 function pkNvLegBtn(id,i,l){ const u=bookLogo('Novig'); return '<button type="button" class="pk-nv-leg" data-id="'+esc(id)+'" data-i="'+i+'" title="Open this one bet at Novig, prefilled (nothing is placed)" aria-label="Open leg '+(i+1)+' ('+esc(l.name||'')+') at Novig">'+(u?'<img src="'+u+'" alt="">':'Novig')+'</button>'; }
 /* v5.174: the same description and the same checks for one leg as for the slip (identity in fields, unique, the canonical market; a read at most 15 s old; within SLIP_GUARD of the card price). Hoisted. */
 function pkNvDesc(l,i,FZ){ const r0=l.r, ab=rowAsBet(r0); if(!ab.start) ab.start=r0.start||r0.startISO||null; const d=liveDescPrefill(Object.assign(ab,{id:'pknv:'+i+':'+r0.idx})); if(!d) return null; delete d.fromRow; const I=FZ.id; return Object.assign({}, d, {unique:true, mkt:I.mkt, period:I.period, smv:I.smv}); }
@@ -14794,6 +14797,9 @@ async function pkNovigLeg(id, i, btn){
   let w=null; const stop=(t,k)=>{ try{ if(w) w.close(); }catch(e){} const nx=k?pkNvNext(k,false):''; say(t+(nx?' '+nx:'')+' Nothing was opened.', true); return false; };   /* v5.174: + the next step */
   if(!l) return stop('This leg is no longer in the entry.', 'gone');
   if(!(l.r && LIVE_BOOK(l.r.book)==='novig')) return stop(pkNovigLegTxt(l,i)+' isn’t at Novig right now.', 'notnovig');
+  if(pkNvLegBet(l)) return stop(pkNovigLegTxt(l,i)+': you already bet this pick, so there is no single slip for it here.');   /* v5.174 review (money) */
+  const ALONE='This leg alone is not a bet the Board approves: use it inside the parlay only.';
+  let okAlone=false; try{ okAlone=scApproved(l.r); }catch(e){ okAlone=false; } if(!okAlone) return stop(pkNovigLegTxt(l,i)+': '+ALONE);   /* v5.174 review (money): only what the Board approves opens alone */
   const FZ=(l.fz && typeof l.fz==='object')?l.fz:pkLegFreeze(l.r);
   if(!(FZ && FZ.price>0 && FZ.price<1)) return stop(pkNovigLegTxt(l,i)+': the card has no saved price for it, so Novig’s price cannot be checked against it.', 'nocard');
   if(!(FZ.id && FZ.id.mkt)) return stop(pkNovigLegTxt(l,i)+': this market is not in the app’s table, so the app cannot prove which Novig market it is. Build this slip by hand at Novig.');
@@ -14805,6 +14811,7 @@ async function pkNovigLeg(id, i, btn){
   if(btn) btn.disabled=false;
   if(!R) return stop('Novig could not be asked ('+(why||'no answer')+').', 'ask');
   const q=R[d.id], bad=pkNvLegBad(l,i,q,RA,FZ); if(bad) return stop(bad.t, bad.kind);
+  { let lim=null; try{ lim=jvMax(l.r); }catch(e){ lim=null; } if(!(lim!=null && isFinite(lim)) || q.price>lim+1e-9) return stop(pkNovigLegTxt(l,i)+': Novig is at '+(q.price*100).toFixed(1)+'%'+(lim!=null && isFinite(lim)?', above OK up to '+(lim*100).toFixed(1)+'%':'')+'. '+ALONE); }   /* v5.174 review (money): the Board's OK up to (jvMax), as its logo slip */
   const url=(phone?'novigapp://events/':'https://novig.com/events/')+encodeURIComponent(String(q.outcome))+'/novig';   /* the Board's single-bet link (bookUrl) with no amount: the stake is his to type */
   say('Novig slip is open for '+pkNovigLegTxt(l,i)+' at '+(q.price*100).toFixed(1)+'%. Type the amount yourself and check the price before you place. Nothing is placed for you.');
   if(phone){ slipReady(url, 'novig', null); return true; }

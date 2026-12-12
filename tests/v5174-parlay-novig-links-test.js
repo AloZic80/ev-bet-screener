@@ -44,8 +44,20 @@ const BOARD=[prop('Nv One','AAA','BBB',20,0.70,0.60),prop('Nv Two','CCC','DDD',2
   check('… opens that one market at Novig, prefilled, with NO amount', r.opened.length===1 && r.opened[0]==='https://novig.com/events/out-'+S.legs[1].replace(/\s/g,'')+'/novig', r);
   check('… and says it is open, type the amount yourself, nothing placed', /Novig slip is open for Leg 2/.test(r.msg) && /Type the amount yourself/.test(r.msg) && /Nothing is placed/.test(r.msg), r.msg);
   answer=(d,i)=>({ok:true, src:'novig', price:0.69, ref:'m', outcome:'out-x'});
-  r=await press('#pkMine .pk-chips > li:nth-child(1) .pk-nv-leg');
-  check('a leg 9 points from the card price: nothing opens, it names the leg and both prices (the slip guard)', r.opened.every(x=>x==='closed') && /Leg 1/.test(r.msg) && /69\.0%/.test(r.msg) && /60\.0%/.test(r.msg) && /Nothing was opened/.test(r.msg), r);
+  r=await press('#pkMine .pk-chips > li:nth-child(2) .pk-nv-leg');
+  check('a leg 9 points from the card price: nothing opens, it names the leg and both prices (the slip guard)', r.opened.every(x=>x==='closed') && /Leg 2/.test(r.msg) && /69\.0%/.test(r.msg) && /60\.0%/.test(r.msg) && /Nothing was opened/.test(r.msg), r);
+  /* v5.174 review (money): a leg alone opens only when the Board itself would open that single */
+  const lim=await p.evaluate(()=>jvMax(window._pkCards.mine.legs[1].r));
+  answer=(d,i)=>({ok:true, src:'novig', price:Math.min(0.679, lim+0.005), ref:'m', outcome:'out-x'});
+  r=await press('#pkMine .pk-chips > li:nth-child(2) .pk-nv-leg');
+  check('review: a live price above the leg’s OK up to (jvMax '+(lim*100).toFixed(1)+'%): nothing opens, "use it inside the parlay only"', lim>0 && lim+0.005<0.68 && r.opened.every(x=>x==='closed') && /above OK up to/.test(r.msg) && /This leg alone is not a bet the Board approves: use it inside the parlay only\./.test(r.msg), {r, lim});
+  answer=(d,i)=>({ok:true, src:'novig', price:0.60, ref:'m', outcome:'out-x'}); live.length=0;
+  r=await p.evaluate(async()=>{ const l=window._pkCards.mine.legs[1]; const keep=l.r.pass; l.r.pass=false; window._opened=[]; await pkNovigLeg('mine',1,document.querySelectorAll('#pkMine .pk-nv-leg')[1]); l.r.pass=keep; return {opened:window._opened.map(o=>o.w.closed?'closed':o.w.location.href), msg:document.querySelector('#pkMine .pk-nv-msg').textContent}; });
+  check('review: a below-screens leg (not approved by the Board): nothing opens, Novig is not asked, "use it inside the parlay only"', r.opened.length===0 && live.length===0 && /This leg alone is not a bet the Board approves: use it inside the parlay only\./.test(r.msg), r);
+  const pr=await p.evaluate(async()=>{ const r0=window._pkRows.find(x=>x.name==='Nv Two'); r0.prior={stake:5, book:'Novig'}; renderParlays(); const li=document.querySelectorAll('#pkMine .pk-chips > li')[1];
+    const out={btn:!!li.querySelector('.pk-nv-leg'), txt:li.innerText}; window._opened=[]; const l=window._pkCards.mine.legs[1]; await pkNovigLeg('mine',1,document.querySelector('#pkMine .pk-nv-leg'));
+    out.opened=window._opened.length; out.msg=document.querySelector('#pkMine .pk-nv-msg').textContent; delete r0.prior; renderParlays(); return out; });
+  check('review: a leg he already bet (r.prior = $5 at Novig): no leg link on its chip, it says "already bet", and pkNovigLeg refuses it', !pr.btn && /already bet/.test(pr.txt) && pr.opened===0 && /already bet/.test(pr.msg), pr);
   answer=(d,i)=>({ok:true, src:'novig', price:0.60, ref:'m', outcome:'out-x', fetchedAt:new Date(Date.now()-20000).toISOString(), ageMs:20000});
   r=await press('#pkMine .pk-chips > li:nth-child(3) .pk-nv-leg');
   check('a leg price 20 s old: nothing opens (15 s freshness)', r.opened.every(x=>x==='closed') && /Leg 3/.test(r.msg) && /s old/.test(r.msg), r);
