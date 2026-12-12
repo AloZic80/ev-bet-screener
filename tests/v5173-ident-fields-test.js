@@ -80,6 +80,9 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   const J10=await ev(P,`(async()=>{ try{ SC_TO_MS=1500; }catch(e){} const k=pxKey(jvCurRow(window._jvCur)); const b=${fk}(k); b.click(); await new Promise(z=>setTimeout(z,400)); document.querySelector('#jvPop .jv-auto').click(); await new Promise(z=>setTimeout(z,300)); const m=(document.querySelector('#jvPop .jv-msg')||{}).textContent||''; return {k, m}; })()`);
   await P.waitForTimeout(1800); hangOrder=false; await ev(P,`(()=>{ try{ SC_TO_MS=10000; }catch(e){} return 1; })()`);
   check('(6b) while Place it for me is sending a pick, Jarvis Auto bet for the same pick sends nothing ("Already sending this one.")', posts.length===n10+1 && J10 && /Already sending this one\./.test(J10.m), {n:posts.length-n10, J10});
+  /* (8) review: the 120,000-character trim: a pick that loses its identity is never left marked */
+  const T8=await ev(P,`(()=>{ const B={picks:[{key:'a', book:'Novig', ap:true, ident:{name:'x'.repeat(70000)}, priceAt:1, smv:'sm1'}, {key:'b', book:'ProphetX', ap:true, ident:{name:'y'.repeat(70000)}, priceAt:1, smv:'sm1'}]}; const keep=lastRows; let R; try{ lastRows=[]; R=caBrainAdd(B, []); } finally { lastRows=keep; } return {len:JSON.stringify(R).length, a:{ap:R.picks[0].ap, id:!!R.picks[0].ident}, b:{ap:R.picks[1].ap, id:!!R.picks[1].ident, pa:'priceAt' in R.picks[1]}}; })()`);
+  check('(8) over the limit: the last pick loses ident, priceAt and smv AND its ap mark (any book); the first keeps both; the body fits', T8 && T8.len<120000 && T8.a.ap===true && T8.a.id===true && T8.b.ap===false && T8.b.id===false && T8.b.pa===false, T8);
   /* (7) review: only what the Worker can order is marked: a prop whose stat has no Novig market code stays bettable by hand */
   const n9=posts.length;
   const K=await ev(P,`(async()=>{ window._fillOkStart=Date.now()+1; const keep=STAT_MAP.fb_rec_yds.novig.slice(); STAT_MAP.fb_rec_yds.novig.length=0; try{
