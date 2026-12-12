@@ -2498,6 +2498,30 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 #todayBar .tb-placed[aria-expanded="true"]{border-style:solid; background:var(--panel-2)}
 #todayBar>.tb-plist{padding:10px 18px; border-bottom:1px solid var(--rule); min-width:0; cursor:default}
 @media (max-width:760px){ #todayBar>.tb-plist{padding:10px 14px} }
+/* v5.174 parlay: Your entry on top of the Parlay tab, a wide strip of three rows (the picks list stays below) */
+.pk-top{margin:4px 0 16px}
+#pkMine .pk-card.pk-strip{max-width:none; border-color:var(--live); gap:12px; padding:14px 16px}
+#pkMine .pk-card.pk-strip.neg{border-color:var(--rule)}
+.pk-mine-empty{padding:10px 14px; border:1px dashed var(--rule); border-radius:12px}
+.pk-strip .pk-s1{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px}
+.pk-strip .pk-s1 .pk-h{justify-content:flex-start; align-items:center; flex:1 1 auto}
+.pk-strip .pk-s1 .pk-h b{font-size:18px}
+.pk-pill{display:inline-block; border-radius:999px; padding:3px 11px; background:var(--rail); color:var(--ink); font-size:12.5px; white-space:nowrap}
+.pk-strip .pk-s1 .pk-act{margin-left:auto; justify-content:flex-end}
+.pk-strip .pk-draft{flex-basis:100%; width:100%}
+.pk-strip .pk-chips{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px}
+.pk-strip .pk-chips li.pk-chip{display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:3px; border:1px solid var(--rule); border-radius:10px; padding:9px 12px; background:var(--panel-2); min-width:0}
+.pk-chip-a, .pk-chip-b{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.pk-chip-a b{font-size:14px} .pk-chip-a .pk-chip-p{color:var(--gain); font-size:16px; font-variant-numeric:tabular-nums}
+.pk-chip-m{font-size:12.5px; color:var(--soft); min-width:0; overflow-wrap:anywhere}
+.pk-chip-m .pk-where{display:block}
+.pk-chip-x{display:inline-flex; align-items:center; gap:8px; flex:none}
+.pk-strip .pk-s3{display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 20px}
+.pk-strip .pk-s3 .pk-ret{width:auto; min-width:260px; margin:0; flex:0 1 auto}
+.pk-strip .pk-s3-n{flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:4px}
+.pk-strip .pk-ev{font-size:18px}
+.pk-strip .pk-s3 .pk-mo-warn, .pk-strip .pk-s3 .pk-settle{flex-basis:100%}
+@media (max-width:700px){ .pk-strip .pk-chips{grid-template-columns:1fr} .pk-strip .pk-s1 .pk-act{margin-left:0; justify-content:flex-start} .pk-strip .pk-s3 .pk-ret{min-width:0; width:100%} }
 </style>
 </head>
 <body>
@@ -2809,6 +2833,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 <div class="view" id="v-parlay">   <!-- v3.54: PrizePicks and DraftKings Pick6 entries -->
 <div class="panel" id="pkPanel">
   <h2>Parlays <span class="sub">pick'em apps (PrizePicks, Pick6, Underdog, Sleeper) pay a fixed multiple; combo apps (Kalshi, Novig, Polymarket, DK and FD Predictions, Fliff, Bovada) pay the legs' odds multiplied</span></h2>
+  <div class="pk-top" id="pkTop"><div id="pkMine"></div><div class="meta" id="pkMsg" role="status" style="margin-top:8px"></div></div>   <!-- v5.174: Your entry on top of the Parlay tab, a wide strip -->
   <details class="pk-apps-box"><summary>Apps you play <span class="meta">tick them, and only those show</span></summary><div id="pkApps"></div></details>
   <div class="pk-ctl">
     <div class="pk-app-seg" id="pkApp" role="radiogroup" aria-label="App"></div>
@@ -2826,9 +2851,6 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
   <div id="pkSlips"></div>
   <h3 class="set-h">Best entry for each size</h3>
   <div class="pk-cards" id="pkCards"></div>
-  <h3 class="set-h">Your entry</h3>
-  <div id="pkMine"></div>
-  <div class="meta" id="pkMsg" role="status" style="margin-top:8px"></div>
   <h3 class="set-h">Picks <span class="meta" id="pkPoolN"></span></h3>
   <div class="scroll"><table class="pk-pool"><thead><tr><th><span class="sr-only">Add</span></th><th>Player</th><th>Pick</th><th class="num">Hits</th><th>Line from</th><th>Why it's here</th><th>Game</th></tr></thead><tbody id="pkPool"></tbody></table></div>
   <details class="help" data-help="pk-how"><summary>How it is figured</summary><p class="hint">How it's figured: each pick's chance is the board's own estimate (the market price, pulled toward BettingPros' model by your model weight in Settings). An entry adds up every way it can finish, all hit, and for Flex one or two misses, each with its exact chance. Break-even is the chance every pick would need for the entry to pay back what it costs. Suggested stakes use your Kelly fraction and edge haircut, kept between your smallest and largest bet. Picks are treated as independent, so keep one pick per game.</p></details>   <!-- v4.25: a drop-down -->
@@ -14620,6 +14642,30 @@ function pkCard(title,legs,e,id,best){
     (up ? '<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+'<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>'+((window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')))?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>':'<button type="button" class="log sm pk-log" data-id="'+id+'">Log this entry</button>')+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'+(pkNovigOk(legs)?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-fee">'+esc(pkNvFeeTxt())+'</div><div class="meta pk-nv-msg" role="status"></div>':'')   /* v5.172: Open filled Novig slip (by hand only, nothing is ordered) */
         : '<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div><div class="pk-act"><button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button></div>')+
   '</div>'; }
+/* v5.174 (owner 2026-12-12: "we need to correct this Parlay thing and make it more friendly"; approved mockup): Your entry is a wide strip on top of the Parlay tab, three rows:
+   (1) Your N picks, what it pays, what it needs a pick, the stake, Copy draft and Log; (2) the legs side by side (one per row under 700 px); (3) what it pays each way and the warnings.
+   Same classes as a card (pk-card, pk-h, pk-ev, pk-ret, pk-act, pk-stake), so Copy draft, Log this entry and the payout table work as before. Hoisted. */
+function pkMineStrip(title,legs,e,id){
+  const up=e.ev>0, prov=pkProvisional(legs), moL=(legs||[]).filter(l=>l.mo), ifm=prov?' if every line matches':'';
+  const need=e.be!=null?'needs '+pct(e.be)+' a pick':'picks average '+pct(e.avg);
+  const isLogged=!!(window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')));
+  const logB=isLogged?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>'
+    :'<button type="button" class="log sm pk-log" data-id="'+id+'">'+'Log this entry'+'</button>';
+  const copyB='<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>';
+  const s1='<div class="pk-s1"><div class="pk-h"><b>'+esc(title)+'</b><span class="meta pk-pill">'+esc(pkPaysTxt(e.arr))+'</span><span class="pk-pill pk-need">'+esc(need)+'</span></div>'+
+    (up?'<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+copyB+logB+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'
+      :'<div class="pk-act">'+copyB+'</div>')+'</div>';
+  const chip=l=>'<li class="pk-chip"><div class="pk-chip-a"><b>'+esc(l.name)+'</b><b class="pk-chip-p">'+pct(l.p)+'</b></div>'+
+    '<div class="pk-chip-b"><span class="pk-chip-m">'+esc(pkPick(l))+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><span class="pk-chip-x">'+(l.own?'':'<span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+'</span></div>'+pkBetTag(l)+'</li>';
+  const s2='<ul class="pk-legs pk-chips">'+legs.map(chip).join('')+'</ul>';
+  const s3='<div class="pk-s3">'+pkRetHtml(e, up?e.stake:0)+
+    '<div class="pk-s3-n"><div class="pk-ev '+(up?'up':'down')+dCls(e.ev)+'">'+(up?'+':'−')+(Math.abs(e.ev)*100).toFixed(1)+'%<small> expected return'+ifm+'</small></div>'+
+    '<div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'. All '+e.n+' hit '+pct(e.pAll)+' of the time'+(e.pAll>0?' (about 1 in '+Math.max(1,Math.round(1/e.pAll))+')':'')+'.</div>'+
+    (up?'':'<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div>')+'</div>'+
+    (moL.length?'<div class="pk-mo-warn" role="note">⚠ '+moL.map(l=>esc(l.name)).join(', ')+': model only, no market check. Not a recommended entry.</div>':'')+
+    (pkPriced(pkState.app)?'':'<div class="meta pk-settle">'+esc(PK_SETTLE)+'</div>')+'</div>';
+  const nvM=pkNovigOk(legs)&&up?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-fee">'+esc(pkNvFeeTxt())+'</div><div class="meta pk-nv-msg" role="status"></div>':'';
+  return '<div class="pk-card pk-strip'+(up?'':' neg')+'" data-id="'+id+'">'+s1+s2+s3+nvM+'</div>'; }
 /* v5.172 (owner 2026-12-10: "Work an a Slip Filled for Novig. So it can Pre-fill and i will bet on it. Remember that those are the Most Likely to win, which are bets that alone i wouldnt bet, but yes in a parlay. No autobet, just prefilled.").
    Novig documents a parlay link: novig.com/events/<outcome id>,<outcome id>,.../<partner id> (phone app: novigapp://events/...). 2 to 20 legs. NO amount: the card prices a parlay as the product of single-leg prices,
    Novig prices the parlay itself, so the amount is his to type. Nothing is ordered: one /live read, then a link he opens and places by hand. Hoisted. */
@@ -14755,9 +14801,9 @@ function renderParlays(){
   const mine=mine0.map(l=>{ const a=pkState.adj[l.key]; return a && a.p>0 && a.p<1 ? Object.assign({},l,{p:a.p, line:a.line!=null&&a.line!==''?String(a.line):l.line, disc:true}) : l; });
   let mArr=mine.length>=2 && pays[mine.length] ? pkArr(app,pays,mine,mine.length) : null;
   if(mArr && pkState.boost>0){ mArr=mArr.slice(); mArr[0]=pkState.boost; }
-  document.getElementById('pkMine').innerHTML = mine.length<2 ? '<div class="meta">Tick 2 to 6 picks below to price your own entry.</div>'
+  document.getElementById('pkMine').innerHTML = mine.length<2 ? '<div class="meta pk-mine-empty"><b>Your entry</b> · tick 2 to 6 picks below to price your own entry.</div>'   /* v5.174 */
     : !mArr ? '<div class="meta">'+mine.length+' picks: no '+esc(pkState.play==='flex'?'Flex':'Power')+' payout for that many here. Pick '+Object.keys(pays).join(', ')+'.</div>'
-    : (window._pkCards.mine={legs:mine,e:pkEntry(mine,mArr,cfg)}, pkCard('Your '+mine.length+' picks'+(pkState.boost>0||mine.some(l=>l.disc)?' (with your promos)':''),mine,window._pkCards.mine.e,'mine',false));
+    : (window._pkCards.mine={legs:mine,e:pkEntry(mine,mArr,cfg)}, pkMineStrip('Your '+mine.length+' picks'+(pkState.boost>0||mine.some(l=>l.disc)?' (with your promos)':''),mine,window._pkCards.mine.e,'mine'));   /* v5.174: the wide strip on top */
   document.getElementById('pkMine').insertAdjacentHTML('beforeend', mine0.length && !priced ? pkPromoHtml(mine0, pays[mine0.length]) : '');
   // the pool
   document.getElementById('pkPoolN').textContent=legs.length?elig.length+(priced?' with an edge on '+appName:' playable at '+pct(pkState.minP)+' or better')+', of '+legs.length:'';
