@@ -3,6 +3,7 @@
 //     offeredProb (raw 0..1), priceAt (ms, when the Board loaded it) and smv (Worker v3.203 contract); a pick whose market the stat table cannot name is NOT marked ap (still listed, nothing else changes);
 // (2) caApQuotes: the lookup that can lead to an order sends unique:true, forOrder:true, mkt, period and smv; a market not in the table is not looked up;
 // (3) Place it for me: its lookup sends unique and forOrder, and the /autobet body carries ident, cardPrice and cardAt; the stake and limit are the card's;
+// (6) Jarvis Auto bet: the same lookup, identity, card price, refusal and 10 s limit.
 // (4) Place it for me on a market not in the table sends nothing and says "This market is not in the app’s table: place it by hand."; (5) no page errors.
 const L=require('./v527-jarvis-lib.js'); const {chromium,open,ev}=L;
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,900))); };
@@ -10,7 +11,8 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
 (async()=>{ const b=await chromium.launch(); try{
   const X=await open(b,1280); const P=X.p; const errs=[]; P.on('pageerror',e=>errs.push(String(e)));
   const posts=[], looks=[];
-  await P.route(/\/autobet$/,async rt=>{ posts.push(JSON.parse(rt.request().postData()||'{}')); rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,placed:true,qty:5,price:0.5,cost:2.5})}); });
+  let hangOrder=false;
+  await P.route(/\/autobet$/,async rt=>{ if(rt.request().method()==='OPTIONS') return rt.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, GET, OPTIONS'}}); posts.push(JSON.parse(rt.request().postData()||'{}')); if(hangOrder) return; rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,placed:true,qty:5,price:0.5,cost:2.5})}); });
   await P.route(/\/live\?/,async rt=>{ const u=new URL(rt.request().url()); let bets=[]; try{ bets=JSON.parse(u.searchParams.get('bets')||'[]'); }catch(e){} bets.forEach(d=>looks.push(d)); const R={}; bets.forEach(d=>{ R[d.id]={ok:true, src:'novig', price:0.6, ref:'M-'+d.name, outcome:'O-'+d.name, at:new Date().toISOString(), fetchedAt:new Date().toISOString(), ageMs:0}; });
     rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({at:new Date().toISOString(), results:R})}); });
   P.on('dialog',d=>d.accept());
@@ -51,6 +53,25 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   const NT=await ev(P,`(async()=>{ window._fillOkAt=Date.now()+1; render(lastRows,cfgRead()); const x=document.querySelector('#placeCards .sc-place'), r=lastRows.find(y=>String(y.idx)===x.dataset.idx), m0=r.market;
     r.market=m0.replace(/^([+-]?[\\d.]+)\\s+.*$/,'$1 Totally Unknown Stat'); x.dataset.pck=pxKey(r); x.click(); await new Promise(z=>setTimeout(z,600)); const s=(x.parentElement.querySelector('.sc-place-say')||{}).textContent||''; r.market=m0; return s; })()`);
   check('(4) a market not in the table: Place it for me sends nothing and says to place it by hand', posts.length===n1 && NT==='This market is not in the app’s table: place it by hand.', {n:posts.length-n1, NT});
+  /* (6) Jarvis "Auto bet" (a real-order path): the same identity, refusal and time limit as Place it for me */
+  const jvOpen=async()=>{ await ev(P,`(()=>{ window._fillOkAt=Date.now()+1; localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; jvTick(); return 1; })()`); await P.waitForTimeout(300);
+    return ev(P,`(()=>{ const b=document.querySelector('#jvPop .jv-auto'); return b?{txt:b.textContent.trim(), k:(window._jvCur||{}).k||null}:null; })()`); };
+  const jvMsg=`(()=>({msg:(document.querySelector('#jvPop .jv-msg')||{}).textContent||'', off:!!(document.querySelector('#jvPop .jv-auto')||{}).disabled, lock:(window._jvSending?window._jvSending.size:0)}))()`;
+  const J0=await jvOpen();
+  check('(6) setup: the Jarvis pop-up shows Auto bet for an approved Novig pick', !!(J0 && /^Auto bet/.test(J0.txt)), J0);
+  looks.length=0; const n6=posts.length;
+  await ev(P,`(()=>{ document.querySelector('#jvPop .jv-auto').click(); return 1; })()`); await P.waitForTimeout(1200);
+  const jb=posts[n6]||null, jl=looks.filter(d=>/:ord$/.test(d.id));
+  const jr=await ev(P,`(()=>{ const r=jvCurRow(window._jvCur)||lastRows.find(x=>x.name && ${JSON.stringify(jb&&jb.name||'')}.indexOf(x.name)>=0); return r?{p:r.offeredProb, at:caLoadAt(r)}:null; })()`);
+  check('(6) Jarvis Auto bet: its Novig lookup sends unique and forOrder with the identity', jl.length===1 && jl[0].unique===true && jl[0].forOrder===true && jl[0].mkt && jl[0].smv===S.smv, jl);
+  check('(6) its /autobet body carries ident (every field), cardPrice, cardAt and smv', jb && jb.ident && IDF.every(k=>k in jb.ident) && jb.ident.mkt && jb.smv===S.smv && jr && jb.cardPrice===jr.p && jb.cardAt===jr.at && jb.cardAt>0, {jb, jr});
+  await jvOpen(); const n7=posts.length;
+  const J7=await ev(P,`(async()=>{ const keep=window.statCanon; window.statCanon=()=>null; try{ document.querySelector('#jvPop .jv-auto').click(); await new Promise(z=>setTimeout(z,500)); } finally { window.statCanon=keep; } return ${jvMsg}; })()`);
+  check('(6) a market not in the table: Auto bet sends nothing and says to place it by hand', posts.length===n7 && J7 && /This market is not in the app’s table: place it by hand\./.test(J7.msg), {n:posts.length-n7, J7});
+  await jvOpen(); hangOrder=true; const n8=posts.length;
+  await ev(P,`(()=>{ try{ SC_TO_MS=700; }catch(e){} document.querySelector('#jvPop .jv-auto').click(); return 1; })()`); await P.waitForTimeout(1800);
+  const J8=await ev(P,jvMsg); hangOrder=false; await ev(P,`(()=>{ try{ SC_TO_MS=10000; }catch(e){} return 1; })()`);
+  check('(6) the order gets no answer in time: the lock is let go, it says it may have been placed, the button stays off', posts.length===n8+1 && J8 && J8.lock===0 && /may have been placed/.test(J8.msg) && J8.off===true, {n:posts.length-n8, J8});
   check('(5) no page errors', errs.length===0, errs.slice(0,3));
   await X.p.context().close();
 }catch(e){ fail++; console.log('FAIL crashed: '+(e&&e.stack||e)); } finally{ await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); } })();
