@@ -7915,6 +7915,8 @@ const ESPN_WEEK_BASED = new Set(['NFL','NCAAF']); // games span Thu-Mon, not one
 const scoreboardCache={};
 const espnFailAt={};   /* v5.172: when a scoreboard read last failed (not OK, or the fetch threw), per key; that key is not asked again for 60 seconds, and the failure is never stored as the games */
 const weekCache={}; // ESPN's own current-week number per sport, from the same scoreboard call
+const seasonTypeCache={};   /* v5.174: ESPN's season type for that week, per sport: 3 = postseason (bowls, NFL playoffs), else 2 (regular season) */
+function espnSeasonType(meta){ const t=+((meta&&meta.season&&meta.season.type)!=null?meta.season.type:(meta&&meta.week&&meta.week.seasonType)); return t===3?3:2; }   /* v5.174: anything but postseason keeps 2, the old request */
 async function fetchScoreboard(sport){
   const path=ESPN_MAP[sport]; if(!path) return [];
   if(scoreboardCache[sport]) return scoreboardCache[sport];
@@ -7932,10 +7934,11 @@ async function fetchScoreboard(sport){
         const meta = await metaRes.json();
         wk = meta.week?.number ?? null;
         weekCache[sport]=wk;
+        seasonTypeCache[sport]=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
       }
       if(wk==null){ scoreboardCache[sport]=[]; return []; } // ESPN gave us nothing to go on — don't guess a week
       const extra = sport==='NCAAF' ? '&groups=80&limit=400' : '&limit=300';
-      const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?week='+wk+'&seasontype=2'+extra);
+      const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?week='+wk+'&seasontype='+(seasonTypeCache[sport]||2)+extra);   /* v5.174 (owner: Kennesaw State @ Tulsa, Tue 12/15: "its game is not known"): in bowl weeks and the NFL playoffs ESPN’s week is a POSTSEASON week (season type 3); asking seasontype=2 with that week number read week 1 of August. Regular season: seasontype=2 as before */
       if(!res.ok) throw new Error('ESPN '+res.status);   /* v5.172 */
       const data = await res.json();
       scoreboardCache[sport]=espnTag(data.events||[], sport);   /* v5.174 */
