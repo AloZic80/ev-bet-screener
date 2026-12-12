@@ -49,6 +49,13 @@ const BOARD=[prop('Nv One','AAA','BBB',20,0.70,0.60), prop('Nv Two','CCC','DDD',
   check('no pick in another game: it falls back to the highest other one, never the opposite of leg 2', fb==='Same Game|O', fb);
   const op=await p.evaluate(()=>{ const ks=window._pkRows.filter(r=>r.name!=='Nv Two'); const keep=window._pkRows; window._pkRows=keep.filter(r=>r.name==='Nv Two'); const nb=pkNextBest(window._pkCards.mine.legs, 0); window._pkRows=keep; return nb?nb.name+'|'+nb.side:null; });
   check('the opposite of another leg (Nv Two Under against leg 2 Nv Two Over) is never offered', op===null, op);
+  /* v5.174 review: with no game known (gameInfo null, no teams), the other side of a leg is still never offered */
+  const unk=await p.evaluate(()=>{ const two=window._pkRows.filter(r=>r.name==='Nv Two'), keep=two.map(r=>({g:r.gameInfo, game:r.game, m:r.matchup}));
+    two.forEach(r=>{ r.gameInfo=null; r.game=''; r.matchup=''; }); const rows=window._pkRows; window._pkRows=rows.filter(r=>r.name==='Nv Two' || r.name==='Nv One' || r.name==='Nv Three');
+    const L=pkLegs(window._pkRows), legs=['nv one|24.5 points|o','nv two|24.5 points|o','nv three|24.5 points|o'].map(k=>L.find(l=>l.key===k));
+    const rel=pkNvRel(legs[1].fz.id, L.find(l=>l.key==='nv two|24.5 points|u').fz.id), nb=pkNextBest(legs, 0);
+    window._pkRows=rows; two.forEach((r,i)=>{ r.gameInfo=keep[i].g; r.game=keep[i].game; r.matchup=keep[i].m; }); return {rel, nb:nb?nb.key:null}; });
+  check('review: game unknown (gameInfo null): the Under of leg 2 is still never offered as Next best', unk.rel==='unknown' && unk.nb===null, unk);
   /* a stale price and no price offer it too */
   answer=(d,i)=>i===2?Object.assign(ok(d),{fetchedAt:new Date(Date.now()-30000).toISOString(), ageMs:30000}):ok(d);
   r=await press('#pkMine .pk-nv-row .pk-nv-slip');

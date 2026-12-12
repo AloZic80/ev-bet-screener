@@ -14822,9 +14822,11 @@ async function pkNovigLeg(id, i, btn){
 function pkNextBest(legs, bi){ try{ const keys=new Set((legs||[]).map(l=>l&&l.key)), idOf=l=>(l && l.fz && l.fz.id)||(l && l.r?pkLegFreeze(l.r).id:null);
     const oI=(legs||[]).filter((l,j)=>j!==bi).map(idOf), allI=(legs||[]).map(idOf);   /* the opposite check counts the refused leg too: its other side is a flip of the bet, not a next best */
     const C=pkLegs(window._pkRows||[]).filter(l=>l && l.r && !l.mo && !l.prior && !l.r.prior && LIVE_BOOK(l.r.book)==='novig' && !keys.has(l.key) && !(l.r.awol || l.r.qGone || l.r.exClosed || l.r.removed)
-      && l.fz && l.fz.p>0 && l.fz.p<1 && l.fz.price>0 && l.fz.price<1 && l.fz.id && l.fz.id.mkt && allI.every(I=>!pkNvClassify([I, l.fz.id]).refuse));
+      && l.fz && l.fz.p>0 && l.fz.p<1 && l.fz.price>0 && l.fz.price<1 && l.fz.id && l.fz.id.mkt && allI.every(I=>!pkNvClassify([I, l.fz.id]).refuse && !pkNvOpp(I, l.fz.id)));   /* v5.174 review: + the other side of a leg whatever the game check says */
     C.sort((a,b)=>b.fz.p-a.fz.p);
     return C.find(l=>oI.every(I=>pkNvRel(I, l.fz.id)==='different')) || C[0] || null; }catch(e){ return null; } }
+/* v5.174 review: the exact other side of a bet, whatever the game relation (unknown included): same player or team, market, period and line, the other side. Hoisted. */
+function pkNvOpp(a, b){ try{ if(!a || !b) return false; return a.kind===b.kind && idWho(a.who)===idWho(b.who) && !!a.mkt && a.mkt===b.mkt && a.period===b.period && a.line===b.line && !!a.side && !!b.side && a.side!==b.side; }catch(e){ return true; } }
 /* v5.174: the Next best line under a refusal, built as elements (names are text, never HTML). Hoisted. */
 function pkNvNextHtml(out, id, legs, i, kind, nb0){ try{ const l=legs[i], nb=nb0||pkNextBest(legs, i), d=document.createElement('div'); d.className='pk-nv-nb';
     const head=pkNovigLegTxt(l,i)+(kind==='noprice'?' has no Novig price right now.':kind==='stale'?' has an old Novig price.':' isn’t at Novig.');
