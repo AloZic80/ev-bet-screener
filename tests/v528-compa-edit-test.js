@@ -4,7 +4,7 @@
 // change without the owner's words is refused; a result set by an import is not changed without the owner naming the bet and the result, then "overrides a result you or your
 // book set"; a picture in the chat goes to the slips job and opens Bet log › Import with the 3 DK trades, and no picture goes into the chat.
 const path=require('path'); const fs=require('fs'); const { chromium } = require('playwright');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+const html=(fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8')).replace('function compaOn(){ return false; }','function compaOn(){ return true; }');   /* v5.173: El Compa is switched off in the app (reversibly); this test checks it as it works when switched back on */
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+'  → '+JSON.stringify(got===undefined?null:got).slice(0,600)); };
 const NOW=Date.parse('2026-11-23T17:00:00Z'), PASSW='pw-secret-528c';
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
