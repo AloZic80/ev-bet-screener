@@ -1,0 +1,56 @@
+// node tests/v5173-ident-fields-test.js [index.html] — v5.173 (money safety, with Worker v3.203): the identity fields the Worker needs to check each automatic order.
+// (1) caPicksBody: every Novig pick carries ident (sport, kind, name, stat, line, side, team, away, home, start, mkt from statCanon, period from statPeriod, smv = STAT_MAP_V), cardPrice = the card's
+//     offeredProb (raw 0..1), cardAt (when the Board loaded it) and smv; a pick whose market the stat table cannot name is NOT marked ap (still listed, nothing else changes);
+// (2) caApQuotes: the lookup that can lead to an order sends unique:true, forOrder:true, mkt, period and smv; a market not in the table is not looked up;
+// (3) Place it for me: its lookup sends unique and forOrder, and the /autobet body carries ident, cardPrice and cardAt; the stake and limit are the card's;
+// (4) Place it for me on a market not in the table sends nothing and says "This market is not in the app’s table: place it by hand."; (5) no page errors.
+const L=require('./v527-jarvis-lib.js'); const {chromium,open,ev}=L;
+let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,900))); };
+const IDF=['sport','kind','name','stat','line','side','team','away','home','start','mkt','period','smv'];
+(async()=>{ const b=await chromium.launch(); try{
+  const X=await open(b,1280); const P=X.p; const errs=[]; P.on('pageerror',e=>errs.push(String(e)));
+  const posts=[], looks=[];
+  await P.route(/\/autobet$/,async rt=>{ posts.push(JSON.parse(rt.request().postData()||'{}')); rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,placed:true,qty:5,price:0.5,cost:2.5})}); });
+  await P.route(/\/live\?/,async rt=>{ const u=new URL(rt.request().url()); let bets=[]; try{ bets=JSON.parse(u.searchParams.get('bets')||'[]'); }catch(e){} bets.forEach(d=>looks.push(d)); const R={}; bets.forEach(d=>{ R[d.id]={ok:true, src:'novig', price:0.6, ref:'M-'+d.name, outcome:'O-'+d.name, at:new Date().toISOString(), fetchedAt:new Date().toISOString(), ageMs:0}; });
+    rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({at:new Date().toISOString(), results:R})}); });
+  P.on('dialog',d=>d.accept());
+  const S=await ev(P,`(()=>{ SY.on=true; SY.key=SY.key||'k'; localStorage.setItem('mbev.autoSend','1'); localStorage.setItem('mbev.autoTabs', JSON.stringify(autoTabIds())); render(lastRows,cfgRead());
+    const nv=lastRows.filter(r=>LIVE_BOOK(r.book)==='novig' && scApproved(r)); return {n:nv.length, auto:autoOn(), smv:(typeof STAT_MAP_V!=='undefined')?STAT_MAP_V:null, names:nv.map(r=>r.name+' · '+r.market)}; })()`);
+  check('setup: approved Novig picks on the Board, Automatic sending on, the stat table version known', S && S.n>=1 && S.auto===true && !!S.smv, S);
+
+  /* (1) the pick list */
+  const B=await ev(P,`(()=>{ for(const r of lastRows){ r._apQ={ref:'M', outcome:'O'}; r._apQAt=Date.now(); } const B=caPicksBody(); const nv=B.picks.filter(p=>p.book==='Novig');
+    return {picks:nv.map(p=>{ const r=lastRows.find(x=>pxKey(x)===p.key); return {key:p.key, ap:p.ap, ident:p.ident||null, cardPrice:p.cardPrice, cardAt:p.cardAt, smv:p.smv, price:p.price, rowP:r?r.offeredProb:null, rowLoad:r?caLoadAt(r):null, stake:p.stake, rowStake:r?r.stake:null, canon:r?statCanon(r.sport, String(r.market).replace(/^[+-]?[\\d.]+\\s+/,'')):null}; })}; })()`);
+  const nv=(B&&B.picks)||[];
+  check('(1) every Novig pick carries ident with sport, kind, name, stat, line, side, team, away, home, start, mkt, period and smv', nv.length>=1 && nv.every(p=>p.ident && IDF.every(k=>k in p.ident) && p.ident.sport && p.ident.away && p.ident.home && !isNaN(Date.parse(p.ident.start)) && p.ident.smv===S.smv), nv);
+  check('(1) ident.mkt is statCanon of the row (null only when the table cannot name it), ident.period is statPeriod', nv.every(p=>p.ident && p.ident.mkt===p.canon && typeof p.ident.period==='string'), nv.map(p=>[p.ident&&p.ident.mkt, p.canon, p.ident&&p.ident.period]));
+  check('(1) cardPrice is the card\'s raw offeredProb, cardAt is when the Board loaded it, smv is STAT_MAP_V; the stake is unchanged', nv.every(p=>p.cardPrice===p.rowP && p.cardPrice===p.price && p.cardAt===p.rowLoad && p.cardAt>0 && p.smv===S.smv && p.stake===p.rowStake), nv);
+  check('(1) a pick whose market the table names is marked for the Autopilot as before', nv.some(p=>p.ap===true && p.ident && p.ident.mkt), nv.map(p=>[p.key, p.ap, p.ident&&p.ident.mkt]));
+  const NM=await ev(P,`(()=>{ const r=lastRows.find(x=>LIVE_BOOK(x.book)==='novig' && scApproved(x)); const k0=pxKey(r), m0=r.market; r.market=m0.replace(/^([+-]?[\\d.]+)\\s+.*$/,'$1 Totally Unknown Stat'); const k1=pxKey(r);
+    r._apQ={ref:'M', outcome:'O'}; r._apQAt=Date.now(); const ok=scApproved(r); const B=caPicksBody(), p=B.picks.find(x=>x.key===k1); r.market=m0; return {ok, p:p?{ap:p.ap, mkt:p.ident?p.ident.mkt:'no ident', stake:p.stake}:null}; })()`);
+  check('(1) a market the table cannot name: still in the list (still approved), NOT marked for the Autopilot', NM && NM.ok===true && NM.p && NM.p.ap===false && NM.p.mkt===null && NM.p.stake>0, NM);
+
+  /* (2) caApQuotes */
+  looks.length=0;
+  const Q=await ev(P,`(async()=>{ const r=lastRows.find(x=>LIVE_BOOK(x.book)==='novig' && scApproved(x)), m0=r.market; const r2=lastRows.filter(x=>LIVE_BOOK(x.book)==='novig' && scApproved(x))[1]||null; const m2=r2?r2.market:null;
+    for(const x of lastRows){ x._apQ=null; x._apQAt=0; } if(r2) r2.market=m2.replace(/^([+-]?[\\d.]+)\\s+.*$/,'$1 Totally Unknown Stat'); await caApQuotes(); if(r2) r2.market=m2; return {name:r.name, bad:r2?r2.name:null}; })()`);
+  const ql=looks.filter(d=>/^q:/.test(d.id));
+  check('(2) the Autopilot lookup sends unique:true, forOrder:true, mkt, period and smv', ql.length>=1 && ql.every(d=>d.unique===true && d.forOrder===true && d.mkt && typeof d.period==='string' && d.smv===S.smv && /:ord$/.test(d.id)), ql);
+  check('(2) a market not in the table is not looked up', !Q.bad || !ql.some(d=>d.name===Q.bad), {Q, names:ql.map(d=>d.name)});
+
+  /* (3) Place it for me */
+  looks.length=0; const n0=posts.length;
+  await ev(P,`(()=>{ render(lastRows,cfgRead()); document.querySelector('#placeCards .sc-place').click(); return 1; })()`); await P.waitForTimeout(1200);
+  const body=posts[n0]||null, pl=looks.filter(d=>/:ord$/.test(d.id));
+  const rowF=await ev(P,`(()=>{ const r=lastRows.find(x=>pxKey(x)===${JSON.stringify(body&&body.key||'')}); return r?{p:r.offeredProb, at:caLoadAt(r), stake:r.stake, lim:jvMax(r)}:null; })()`);
+  check('(3) Place it for me: its Novig lookup sends unique and forOrder with the identity', pl.length===1 && pl[0].unique===true && pl[0].forOrder===true && pl[0].mkt && pl[0].smv===S.smv, pl);
+  check('(3) the /autobet body carries ident (every field), cardPrice and cardAt; stake and limit are the card\'s', body && body.ident && IDF.every(k=>k in body.ident) && body.ident.mkt && rowF && body.cardPrice===rowF.p && body.cardAt===rowF.at && body.stake===rowF.stake && body.limit===rowF.lim, {body, rowF});
+
+  /* (4) not in the table */
+  const n1=posts.length;
+  const NT=await ev(P,`(async()=>{ window._fillOkAt=Date.now()+1; render(lastRows,cfgRead()); const x=document.querySelector('#placeCards .sc-place'), r=lastRows.find(y=>String(y.idx)===x.dataset.idx), m0=r.market;
+    r.market=m0.replace(/^([+-]?[\\d.]+)\\s+.*$/,'$1 Totally Unknown Stat'); x.dataset.pck=pxKey(r); x.click(); await new Promise(z=>setTimeout(z,600)); const s=(x.parentElement.querySelector('.sc-place-say')||{}).textContent||''; r.market=m0; return s; })()`);
+  check('(4) a market not in the table: Place it for me sends nothing and says to place it by hand', posts.length===n1 && NT==='This market is not in the app’s table: place it by hand.', {n:posts.length-n1, NT});
+  check('(5) no page errors', errs.length===0, errs.slice(0,3));
+  await X.p.context().close();
+}catch(e){ fail++; console.log('FAIL crashed: '+(e&&e.stack||e)); } finally{ await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); } })();
