@@ -2454,6 +2454,9 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .board-more-list .bm-tools{display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:2px; padding-top:6px; border-top:1px solid var(--rule)}   /* two by two, so the open list stays short and never covers the bottom tabs */
 .board-more-list .bm-tools button{padding:6px 8px; white-space:nowrap}
 .board-more-list .bm-tools .linkbtn{color:var(--accent)}
+/* v5.173: the Novig parlay slip's answer is several short lines (prices, the combined chance or why there is none, warnings, the fee line) */
+.pk-nv-msg{white-space:pre-line; overflow-wrap:anywhere}
+.pk-nv-fee{margin-top:2px}
 </style>
 </head>
 <body>
@@ -14183,7 +14186,7 @@ function pkLegsPriced(rows,app){   // v3.59: a combo app: legs it offers on the 
     const leg={key:(r.name+'|'+r.market+'|'+(r.side||'')).toLowerCase(), r, p, name:r.name, line:mk?mk[1]:'', stat:mk?mk[2]:(r.market||''), side:r.side||'', book:r.book||'',
       label:r.kind==='prop'?null:betLabel(r), own:true, dfs:'own', mult,
       good:pkAlone(r)||!!r.outlier||!!r.risk||(r.net!=null&&r.net>0), tag:pkAlone(r)?'good alone':r.outlier?'outlier':r.risk?'small risk':(r.net!=null&&r.net>0)?'+EV alone':'', /* v3.64 */ price:fmtOdds(r.offeredRaw), game:String(r.game||r.matchup||'').toUpperCase(), start:(r.gameInfo&&r.gameInfo.startISO)||null,
-      gi:r.gameInfo||null, prior:!!r.prior, sport:r.sport, why:r.pass?'also a single bet on the board':'below the board’s screens', mkt:r.mktProb, model:r.fairProb};
+      gi:r.gameInfo||null, prior:!!r.prior, sport:r.sport, why:r.pass?'also a single bet on the board':'below the board’s screens', mkt:r.mktProb, model:r.fairProb, fz:pkLegFreeze(r) /* v5.173: frozen on the card for the Novig slip */};
     const cur=m.get(leg.key); if(!cur || leg.p*leg.mult>cur.p*cur.mult) m.set(leg.key,leg); });
   return [...m.values()].sort((a,b)=>b.p-a.p); }   // v3.64: most likely first (was the biggest edge, which favoured longshots)
 function pkLegs(rows){ const app=pkState.app, m=new Map(), dk=PK_DFS.key[app];
@@ -14416,7 +14419,7 @@ function pkCard(title,legs,e,id,best){
     '<ul class="pk-legs">'+legs.map(l=>'<li><span>'+esc(l.name)+' <span class="meta">'+esc(pkPick(l))+'</span>'+pkBetTag(l)+(l.own?'':' <span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><b>'+pct(l.p)+'</b></li>').join('')+'</ul>'+   // v3.63: sport, team, game
     pkRetHtml(e, up?e.stake:0)+   // v4.37: Augi's flex partial return, in dollars, for every way it can finish
     (pkPriced(pkState.app)?'':'<div class="meta pk-settle">'+esc(PK_SETTLE)+'</div>')+
-    (up ? '<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+'<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>'+((window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')))?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>':'<button type="button" class="log sm pk-log" data-id="'+id+'">Log this entry</button>')+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'+(pkNovigOk(legs)?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-msg" role="status"></div>':'')   /* v5.172: Open filled Novig slip (by hand only, nothing is ordered) */
+    (up ? '<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+'<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>'+((window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')))?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>':'<button type="button" class="log sm pk-log" data-id="'+id+'">Log this entry</button>')+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'+(pkNovigOk(legs)?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-fee">'+esc(pkNvFeeTxt())+'</div><div class="meta pk-nv-msg" role="status"></div>':'')   /* v5.172: Open filled Novig slip (by hand only, nothing is ordered) */
         : '<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div><div class="pk-act"><button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button></div>')+
   '</div>'; }
 /* v5.172 (owner 2026-12-10: "Work an a Slip Filled for Novig. So it can Pre-fill and i will bet on it. Remember that those are the Most Likely to win, which are bets that alone i wouldnt bet, but yes in a parlay. No autobet, just prefilled.").
@@ -14426,6 +14429,43 @@ function novigParlayUrl(ids, phone){ if(!Array.isArray(ids) || ids.length<2 || i
   return (phone?'novigapp://events/':'https://novig.com/events/')+ids.map(x=>encodeURIComponent(String(x))).join(',')+'/novig'; }
 function pkNovigOk(legs){ try{ return /^novig$/i.test(String(pkState.app||'').trim()) && Array.isArray(legs) && legs.length>0 && legs.every(l=>l && l.r && !l.mo && LIVE_BOOK(l.r.book)==='novig'); }catch(e){ return false; } }
 function pkNovigLegTxt(l, i){ let pk=''; try{ pk=pkPick(l); }catch(e){} return 'Leg '+(i+1)+' ('+String(l&&l.name||'?')+(pk?', '+pk:'')+')'; }
+/* v5.173 (money safety, scope settled with El Consultor 2026-12-11, owner: "Leeeeees GOooo"): a bet's identity in fields, the same for the parlay slip, the pick list and Place it for me.
+   smCanon/smPeriod/smNested/smVer read the shared stat table (statCanon, statPeriod, statNested, STAT_MAP_V, a byte copy of the Worker's); anything they cannot read is null (fail closed). Hoisted. */
+function smCanon(sport, t){ try{ return (typeof statCanon==='function')?(statCanon(sport, t)||null):null; }catch(e){ return null; } }
+function smPeriod(t){ try{ return (typeof statPeriod==='function')?(statPeriod(t)||null):null; }catch(e){ return null; } }
+function smNested(a, b){ try{ return (typeof statNested==='function')?!!statNested(a, b):false; }catch(e){ return false; } }
+function smVer(){ try{ return (typeof STAT_MAP_V!=='undefined')?STAT_MAP_V:null; }catch(e){ return null; } }
+function idTeams(r){ try{ const G=giTeamsOf(r); if(G) return [normAbbr(G[0].abbr), normAbbr(G[1].abbr)]; return teamsOf(r.game)||teamsOf(r.matchup)||null; }catch(e){ return null; } }
+function idWho(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,''); }
+function betIdent(r){ try{ const kind=GL_KINDS.test(r.kind||'')?r.kind:'prop', mk=String(r.market||'').match(/^([+-]?[\d.]+)\s+(.*)$/), line=mk?parseFloat(mk[1]):null, stat=mk?mk[2]:String(r.market||''), T=idTeams(r);
+    const team=kind==='spread'||kind==='moneyline'?(glTeam(r)||normAbbr(r.team||r.name)):null, sd=sideOf(r)||'';
+    return {sport:String(r.sport||'').toUpperCase(), kind, who:kind==='prop'?String(r.name||''):(kind==='total'?'':String(team||'')), mkt:kind==='prop'?smCanon(r.sport, stat):kind, period:smPeriod(kind==='prop'?stat:String(r.market||'')), stat,
+      line:(line!=null && isFinite(line))?line:null, side:kind==='prop'||kind==='total'?sd:String(team||''), away:T?T[0]:null, home:T?T[1]:null, startISO:(r.gameInfo&&r.gameInfo.startISO)||r.start||null, eventId:(r.gameInfo&&r.gameInfo.eventId)?String(r.gameInfo.eventId):null, smv:smVer()}; }catch(e){ return null; } }
+/* v5.173: what a slip leg froze when its card was drawn: La Contadora's conservative chance (actProb, the chance the Parlays tab prices with) and when the Board loaded it, the card price (offeredProb), the math version, the identity and the stat table version */
+function pkLegFreeze(r){ const p=+r.actProb, q=+r.offeredProb; let la=null; try{ la=caLoadAt(r)||null; }catch(e){ la=null; } return {p:(r.actProb!=null && isFinite(p) && p>0 && p<1)?p:null, pAt:la, price:(r.offeredProb!=null && isFinite(q) && q>0 && q<1)?q:null, at:Date.now(), mv:SCREENER_VERSION, smv:smVer(), id:betIdent(r)}; }
+const PK_NV_AGE_MS=15000, PK_NV_TO_MS=10000;   /* v5.173: a leg's Novig price may be at most 15 s old (Worker clock); the one /live request gets 10 s */
+function pkNvFeeTxt(){ return 'Novig sets the final parlay price and fee · check the price, fee, stake and payout before placing'; }
+/* v5.173: how fresh a leg's price is, by the Worker's clock: fetchedAt (when that leg's book was really read) and ageMs; reply = the reply's own time. Returns the age in ms, or a reason it is not proven. */
+function pkNvAge(q, replyAt){ const tm=x=>typeof x==='number'?x:(typeof x==='string' && x?Date.parse(x):NaN); const f=tm(q&&q.fetchedAt), a=q?Number(q.ageMs):NaN, ref=tm((q&&q.at)||replyAt);
+  if(!q || q.fetchedAt==null || q.ageMs==null || !isFinite(f) || !isFinite(a)) return {bad:'missing'}; if(a<0) return {bad:'future'}; if(!isFinite(ref)) return {bad:'missing'}; if(f>ref) return {bad:'future'};
+  const age=Math.max(a, ref-f); return age>PK_NV_AGE_MS?{bad:'old', age}:{age}; }
+/* v5.173: how two legs relate. Same game: the same event id, else the same league, the same two teams (either order) and starts within 90 minutes. Different: shown by event ids or by full facts. Anything else: unknown (never counted as different). */
+function pkNvRel(a, b){ if(!a || !b) return 'unknown'; const t=x=>Date.parse(x||''), full=x=>!!(x.sport && x.away && x.home && isFinite(t(x.startISO)));
+  const ea=a.nvEvent||null, eb=b.nvEvent||null; if(ea && eb && String(ea)===String(eb)) return 'same';
+  const fa=full(a), fb=full(b);
+  if(fa && fb && a.sport===b.sport && [a.away,a.home].sort().join('|')===[b.away,b.home].sort().join('|') && Math.abs(t(a.startISO)-t(b.startISO))<=90*60e3) return 'same';
+  if(a.eventId && b.eventId && String(a.eventId)===String(b.eventId)) return 'same';
+  if(ea && eb) return 'different'; if(a.eventId && b.eventId) return 'different'; if(fa && fb) return 'different'; return 'unknown'; }
+/* v5.173: the legs of one slip, pair by pair. An exact opposite (same game, same player or team, same market, period and line, the other side) is refused; same game, same player, nested markets and an unknown game are warnings and leave no combined chance. Pure. */
+function pkNvClassify(I){ const warn=[], why=[]; let refuse=null, indep=true; const n=(I||[]).length, opp=(x,y)=>{ const S={O:'U',U:'O'}; return S[x]===y; };
+  for(let i=0;i<n;i++){ for(let j=i+1;j<n;j++){ const a=I[i], b=I[j], L='Legs '+(i+1)+' and '+(j+1), rel=pkNvRel(a,b);
+    if(a && b && rel==='same' && a.mkt && a.mkt===b.mkt && a.period===b.period){
+      if((a.kind==='prop' && idWho(a.who)===idWho(b.who) && a.line===b.line && opp(a.side,b.side)) || (a.kind==='total' && a.line===b.line && opp(a.side,b.side)) || (a.kind==='moneyline' && a.side && b.side && a.side!==b.side) || (a.kind==='spread' && a.side && b.side && a.side!==b.side && a.line!=null && b.line!=null && a.line===-b.line)){ if(!refuse) refuse=L+' are the two sides of the same bet.'; continue; } }
+    if(rel==='unknown'){ indep=false; warn.push(L+': the app cannot tell whether they are the same game.'); why.push('the game of '+L.toLowerCase()+' cannot be checked'); continue; }
+    if(rel==='same'){ indep=false; warn.push(L+': same game, so their results can move together.'); why.push(L.toLowerCase()+' are in the same game'); }
+    if(a && b && a.kind==='prop' && b.kind==='prop' && idWho(a.who) && idWho(a.who)===idWho(b.who)){ indep=false; warn.push(L+': same player.'); why.push(L.toLowerCase()+' are the same player');
+      if(a.mkt && b.mkt && a.period===b.period && smNested(a.mkt, b.mkt)){ warn.push(L+': one market is part of the other.'); why.push(L.toLowerCase()+' are nested markets'); } } } }
+  return {refuse, warn, why, indep}; }
 async function pkNovigSlip(id, btn){
   const card=btn?btn.closest('.pk-card'):null, out=card?card.querySelector('.pk-nv-msg'):null, phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
   const say=(t,bad)=>{ if(out){ out.textContent=t; out.style.color=bad?'var(--out)':''; } };
@@ -14433,23 +14473,35 @@ async function pkNovigSlip(id, btn){
   let w=null; const stop=t=>{ try{ if(w) w.close(); }catch(e){} say(t+' Nothing was opened.', true); return false; };
   if(legs.length<2 || legs.length>20) return stop('Novig takes a parlay of 2 to 20 legs; this slip has '+legs.length+'.');
   const bad=legs.findIndex(l=>!(l && l.r && LIVE_BOOK(l.r.book)==='novig')); if(bad>=0) return stop(pkNovigLegTxt(legs[bad],bad)+' is not a Novig price.');
+  const FZ=legs.map(l=>(l && l.fz && typeof l.fz==='object')?l.fz:pkLegFreeze(l.r));   /* v5.173: what each leg froze on the card (a leg drawn without it is frozen now) */
+  for(let i=0;i<legs.length;i++){ if(!(FZ[i] && FZ[i].price>0 && FZ[i].price<1)) return stop(pkNovigLegTxt(legs[i],i)+': the card has no saved price for it, so Novig’s price cannot be checked against it.'); }   /* v5.173: no card price = no 8-point check = refused */
+  for(let i=0;i<legs.length;i++){ const I=FZ[i].id; if(!(I && I.mkt)) return stop(pkNovigLegTxt(legs[i],i)+': this market is not in the app’s table, so the app cannot prove which Novig market it is. Build this slip by hand at Novig.'); }   /* v5.173: identity not proven = refused */
   const descs=[]; for(let i=0;i<legs.length;i++){ const d=liveDesc(Object.assign(rowAsBet(legs[i].r),{id:'pknv:'+i+':'+legs[i].r.idx}));   /* the same description every live read uses; unique:true asks the Worker to refuse when two markets match */
-    if(!d) return stop(pkNovigLegTxt(legs[i],i)+': the app cannot describe this bet to Novig (its game is not known).'); descs.push(Object.assign({}, d, {unique:true})); }
+    if(!d) return stop(pkNovigLegTxt(legs[i],i)+': the app cannot describe this bet to Novig (its game is not known).'); const I=FZ[i].id; descs.push(Object.assign({}, d, {unique:true, mkt:I.mkt, period:I.period, smv:I.smv})); }   /* v5.173: + the canonical market, period and table version */
   if(!phone){ try{ w=slipWindow(); }catch(e){ w=null; } }   /* open now, still inside the press (pop-up blockers); pointed once every leg is checked, closed again when one is not */
   const label=btn?btn.textContent:''; if(btn){ btn.disabled=true; btn.textContent='Checking Novig…'; } say('Checking every leg at Novig…');
-  let R=null, why='';
-  try{ const res=await fetch(API_BASE+'/live?bets='+encodeURIComponent(JSON.stringify(descs)),{headers:apiHeaders()}); if(res.ok) R=((await res.json())||{}).results||null; else why='HTTP '+res.status+(res.status===401?' (wrong or missing passphrase)':''); }catch(e){ why='no answer'; }
+  let R=null, RA=null, why='';
+  try{ await withTO(async sig=>{ const res=await fetch(API_BASE+'/live?bets='+encodeURIComponent(JSON.stringify(descs)),{headers:apiHeaders(), ...(sig?{signal:sig}:{})}); if(res.ok){ const J=(await res.json())||{}; R=J.results||null; RA=J.at||null; } else why='HTTP '+res.status+(res.status===401?' (wrong or missing passphrase)':''); }, PK_NV_TO_MS); }catch(e){ R=null; why=(e && e.timeout)?'no answer in '+Math.round(PK_NV_TO_MS/1000)+' s':'no answer'; }   /* v5.173: a 10 s limit; a timeout or any failure stops the whole slip */
   if(btn){ btn.disabled=false; btn.textContent=label||'Open filled Novig slip'; }
   if(!R) return stop('Novig could not be asked ('+(why||'no answer')+').');
-  const ids=[];
+  const ids=[], P=[];
   for(let i=0;i<legs.length;i++){ const l=legs[i], q=R[descs[i].id], note=q&&q.note?String(q.note).replace(/^Novig:\s*/i,''):'';
     if(!q || !q.outcome) return stop(pkNovigLegTxt(l,i)+': Novig did not find this market'+(note?' ('+note+')':'')+'.');
     if(!q.ok || !(typeof q.price==='number' && q.price>0 && q.price<1)) return stop(pkNovigLegTxt(l,i)+': Novig has no price for it right now'+(note?' ('+note+')':'')+'.');
-    const p0=+l.r.offeredProb; if(p0>0 && Math.abs(q.price-p0)>SLIP_GUARD) return stop(pkNovigLegTxt(l,i)+': Novig says '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'%. It may be another market: check the leg.');   /* the slip guard, both ways, as every slip link */
+    const ag=pkNvAge(q, RA); if(ag.bad) return stop(pkNovigLegTxt(l,i)+': '+(ag.bad==='old'?'Novig price is '+Math.round(ag.age/1000)+' s old, read again.':ag.bad==='future'?'Novig price has a read time in the future, read again.':'Novig did not say when it read this price, read again.'));   /* v5.173: at most 15 s old by the Worker clock */
+    const p0=FZ[i].price; if(Math.abs(q.price-p0)>SLIP_GUARD) return stop(pkNovigLegTxt(l,i)+': Novig says '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'%. It may be another market: check the leg.');   /* the slip guard, both ways, as every slip link */   /* v5.173: always checked (the card price is required above) */
     const k=ids.indexOf(String(q.outcome)); if(k>=0) return stop(pkNovigLegTxt(l,i)+' is the same Novig market as leg '+(k+1)+'.');
-    ids.push(String(q.outcome)); }
+    ids.push(String(q.outcome)); P.push(q.price); }
+  const C=pkNvClassify(FZ.map((z,i)=>Object.assign({}, z.id, {nvEvent:(R[descs[i].id]&&(R[descs[i].id].eventId||null))||null})));   /* v5.173: Novig event id when the Worker gives one */
+  if(C.refuse) return stop(C.refuse+' Novig would not pay both: remove one.');
   const url=novigParlayUrl(ids, phone); if(!url) return stop('Novig takes a parlay of 2 to 20 legs; '+ids.length+' could be read.');
-  say('Novig slip is open with '+ids.length+' legs. Type the amount and check Novig’s parlay price before you place. Nothing is placed for you.');
+  const prod=P.reduce((x,y)=>x*y,1), allP=FZ.every(z=>z.p>0 && z.p<1);
+  const lines=['Novig slip is open with '+ids.length+' legs. Type the amount and check Novig’s parlay price before you place. Nothing is placed for you.',
+    'Product of fresh single prices: '+(prod*100).toFixed(1)+'% · indicative cost, not Novig’s parlay quote'];
+  if(C.indep && allP) lines.push('Estimated joint chance if the legs are independent: '+(FZ.reduce((x,z)=>x*z.p,1)*100).toFixed(1)+'%');
+  else lines.push('No combined chance: '+(C.why.length?C.why.slice(0,3).join('; '):'a leg has no saved La Contadora chance')+'.');
+  C.warn.forEach(t=>lines.push('⚠ '+t)); lines.push(pkNvFeeTxt());
+  say(lines.join('\n'));   /* v5.173 */
   if(phone){ slipReady(url, 'novig', null); return true; }   /* a real link tap on the bar, so iOS hands it to the Novig app */
   if(w) w.location.href=url; else window.open(url,'_blank'); return true; }
 function renderParlays(){
