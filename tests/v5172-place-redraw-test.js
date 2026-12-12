@@ -26,6 +26,8 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('(1) "Placed at Novig" is written on the card that is on the page, and its button is off', after && /^Placed at Novig: \$/.test(after.say) && after.off===true && after.same===false, after);
 
   /* ---------- (2): a second press of the same pick while the first is being sent ---------- */
+  const synced=()=>ev(P,`(()=>{ window._fillOkAt=Date.now()+1; return 1; })()`);   /* v5.173: Placed holds the button until the next read of your fills; each scenario below starts after one */
+  await synced();
   const g2=hold(), n2=posts.length;
   await ev(P,`(()=>{ render(lastRows,cfgRead()); window._b0=${live}; window._b0.click(); return 1; })()`); await P.waitForTimeout(400);
   await ev(P,`(()=>{ render(lastRows,cfgRead()); const x=${live}; x.disabled=false; x.click(); return 1; })()`); await P.waitForTimeout(400);
@@ -35,6 +37,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   check('(2) the order was sent once, and the live card then says Placed', posts.length===n2+1 && /^Placed at Novig/.test((await ev(P,liveSay)).say), posts.length-n2);
 
   /* ---------- (3): a refused order with a redraw during the wait ---------- */
+  await synced();
   answer={ok:true, placed:false, reason:'price_moved'}; const g3=hold();
   await ev(P,`(()=>{ render(lastRows,cfgRead()); window._b0=${live}; window._b0.click(); return 1; })()`); await P.waitForTimeout(400);
   await ev(P,`(()=>{ render(lastRows,cfgRead()); const x=${live}; x.disabled=true; return 1; })()`);   /* the redrawn button as if it had been switched off while sending */
@@ -46,6 +49,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   answer={ok:true,placed:true,qty:5,price:0.5,cost:2.5};
 
   /* ---------- (4): the refusals before the confirm still refuse ---------- */
+  await synced();
   const n0=posts.length;
   const notAp=await ev(P,`(async()=>{ render(lastRows,cfgRead()); const x=${live}, r=lastRows.find(y=>String(y.idx)===x.dataset.idx); r.removed=true; x.click(); await new Promise(z=>setTimeout(z,300)); const s=(x.parentElement.querySelector('.sc-place-say')||{}).textContent||''; r.removed=false; return s; })()`);
   check('(4) a card that stopped being approved sends nothing and says so', posts.length===n0 && /not APPROVED/.test(notAp), {n:posts.length-n0, notAp});
