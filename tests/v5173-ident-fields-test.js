@@ -56,7 +56,7 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   /* (6) Jarvis "Auto bet" (a real-order path): the same identity, refusal and time limit as Place it for me */
   const jvOpen=async()=>{ await ev(P,`(()=>{ window._fillOkStart=Date.now()+1; localStorage.removeItem('mbev.jarvisRun'); window._jvRunMem=null; jvClose(true); window._jvWasOpen=false; jvTick(); return 1; })()`); await P.waitForTimeout(300);
     return ev(P,`(()=>{ const b=document.querySelector('#jvPop .jv-auto'); return b?{txt:b.textContent.trim(), k:(window._jvCur||{}).k||null}:null; })()`); };
-  const jvMsg=`(()=>({msg:(document.querySelector('#jvPop .jv-msg')||{}).textContent||'', off:!!(document.querySelector('#jvPop .jv-auto')||{}).disabled, lock:(window._jvSending?window._jvSending.size:0)}))()`;
+  const jvMsg=`(()=>({msg:(document.querySelector('#jvPop .jv-msg')||{}).textContent||'', off:!!(document.querySelector('#jvPop .jv-auto')||{}).disabled, lock:SC_SENDING.size}))()`;
   const J0=await jvOpen();
   check('(6) setup: the Jarvis pop-up shows Auto bet for an approved Novig pick', !!(J0 && /^Auto bet/.test(J0.txt)), J0);
   looks.length=0; const n6=posts.length;
@@ -72,6 +72,14 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   await ev(P,`(()=>{ try{ SC_TO_MS=700; }catch(e){} document.querySelector('#jvPop .jv-auto').click(); return 1; })()`); await P.waitForTimeout(1800);
   const J8=await ev(P,jvMsg); hangOrder=false; await ev(P,`(()=>{ try{ SC_TO_MS=10000; }catch(e){} return 1; })()`);
   check('(6) the order gets no answer in time: the lock is let go, it says it may have been placed, the button stays off', posts.length===n8+1 && J8 && J8.lock===0 && /may have been placed/.test(J8.msg) && J8.off===true, {n:posts.length-n8, J8});
+  /* (6b) review: Jarvis and Place it for me share ONE lock and ONE hold, by the pick key */
+  const fk=`((pk)=>{ document.querySelectorAll('.fakeCardX').forEach(x=>x.remove()); const r=lastRows.find(x=>pxKey(x)===pk); const w=document.createElement('div'); w.className='fakeCardX'; w.innerHTML=placeCardHtml(r,cfgRead(),{}); document.body.appendChild(w); return w.querySelector('.sc-place'); })`;
+  const J9=await ev(P,`(()=>{ const k=pxKey(jvCurRow(window._jvCur)); const b=${fk}(k); return {k, off:b?b.disabled:null, txt:b?b.textContent.trim():null}; })()`);
+  check('(6b) after the Jarvis timeout, Place it for me for the same pick is held too ("Sent, no answer") until the next sync', J9 && J9.off===true && J9.txt==='Sent, no answer', J9);
+  await jvOpen(); hangOrder=true; const n10=posts.length;
+  const J10=await ev(P,`(async()=>{ try{ SC_TO_MS=1500; }catch(e){} const k=pxKey(jvCurRow(window._jvCur)); const b=${fk}(k); b.click(); await new Promise(z=>setTimeout(z,400)); document.querySelector('#jvPop .jv-auto').click(); await new Promise(z=>setTimeout(z,300)); const m=(document.querySelector('#jvPop .jv-msg')||{}).textContent||''; return {k, m}; })()`);
+  await P.waitForTimeout(1800); hangOrder=false; await ev(P,`(()=>{ try{ SC_TO_MS=10000; }catch(e){} return 1; })()`);
+  check('(6b) while Place it for me is sending a pick, Jarvis Auto bet for the same pick sends nothing ("Already sending this one.")', posts.length===n10+1 && J10 && /Already sending this one\./.test(J10.m), {n:posts.length-n10, J10});
   /* (7) review: only what the Worker can order is marked: a prop whose stat has no Novig market code stays bettable by hand */
   const n9=posts.length;
   const K=await ev(P,`(async()=>{ window._fillOkStart=Date.now()+1; const keep=STAT_MAP.fb_rec_yds.novig.slice(); STAT_MAP.fb_rec_yds.novig.length=0; try{
