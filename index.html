@@ -2530,6 +2530,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .pk-nv-leg:disabled{opacity:.5; cursor:wait}
 .pk-nv-nb{margin-top:6px; color:var(--ink); white-space:normal; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
 .pk-nv-nb button{margin:0}
+.pk-dep-warn{background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn); border-radius:8px; padding:6px 10px; font-size:13px; font-weight:600}
 @media (max-width:700px){ .pk-strip .pk-chips{grid-template-columns:1fr} .pk-strip .pk-s1 .pk-act{margin-left:0; justify-content:flex-start} .pk-strip .pk-s3 .pk-ret{min-width:0; width:100%} }
 </style>
 </head>
@@ -14615,10 +14616,12 @@ function pkPaysTxt(arr){ return 'pays '+pkX(arr[0])+(arr[1]?', '+pkX(arr[1])+' w
    text for a note, a chat or the app's search. Copying places nothing. The payouts are the app's table (Payouts), or the legs' odds multiplied. */
 function pkRetRows(e,stake){ const n=e.n, rows=[]; for(let k=n;k>=0;k--){ const m=pkMult(e.arr,n,k); if(!(m>0) && k<n) continue; rows.push({k, m, p:e.d[k]||0, pay:stake*m}); }
   const lose=1-rows.reduce((t,r)=>t+(r.m>0?r.p:0),0); return {rows, lose}; }
-function pkRetHtml(e,stake){ if(!e||!e.arr) return ''; const R=pkRetRows(e,stake), n=e.n;
-  return '<table class="pk-ret" aria-label="What it pays"><tbody>'+R.rows.map(r=>'<tr><td>'+(r.k===n?'All '+n+' hit':r.k+' of '+n+' hit')+'</td><td class="num pk-ret-m">'+pkX(r.m)+'</td><td class="num pk-ret-pay" data-m="'+r.m+'">$'+r.pay.toFixed(2)+'</td><td class="num meta">'+pct(r.p)+'</td></tr>').join('')+
-    '<tr class="pk-ret-lose"><td>Less than that</td><td class="num">0x</td><td class="num">$0.00</td><td class="num meta">'+pct(R.lose)+'</td></tr></tbody></table>'; }
-function pkDraftText(id,stake){ const c=(window._pkCards||{})[id]; if(!c) return ''; const e=c.e, L=c.legs, n=L.length, app=pkState.app, R=pkRetRows(e,stake);
+function pkRetHtml(e,stake,noP){ if(!e||!e.arr) return ''; const R=pkRetRows(e,stake), n=e.n;   /* v5.174: noP = legs that move together: what it pays, never how often */
+  return '<table class="pk-ret" aria-label="What it pays"><tbody>'+R.rows.map(r=>'<tr><td>'+(r.k===n?'All '+n+' hit':r.k+' of '+n+' hit')+'</td><td class="num pk-ret-m">'+pkX(r.m)+'</td><td class="num pk-ret-pay" data-m="'+r.m+'">$'+r.pay.toFixed(2)+'</td>'+(noP?'':'<td class="num meta">'+pct(r.p)+'</td>')+'</tr>').join('')+
+    '<tr class="pk-ret-lose"><td>Less than that</td><td class="num">0x</td><td class="num">$0.00</td>'+(noP?'':'<td class="num meta">'+pct(R.lose)+'</td>')+'</tr></tbody></table>'; }
+function pkDraftText(id,stake){ const c=(window._pkCards||{})[id]; if(!c) return ''; const e=c.e, L=c.legs, n=L.length, app=pkState.app, R=pkRetRows(e,stake), dep=pkDepOf(L);   /* v5.174: dep = no combined chance or return in the draft */
+  if(dep) return [pkAppLabel(app)+' · combo (the legs’ odds multiplied) · '+n+' picks · draft (check every line in the app)'].concat(L.map((l,i)=>(i+1)+'. '+l.name+' '+pkPick(l)+' — '+pct(l.p)+' to hit · '+pkWhere(l)),
+    ['Stake $'+stake.toFixed(2)], R.rows.map(r=>(r.k===n?'All '+n+' hit':r.k+' of '+n+' hit')+': $'+r.pay.toFixed(2)+' ('+pkX(r.m)+')'), ['⚠ '+pkDepTxt(dep), 'Not placed. Place it in the app, then press Log this entry.']).join('\n');
   const kind=pkPriced(app)?'combo (the legs’ odds multiplied)':(pkState.play==='flex'?'Flex':'Power');
   return [pkAppLabel(app)+' · '+kind+' · '+n+' picks · draft (check every line in the app)'+(pkProvisional(L)?' · the EV holds only if every line matches':'')].concat(
     L.map((l,i)=>(i+1)+'. '+l.name+' '+pkPick(l)+' — '+pct(l.p)+' to hit · '+pkWhere(l)),
@@ -14632,21 +14635,30 @@ function pkCopyText(txt,done){ const ok=()=>done(true), fb=()=>{ try{ const ta=d
    its EV and stake hold only if every line matches, and Log this entry asks once that you checked. Every pick'em entry says that ties, DNPs and cancelled
    players follow the app's rules (the EV assumes plain wins and losses). A model-only pick can be added by hand, with a warning; the entry is never best. */
 const PK_SETTLE='Ties, DNPs and cancelled players follow this app’s rules, not sportsbook push rules. The EV shown assumes every pick settles as a plain win or loss; a reboot or a smaller entry can change the payout.';
+/* v5.174 (owner, agreed): a Novig entry whose legs are in the same game, the same player, nested markets or a game the app cannot check (pkNvClassify, the slip's own test, on the
+   identities frozen on the card) shows the warning and NO combined chance, no "All N hit X%", no expected return and no "Best for your bankroll": its legs move together, the math here
+   counts them as independent. Verified different games keep what is shown. Hoisted. */
+function pkDepOf(legs){ try{ if(!pkNovigOk(legs)) return null; const C=pkNvClassify(legs.map(l=>(l.fz && l.fz.id)||pkLegFreeze(l.r).id)); return (C.indep && !C.refuse)?null:C; }catch(e){ return {refuse:null, warn:['The app cannot check how these legs relate.'], why:[], indep:false}; } }
+function pkDepTxt(C){ if(!C) return ''; if(C.refuse) return C.refuse+' Novig would not pay both: remove one.';
+  const K=[['same game','are in the same game'],['same player','are the same player'],['part of the other','have one market inside the other'],['cannot tell','have a game the app cannot check']], g={}, list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  (C.warn||[]).forEach(t=>{ const m=String(t).match(/^Legs (\d+) and (\d+):/), k=[K[3],K[2],K[1],K[0]].find(x=>String(t).indexOf(x[0])>=0);   /* "cannot tell whether they are the same game" is checked first */ if(!m || !k) return; const S=g[k[1]]=g[k[1]]||new Set(); S.add(+m[1]); S.add(+m[2]); });
+  const parts=K.filter(k=>g[k[1]]).map(k=>'Legs '+list([...g[k[1]]].sort((a,b)=>a-b))+' '+k[1]);
+  return (parts.length?parts.join('; ')+'.':'The app cannot check how these legs relate.')+' They can move together, so no combined chance or return is shown.'; }
 function pkProvisional(legs){ return !pkPriced(pkState.app) && (legs||[]).some(l=>l && l.dfs==='unknown'); }
 function pkCard(title,legs,e,id,best){
   const lo=0.45, hi=0.75, pos=x=>Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100)).toFixed(1)+'%';
-  const up=e.ev>0, prov=pkProvisional(legs), moL=(legs||[]).filter(l=>l.mo), ifm=prov?' if every line matches':'';
-  if(moL.length) best=false;
-  return '<div class="pk-card'+(best?' best':'')+(up?'':' neg')+'" data-id="'+id+'">'+   // v4.37: the card knows its entry (Copy draft, the payout table)
+  const dep=pkDepOf(legs), up=dep?true:e.ev>0, prov=pkProvisional(legs), moL=(legs||[]).filter(l=>l.mo), ifm=prov?' if every line matches':'';   /* v5.174: dep = legs that move together (no combined numbers, no Skip verdict from them) */
+  if(moL.length || dep) best=false;
+  return '<div class="pk-card'+(best?' best':'')+(up?'':' neg')+(dep?' pk-dep':'')+'" data-id="'+id+'">'+   // v4.37: the card knows its entry (Copy draft, the payout table)
     '<div class="pk-h"><b>'+esc(title)+'</b><span class="meta">'+esc(pkPaysTxt(e.arr))+'</span></div>'+
     (best?(prov?'<div class="pk-best prov" title="The best of these entries only if the app has every line shown: check the lines marked check line">PROVISIONAL BEST · check that the app has this exact line</div>':'<div class="pk-best" title="Of these entries, this one grows your bankroll most at its suggested stake: the return weighed against how often it loses">Best for your bankroll</div>'):'')+
     (moL.length?'<div class="pk-mo-warn" role="note">⚠ '+moL.map(l=>esc(l.name)).join(', ')+': model only, no market check. Not a recommended entry.</div>':'')+
     '<div class="pk-calm">'+(e.be!=null?'Needs '+pct(e.be)+' a pick to break even · these average '+pct(e.avg)+' (model)':'These average '+pct(e.avg)+' (model)')+'</div>'+   /* v5.14 (Las Karens 11/15, owner): the calm headline; the expected return stays below it, small, not in big green */
-    '<div class="pk-ev '+(up?'up':'down')+dCls(e.ev)+'">'+(up?'+':'−')+(Math.abs(e.ev)*100).toFixed(1)+'%<small> expected return'+ifm+'</small></div>'+ /* v5.04: ▲/▼ on the parlay expected return */
+    (dep?'<div class="pk-dep-warn" role="note">⚠ '+esc(pkDepTxt(dep))+'</div>':'<div class="pk-ev '+(e.ev>0?'up':'down')+dCls(e.ev)+'">'+(e.ev>0?'+':'−')+(Math.abs(e.ev)*100).toFixed(1)+'%<small> expected return'+ifm+'</small></div>')+ /* v5.04: ▲/▼ on the parlay expected return */   /* v5.174: none for legs that move together */
     '<div class="pk-meter" role="img" aria-label="Picks average '+pct(e.avg)+', break-even '+(e.be!=null?pct(e.be):'n/a')+'"><i style="width:'+pos(e.avg)+'"></i>'+(e.be!=null?'<b style="left:'+pos(e.be)+'"></b>':'')+'</div>'+
-    '<div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'. All '+e.n+' hit '+pct(e.pAll)+' of the time'+(e.pAll>0?' (about 1 in '+Math.max(1,Math.round(1/e.pAll))+')':'')+'.</div>'+   // v3.64
+    '<div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'.'+(dep?'':' All '+e.n+' hit '+pct(e.pAll)+' of the time'+(e.pAll>0?' (about 1 in '+Math.max(1,Math.round(1/e.pAll))+')':'')+'.')+'</div>'+   // v3.64
     '<ul class="pk-legs">'+legs.map(l=>'<li><span>'+esc(l.name)+' <span class="meta">'+esc(pkPick(l))+'</span>'+pkBetTag(l)+(l.own?'':' <span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><b>'+pct(l.p)+'</b></li>').join('')+'</ul>'+   // v3.63: sport, team, game
-    pkRetHtml(e, up?e.stake:0)+   // v4.37: Augi's flex partial return, in dollars, for every way it can finish
+    pkRetHtml(e, e.ev>0?e.stake:0, !!dep)+   // v4.37: Augi's flex partial return, in dollars, for every way it can finish
     (pkPriced(pkState.app)?'':'<div class="meta pk-settle">'+esc(PK_SETTLE)+'</div>')+
     (up ? '<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+'<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>'+((window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')))?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>':'<button type="button" class="log sm pk-log" data-id="'+id+'">Log this entry</button>')+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'+(pkNovigOk(legs)?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-fee">'+esc(pkNvFeeTxt())+'</div><div class="meta pk-nv-msg" role="status"></div>':'')   /* v5.172: Open filled Novig slip (by hand only, nothing is ordered) */
         : '<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div><div class="pk-act"><button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button></div>')+
@@ -14655,7 +14667,7 @@ function pkCard(title,legs,e,id,best){
    (1) Your N picks, what it pays, what it needs a pick, the stake, Copy draft and Log; (2) the legs side by side (one per row under 700 px); (3) what it pays each way and the warnings.
    Same classes as a card (pk-card, pk-h, pk-ev, pk-ret, pk-act, pk-stake), so Copy draft, Log this entry and the payout table work as before. Hoisted. */
 function pkMineStrip(title,legs,e,id){
-  const up=e.ev>0, prov=pkProvisional(legs), moL=(legs||[]).filter(l=>l.mo), ifm=prov?' if every line matches':'';
+  const dep=pkDepOf(legs), up=dep?true:e.ev>0, prov=pkProvisional(legs), moL=(legs||[]).filter(l=>l.mo), ifm=prov?' if every line matches':'';   /* v5.174: dep, as on the cards */
   const need=e.be!=null?'needs '+pct(e.be)+' a pick':'picks average '+pct(e.avg);
   const isLogged=!!(window._pkLogged&&window._pkLogged.has(legs.map(l=>l.key).sort().join('+')));
   const logB=isLogged?'<button type="button" class="log sm pk-log pk-logged" data-id="'+id+'" disabled>✓ Logged</button> <span class="pk-logged-msg">In the Bet log. <button type="button" class="linkbtn pk-see-log">See it ›</button></span>'
@@ -14667,9 +14679,10 @@ function pkMineStrip(title,legs,e,id){
   const nv=pkNovigOk(legs), chip=(l,i)=>'<li class="pk-chip"><div class="pk-chip-a"><b>'+esc(l.name)+'</b><b class="pk-chip-p">'+pct(l.p)+'</b></div>'+
     '<div class="pk-chip-b"><span class="pk-chip-m">'+esc(pkPick(l))+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><span class="pk-chip-x">'+(l.own?'':'<span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+(nv?pkNvLegBtn(id,i,l):'')+'</span></div>'+pkBetTag(l)+'</li>';   /* v5.174: + the Novig logo link of this one leg */
   const s2='<ul class="pk-legs pk-chips">'+legs.map(chip).join('')+'</ul>';
-  const s3='<div class="pk-s3">'+pkRetHtml(e, up?e.stake:0)+
-    '<div class="pk-s3-n"><div class="pk-ev '+(up?'up':'down')+dCls(e.ev)+'">'+(up?'+':'−')+(Math.abs(e.ev)*100).toFixed(1)+'%<small> expected return'+ifm+'</small></div>'+
-    '<div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'. All '+e.n+' hit '+pct(e.pAll)+' of the time'+(e.pAll>0?' (about 1 in '+Math.max(1,Math.round(1/e.pAll))+')':'')+'.</div>'+
+  const s3='<div class="pk-s3">'+pkRetHtml(e, e.ev>0?e.stake:0, !!dep)+
+    '<div class="pk-s3-n">'+(dep?'<div class="pk-dep-warn" role="note">⚠ '+esc(pkDepTxt(dep))+'</div><div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'.</div>'
+      :'<div class="pk-ev '+(up?'up':'down')+dCls(e.ev)+'">'+(up?'+':'−')+(Math.abs(e.ev)*100).toFixed(1)+'%<small> expected return'+ifm+'</small></div>'+
+    '<div class="meta">Picks average <b>'+pct(e.avg)+'</b>, break-even '+(e.be!=null?pct(e.be):'n/a')+'. All '+e.n+' hit '+pct(e.pAll)+' of the time'+(e.pAll>0?' (about 1 in '+Math.max(1,Math.round(1/e.pAll))+')':'')+'.</div>')+
     (up?'':'<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div>')+'</div>'+
     (moL.length?'<div class="pk-mo-warn" role="note">⚠ '+moL.map(l=>esc(l.name)).join(', ')+': model only, no market check. Not a recommended entry.</div>':'')+
     (pkPriced(pkState.app)?'':'<div class="meta pk-settle">'+esc(PK_SETTLE)+'</div>')+'</div>';
@@ -14854,7 +14867,7 @@ function renderParlays(){
   // best entry for each size
   window._pkCards={}; let bestG=0, bestN=null; const cards=[];   // best = grows the bankroll most at its suggested stake (risk counted), not the biggest return
   Object.keys(pays).map(Number).sort((a,b)=>a-b).forEach(n=>{ const L=pkBest(legs,n); if(!L){ cards.push([n,null,null]); return; }
-    const e=pkEntry(L,pkArr(app,pays,L,n),cfg); cards.push([n,L,e]); if(e.ev>0 && e.growth>bestG){ bestG=e.growth; bestN=n; } });
+    const e=pkEntry(L,pkArr(app,pays,L,n),cfg); cards.push([n,L,e]); if(e.ev>0 && e.growth>bestG && !pkDepOf(L)){ bestG=e.growth; bestN=n; } });   /* v5.174: never best when the legs move together */
   document.getElementById('pkCards').innerHTML=cards.map(([n,L,e])=> !L
       ? '<div class="pk-card empty"><div class="pk-h"><b>'+n+' picks</b><span class="meta">'+(priced?'odds multiplied':esc(pkPaysTxt(pays[n])))+'</span></div><div class="meta">Not enough picks '+(priced?'with an edge on '+esc(appName):'at '+pct(pkState.minP)+' or better')+(pkState.oneGame?' from different games':'')+'.</div></div>'
       : (window._pkCards['n'+n]={legs:L,e}, pkCard(n+' picks',L,e,'n'+n,n===bestN))).join('');
