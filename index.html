@@ -2511,7 +2511,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .pk-strip .pk-draft{flex-basis:100%; width:100%}
 .pk-strip .pk-chips{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px}
 .pk-strip .pk-chips li.pk-chip{display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:3px; border:1px solid var(--rule); border-radius:10px; padding:9px 12px; background:var(--panel-2); min-width:0}
-.pk-chip-a, .pk-chip-b{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.pk-chip-a, .pk-chip-b{display:flex; justify-content:space-between; align-items:baseline; gap:10px} .pk-chip-b{align-items:center}
 .pk-chip-a b{font-size:14px} .pk-chip-a .pk-chip-p{color:var(--gain); font-size:16px; font-variant-numeric:tabular-nums}
 .pk-chip-m{font-size:12.5px; color:var(--soft); min-width:0; overflow-wrap:anywhere}
 .pk-chip-m .pk-where{display:block}
@@ -2521,6 +2521,13 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .pk-strip .pk-s3-n{flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:4px}
 .pk-strip .pk-ev{font-size:18px}
 .pk-strip .pk-s3 .pk-mo-warn, .pk-strip .pk-s3 .pk-settle{flex-basis:100%}
+.pk-strip .pk-nv-row{border-top:1px dashed var(--rule); padding-top:10px; display:flex; flex-direction:column; gap:6px}
+.pk-nv-words{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:13px}
+.pk-nv-words code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; border:1px solid var(--rule); border-radius:6px; padding:3px 8px; background:var(--page); color:var(--ink); overflow-wrap:anywhere}
+.pk-nv-go{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px}
+.pk-nv-leg{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:1px solid var(--rule); border-radius:8px; background:var(--panel); cursor:pointer}
+.pk-nv-leg img{width:20px; height:20px; border-radius:4px; display:block}
+.pk-nv-leg:disabled{opacity:.5; cursor:wait}
 @media (max-width:700px){ .pk-strip .pk-chips{grid-template-columns:1fr} .pk-strip .pk-s1 .pk-act{margin-left:0; justify-content:flex-start} .pk-strip .pk-s3 .pk-ret{min-width:0; width:100%} }
 </style>
 </head>
@@ -14653,10 +14660,10 @@ function pkMineStrip(title,legs,e,id){
     :'<button type="button" class="log sm pk-log" data-id="'+id+'">'+'Log this entry'+'</button>';
   const copyB='<button type="button" class="ghost sm pk-copy" data-id="'+id+'">📋 Copy draft</button>';
   const s1='<div class="pk-s1"><div class="pk-h"><b>'+esc(title)+'</b><span class="meta pk-pill">'+esc(pkPaysTxt(e.arr))+'</span><span class="pk-pill pk-need">'+esc(need)+'</span></div>'+
-    (up?'<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+copyB+logB+(pkNovigOk(legs)?'<button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button>':'')+'</div>'
+    (up?'<div class="pk-act"><label>Stake $'+(prov?' <small>(if every line matches)</small>':'')+' <input type="number" class="pk-stake" step="0.5" min="0" value="'+e.stake.toFixed(2)+'"></label>'+copyB+logB+'</div>'
       :'<div class="pk-act">'+copyB+'</div>')+'</div>';
-  const chip=l=>'<li class="pk-chip"><div class="pk-chip-a"><b>'+esc(l.name)+'</b><b class="pk-chip-p">'+pct(l.p)+'</b></div>'+
-    '<div class="pk-chip-b"><span class="pk-chip-m">'+esc(pkPick(l))+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><span class="pk-chip-x">'+(l.own?'':'<span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+'</span></div>'+pkBetTag(l)+'</li>';
+  const nv=pkNovigOk(legs), chip=(l,i)=>'<li class="pk-chip"><div class="pk-chip-a"><b>'+esc(l.name)+'</b><b class="pk-chip-p">'+pct(l.p)+'</b></div>'+
+    '<div class="pk-chip-b"><span class="pk-chip-m">'+esc(pkPick(l))+'<span class="pk-where">'+esc(pkWhere(l))+'</span></span><span class="pk-chip-x">'+(l.own?'':'<span class="pk-chk" title="This line is from '+esc(bookLabel(l.book))+'. Check the app has the same line.">check line</span>')+(nv?pkNvLegBtn(id,i,l):'')+'</span></div>'+pkBetTag(l)+'</li>';   /* v5.174: + the Novig logo link of this one leg */
   const s2='<ul class="pk-legs pk-chips">'+legs.map(chip).join('')+'</ul>';
   const s3='<div class="pk-s3">'+pkRetHtml(e, up?e.stake:0)+
     '<div class="pk-s3-n"><div class="pk-ev '+(up?'up':'down')+dCls(e.ev)+'">'+(up?'+':'−')+(Math.abs(e.ev)*100).toFixed(1)+'%<small> expected return'+ifm+'</small></div>'+
@@ -14664,7 +14671,9 @@ function pkMineStrip(title,legs,e,id){
     (up?'':'<div class="meta"><b>Skip:</b> these picks are under break-even for this payout.</div>')+'</div>'+
     (moL.length?'<div class="pk-mo-warn" role="note">⚠ '+moL.map(l=>esc(l.name)).join(', ')+': model only, no market check. Not a recommended entry.</div>':'')+
     (pkPriced(pkState.app)?'':'<div class="meta pk-settle">'+esc(PK_SETTLE)+'</div>')+'</div>';
-  const nvM=pkNovigOk(legs)&&up?'<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-fee">'+esc(pkNvFeeTxt())+'</div><div class="meta pk-nv-msg" role="status"></div>':'';
+  const nvM=nv?'<div class="pk-nv-row"><div class="pk-nv-words"><b>At Novig:</b> '+legs.map(l=>'<code>'+esc(pkNvWords(l))+'</code>').join(' ')+'</div>'+   /* v5.174: each leg in Novig’s own words, the slip button (all legs) and one quiet line on the two kinds of link */
+    '<div class="pk-nv-go"><button type="button" class="ghost sm pk-nv-slip" data-id="'+id+'">Open filled Novig slip</button><span class="meta pk-nv-how">Each leg link opens that one bet; the slip button opens them all together.</span></div>'+
+    '<div class="meta pk-nv-calm">Novig prices a parlay itself. Check the price on the slip before you place. Nothing is placed for you.</div><div class="meta pk-nv-fee">'+esc(pkNvFeeTxt())+'</div><div class="meta pk-nv-msg" role="status"></div></div>':'';
   return '<div class="pk-card pk-strip'+(up?'':' neg')+'" data-id="'+id+'">'+s1+s2+s3+nvM+'</div>'; }
 /* v5.172 (owner 2026-12-10: "Work an a Slip Filled for Novig. So it can Pre-fill and i will bet on it. Remember that those are the Most Likely to win, which are bets that alone i wouldnt bet, but yes in a parlay. No autobet, just prefilled.").
    Novig documents a parlay link: novig.com/events/<outcome id>,<outcome id>,.../<partner id> (phone app: novigapp://events/...). 2 to 20 legs. NO amount: the card prices a parlay as the product of single-leg prices,
@@ -14718,6 +14727,42 @@ function pkNvClassify(I){ const warn=[], why=[]; let refuse=null, indep=true; co
     if(a && b && a.kind==='prop' && b.kind==='prop' && idWho(a.who) && idWho(a.who)===idWho(b.who)){ indep=false; warn.push(L+': same player.'); why.push(L.toLowerCase()+' are the same player');
       if(a.mkt && b.mkt && a.period===b.period && smNested(a.mkt, b.mkt)){ warn.push(L+': one market is part of the other.'); why.push(L.toLowerCase()+' are nested markets'); } } } }
   return {refuse, warn, why, indep}; }
+/* v5.174: a leg as Novig words it ("Mason Marchment · Assists · Under 0.5"): the market name from the shared stat table (its Novig code), else the board's own words. Hoisted. */
+function pkNvWords(l){ try{ const r=l&&l.r||{}; if(l.label) return String(l.label); let st=String(l.stat||''); const I=(l.fz&&l.fz.id)||null, e=I&&I.mkt?STAT_MAP[I.mkt]:null;
+    if(e && Array.isArray(e.novig) && e.novig.length){ const c=String(e.novig[e.novig.length-1]).replace(/^PLAYER_/,'').toLowerCase().split('_').map(w=>w?w[0].toUpperCase()+w.slice(1):w).join(' '); if(c) st=c; }
+    return [String(l.name||r.name||''), st, (l.side==='U'?'Under ':'Over ')+String(l.line||'')].filter(Boolean).join(' · '); }catch(e){ return String(l&&l.name||''); } }
+function pkNvLegBtn(id,i,l){ const u=bookLogo('Novig'); return '<button type="button" class="pk-nv-leg" data-id="'+esc(id)+'" data-i="'+i+'" title="Open this one bet at Novig, prefilled (nothing is placed)" aria-label="Open leg '+(i+1)+' ('+esc(l.name||'')+') at Novig">'+(u?'<img src="'+u+'" alt="">':'Novig')+'</button>'; }
+/* v5.174: the same description and the same checks for one leg as for the slip (identity in fields, unique, the canonical market; a read at most 15 s old; within SLIP_GUARD of the card price). Hoisted. */
+function pkNvDesc(l,i,FZ){ const r0=l.r, ab=rowAsBet(r0); if(!ab.start) ab.start=r0.start||r0.startISO||null; const d=liveDescPrefill(Object.assign(ab,{id:'pknv:'+i+':'+r0.idx})); if(!d) return null; delete d.fromRow; const I=FZ.id; return Object.assign({}, d, {unique:true, mkt:I.mkt, period:I.period, smv:I.smv}); }
+function pkNvLegBad(l,i,q,RA,FZ){ const note=q&&q.note?String(q.note).replace(/^Novig:\s*/i,''):'';
+  if(!q || !q.outcome) return {kind:'missing', t:pkNovigLegTxt(l,i)+': Novig did not find this market'+(note?' ('+note+')':'')+'.'};
+  if(!q.ok || !(typeof q.price==='number' && q.price>0 && q.price<1)) return {kind:'noprice', t:pkNovigLegTxt(l,i)+': Novig has no price for it right now'+(note?' ('+note+')':'')+'.'};
+  const ag=pkNvAge(q, RA); if(ag.bad) return {kind:'stale', t:pkNovigLegTxt(l,i)+': '+(ag.bad==='old'?'Novig price is '+Math.round(ag.age/1000)+' s old, read again.':ag.bad==='future'?'Novig price has a read time in the future, read again.':'Novig did not say when it read this price, read again.')};
+  const p0=FZ.price; if(Math.abs(q.price-p0)>SLIP_GUARD) return {kind:'guard', t:pkNovigLegTxt(l,i)+': Novig says '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'%. It may be another market: check the leg.'};
+  return null; }
+/* v5.174 (owner: a Novig logo on each leg): opens that ONE leg's Novig market, prefilled with no amount, after the same checks as the slip. Nothing is ordered and nothing goes to the Bet log. Hoisted. */
+async function pkNovigLeg(id, i, btn){
+  const card=btn?btn.closest('.pk-card'):null, out=card?card.querySelector('.pk-nv-msg'):null, phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
+  const say=(t,bad)=>{ if(out){ out.textContent=t; out.style.color=bad?'var(--out)':''; } };
+  const c=(window._pkCards||{})[id], legs=c&&Array.isArray(c.legs)?c.legs:[], l=legs[i];
+  let w=null; const stop=t=>{ try{ if(w) w.close(); }catch(e){} say(t+' Nothing was opened.', true); return false; };
+  if(!l) return stop('This leg is no longer in the entry.');
+  if(!(l.r && LIVE_BOOK(l.r.book)==='novig')) return stop(pkNovigLegTxt(l,i)+' is not a Novig price.');
+  const FZ=(l.fz && typeof l.fz==='object')?l.fz:pkLegFreeze(l.r);
+  if(!(FZ && FZ.price>0 && FZ.price<1)) return stop(pkNovigLegTxt(l,i)+': the card has no saved price for it, so Novig’s price cannot be checked against it.');
+  if(!(FZ.id && FZ.id.mkt)) return stop(pkNovigLegTxt(l,i)+': this market is not in the app’s table, so the app cannot prove which Novig market it is. Build this slip by hand at Novig.');
+  const d=pkNvDesc(l,i,FZ); if(!d) return stop(pkNovigLegTxt(l,i)+': '+noGameTxt());
+  if(!phone){ try{ w=slipWindow(); }catch(e){ w=null; } }   /* open now, inside the press (pop-up blockers); closed again when the leg fails a check */
+  if(btn) btn.disabled=true; say('Checking '+pkNovigLegTxt(l,i)+' at Novig…');
+  let R=null, RA=null, why='';
+  try{ await withTO(async sig=>{ const res=await fetch(API_BASE+'/live?bets='+encodeURIComponent(JSON.stringify([d])),{headers:apiHeaders(), ...(sig?{signal:sig}:{})}); if(res.ok){ const J=(await res.json())||{}; R=J.results||null; RA=J.at||null; } else why='HTTP '+res.status+(res.status===401?' (wrong or missing passphrase)':''); }, PK_NV_TO_MS); }catch(e){ R=null; why=(e && e.timeout)?'no answer in '+Math.round(PK_NV_TO_MS/1000)+' s':'no answer'; }
+  if(btn) btn.disabled=false;
+  if(!R) return stop('Novig could not be asked ('+(why||'no answer')+').');
+  const q=R[d.id], bad=pkNvLegBad(l,i,q,RA,FZ); if(bad) return stop(bad.t);
+  const url=(phone?'novigapp://events/':'https://novig.com/events/')+encodeURIComponent(String(q.outcome))+'/novig';   /* the Board's single-bet link (bookUrl) with no amount: the stake is his to type */
+  say('Novig slip is open for '+pkNovigLegTxt(l,i)+' at '+(q.price*100).toFixed(1)+'%. Type the amount yourself and check the price before you place. Nothing is placed for you.');
+  if(phone){ slipReady(url, 'novig', null); return true; }
+  if(w) w.location.href=url; else window.open(url,'_blank'); return true; }
 async function pkNovigSlip(id, btn){
   const card=btn?btn.closest('.pk-card'):null, out=card?card.querySelector('.pk-nv-msg'):null, phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
   const say=(t,bad)=>{ if(out){ out.textContent=t; out.style.color=bad?'var(--out)':''; } };
@@ -14839,6 +14884,7 @@ function pkLog(id,btn){ const c=(window._pkCards||{})[id]; if(!c) return; const 
     const p=e.target.closest('#pkPlay button'); if(p){ pkState.play=p.dataset.v; pkSave(); renderParlays(); return; }
     if(e.target.closest('#pkPayReset')){ if(pkState.pays&&pkState.pays[pkState.app]) delete pkState.pays[pkState.app][pkState.play]; pkSave(); renderParlays(); return; }
     const nv=e.target.closest('.pk-nv-slip'); if(nv){ if(!nv.disabled) pkNovigSlip(nv.dataset.id, nv); return; }   /* v5.172: Open filled Novig slip */
+    const nl=e.target.closest('.pk-nv-leg'); if(nl){ if(!nl.disabled) pkNovigLeg(nl.dataset.id, +nl.dataset.i, nl); return; }   /* v5.174: one leg at Novig */
     const lg=e.target.closest('.pk-log'); if(lg){ if(!lg.disabled) pkLog(lg.dataset.id,lg); return; }
     const cp=e.target.closest('.pk-copy'); if(cp){ const card=cp.closest('.pk-card'), inp=card&&card.querySelector('.pk-stake'), st=Math.max(0,parseFloat(inp&&inp.value)||0), txt=pkDraftText(cp.dataset.id,st), msg=document.getElementById('pkMsg');   // v4.37
       card.querySelectorAll('.pk-draft').forEach(x=>x.remove());
