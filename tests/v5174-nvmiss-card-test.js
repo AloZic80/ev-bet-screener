@@ -57,6 +57,12 @@ const tab=async(P,m)=>{ await P.evaluate(async(m)=>{ document.querySelector('#mo
       const ex=await P.evaluate(async(pk)=>{ const r=lastRows.find(x=>pxKey(x)===pk); nvMissSet(r,'Novig did not find this exact game'); const a=!!nvMissOf(r); exCheckAt={}; await checkExchangeOpen([r]); return {set:a, after:!!nvMissOf(r)}; }, pre.pck);
       check('(1) a live read (checkExchangeOpen) that finds the market clears it', ex.set && !ex.after, ex);
     }
+    /* v5.174 review: a tab whose ONLY approved cards are not listed at Novig yet still draws its box (it drew nothing while the tab and chip counts said 2) */
+    const only=await P.evaluate(async()=>{ render(lastRows,cfgRead()); await new Promise(r=>setTimeout(r,200)); const ap=[...document.querySelectorAll('#placeCards .sc-card.sc-appr')].map(c=>lastRows.find(x=>x.idx===+c.dataset.idx && pxKey(x)===c.dataset.pck)).filter(Boolean);
+      const nv=ap.filter(r=>LIVE_BOOK(r.book)==='novig'); nv.forEach(r=>nvMissSet(r,'Novig did not find this exact game')); const all=lastRows; render(all.filter(r=>nv.indexOf(r)>=0),cfgRead()); await new Promise(r=>setTimeout(r,200)); const box=document.getElementById('placeCards');
+      const res={appr:nv.length, nv:box.querySelectorAll('.sc-card.sc-nvmiss').length, shown:box.style.display!=='none' && box.innerHTML.length>0, na:!!document.getElementById('naDrawer')};
+      nv.forEach(r=>nvMissClear(r)); render(all,cfgRead()); return res; });
+    check('(review) only not-at-Novig approved cards on the tab: the box is still drawn with each of them', only.appr>0 && only.shown && only.nv===only.appr, only);
     await A.ctx.close(); }
   /* layout */
   for(const theme of ['light','dark']) for(const W of [390,1000,1280,1960]){
