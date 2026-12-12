@@ -1,6 +1,7 @@
 // node tests/v5173-statmap-copy-test.js [index.html] — v5.173 (with Worker v3.203): ONE stat table for the app and the Worker.
 // (1) index.html holds STAT_MAP between "/* STAT_MAP begin */" and "/* STAT_MAP end */", and its object literal is BYTE-FOR-BYTE the Worker's (src/statmap.js; Worker folder from
-//     env WORKER_DIR, default /home/user/wt-w3203; when that file is absent this one check is skipped with a PASS-skip line); STAT_MAP_V and the period words are the Worker's too;
+//     env WORKER_DIR, default /home/user/wt-w3203; when that file is absent the file comparison is skipped with a PASS-skip line); STAT_MAP_V and the period words are the Worker's too;
+//     ALWAYS: the literal's sha256 equals the pin in tests/fixtures/statmap-sm1.sha256 (the Worker table at 66d3e8b), so a session without the Worker folder still checks it; a mismatch fails;
 // (2) statCanon, statPeriod, statNested and statSame in the app give exactly the Worker's answers on every alias of every entry, in each sport, with and without period words, and odd input;
 // (3) the app's own copy works by itself (a known stat has an id, a quarter is a period, an unknown text is null); (4) the page script still parses.
 const path=require('path'), fs=require('fs');
@@ -19,6 +20,10 @@ const between=(s)=>{ const b=s.indexOf('/* STAT_MAP begin */'), e=s.indexOf('/* 
   /* (3) by itself */
   const ids=APP?Object.keys(APP.STAT_MAP):[]; const e0=ids.length?APP.STAT_MAP[ids[0]]:null;
   check('(3) the app copy: a known alias has its id, a quarter is a period, unknown text is null', !!APP && !!e0 && APP.statCanon(e0.sports[0], e0.aliases[0])===ids[0] && APP.statPeriod('1st Quarter '+e0.aliases[0])!=='full' && APP.statPeriod(e0.aliases[0])==='full' && APP.statCanon(e0.sports[0], 'Totally Unknown Stat')===null && APP.statCanon('', e0.aliases[0])===null, {ids:ids.length});
+  /* (1) the pin: the app's literal must hash to the Worker table pinned in this repo (tests/fixtures/statmap-sm1.sha256), with or without the Worker folder */
+  { const PIN=path.join(__dirname,'fixtures','statmap-sm1.sha256'); let pin=null; try{ pin=(fs.readFileSync(PIN,'utf8').match(/^[0-9a-f]{64}/)||[])[0]||null; }catch(e){ pin=null; }
+    const al0=between(html), got=al0!=null?require('crypto').createHash('sha256').update(al0,'utf8').digest('hex'):null;
+    check('(1) the STAT_MAP literal in index.html matches the pinned Worker table hash ('+(pin||'no pin file')+')', !!pin && got===pin, {pin, got}); }
   /* (1)+(2) against the Worker */
   if(!fs.existsSync(WFILE)){ console.log('PASS skip: the Worker file '+WFILE+' is not here, so the byte and behaviour comparison with the Worker is skipped (set WORKER_DIR to check it)'); pass++; }
   else {
