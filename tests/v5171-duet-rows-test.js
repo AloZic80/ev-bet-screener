@@ -6,7 +6,7 @@
 // (6) rows read over 3 hours ago are gone after a reload; (7) with automatic sending on, an approved Novig row read from the site is sent (ap true, src api:duet:NBA:<paste id>, load time = read time),
 // a row already bet is not, and a PropLine row is still not marked; (8) the two old page formats read as before; (9) More shows Paste a board at 390 and 1280 px.
 const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8').replace(/("bk_(?:assists|rebounds)": \{[^}]*"novig": \[)\]/g, '$1"TEST_FIXTURE_CODE"]');   /* v5.173 review: only a stat with a Novig market code is marked for an order; the fixture's Assists and Rebounds rows get a test code so these Board checks still reach the order path */
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,900))); };
 /* Worker's market chance (prop-bet-api src/index.js), written out again here independently */
 const wImp=o=>o>0?100/(o+100):Math.abs(o)/(Math.abs(o)+100);
