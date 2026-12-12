@@ -14726,7 +14726,21 @@ function betIdent(r){ try{ const kind=GL_KINDS.test(r.kind||'')?r.kind:'prop', m
       line:(line!=null && isFinite(line))?line:null, side:kind==='prop'||kind==='total'?sd:String(team||''), away:T?T[0]:null, home:T?T[1]:null, startISO:(r.gameInfo&&r.gameInfo.startISO)||r.start||null, eventId:(r.gameInfo&&r.gameInfo.eventId)?String(r.gameInfo.eventId):null, smv:smVer()}; }catch(e){ return null; } }
 /* v5.173 (W3 with Worker v3.203): the identity a pick sends with an order or a lookup that can lead to one, in the Worker's own field names (orderIdent: sport, kind, name, stat, line, side, team, away, home, start, the team names)
    plus the canonical market (mkt), period and stat table version (smv). Built from the same description every live read uses (liveDesc). null when the bet cannot be described. */
+/* v5.174 (owner 12/11: "Im ok if it doesnt bet Auto, for now. but, at least if i press a button."): tennis at Novig (Worker v3.204, novigFindTennis). ESPN has no tennis teams, so a tennis moneyline is described by its own row:
+   the two players from its matchup ("A @ B" or "A vs B"), its own start, the player bet on (one of the two, accents and case ignored). Singles only: a "/", "&" or "+" in a name (doubles) = null. Moneyline only. Hoisted. */
+function tnSport(sp){ const m=String(sp||'').trim().toUpperCase().match(/^(TENNIS|ATP|WTA)(?:[_ -].*)?$/); return m?m[1]:''; }   /* v5.174: TENNIS, ATP or WTA (ATP_PARIS_MASTERS is ATP); '' for any other sport */
+function tnRow(r){ return !!(r && tnSport(r.sport)); }   /* v5.174 */
+function tnHandTxt(){ return 'Tennis: press Place it for me (not automatic for now)'; }   /* v5.174 */
+function tnNorm(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }   /* v5.174 */
+function tnDesc(b, src){ try{ const sp=tnSport(b.sport); if(!sp || b.kind!=='moneyline') return null;
+    const g=String(b.game||b.matchup||''), m=g.match(/^\s*(.+?)\s+(?:@|vs\.?)\s+(.+?)\s*$/i); if(!m) return null; const A=m[1].trim(), H=m[2].trim();
+    const pick=String(b.team||b.name||'').trim().replace(/\s+(?:ML|moneyline|to win)$/i,'').trim(), dbl=/[\/&+]/;
+    if(!A || !H || !pick || dbl.test(A) || dbl.test(H) || dbl.test(pick)) return null;
+    const a=tnNorm(A), h=tnNorm(H), p=tnNorm(pick); if(!a || !h || a===h) return null; const onA=p===a, onH=p===h; if(onA===onH) return null; const team=onA?A:H;
+    const st=[b.start, b.gameInfo&&b.gameInfo.startISO, b.startISO].find(x=>x && isFinite(Date.parse(x)))||null; if(!st) return null;
+    return { id:String(b.id||b.key), book:src, sport:sp, kind:'moneyline', name:team+' to win', stat:'', line:null, side:'', team, away:A, home:H, start:st, awayName:null, homeName:null }; }catch(e){ return null; } }
 function orderIdentOf(r){ try{ const d=liveDesc(Object.assign(rowAsBet(r), {book:r.book, id:'ident'})); if(!d) return null; const I=betIdent(r)||{};
+    if(tnSport(d.sport) && LIVE_BOOK(r.book)==='novig') return {sport:d.sport, kind:'moneyline', name:d.name, stat:'', line:null, side:'', team:d.team, away:d.away, home:d.home, start:d.start, mkt:'moneyline', period:'full', smv:smVer()};   /* v5.174: tennis: the players' names, a game line (no stat table) */
     return {sport:String(d.sport||'').toUpperCase(), kind:d.kind, name:String(d.name||''), stat:String(d.stat||''), line:d.line, side:String(d.side||''), team:String(d.team||''), away:String(d.away||''), home:String(d.home||''), start:d.start||'', ...(d.awayName?{awayName:String(d.awayName)}:{}), ...(d.homeName?{homeName:String(d.homeName)}:{}), mkt:I.mkt||null, period:I.period||null, smv:smVer()}; }catch(e){ return null; } }
 /* v5.173 review: what the Worker can order. A game line, or a prop whose canonical id has a Novig market code in the stat table (STAT_MAP[id].novig); anything else the Worker refuses, so it is never marked. '' = orderable, else the words to show (the bet stays bettable by hand). Hoisted. */
 function identWhyNot(I){ try{ if(!I) return 'The app cannot find this game in the schedule yet: place it by hand.'; /* v5.173 */ if(!(I && I.mkt)) return 'This market is not in the app’s table: place it by hand.'; if(GL_KINDS.test(I.kind||'')) return ''; const e=STAT_MAP[I.mkt], per=I.period||'full'; return (e && Array.isArray(e.novig) && e.novig.some(c=>((e.novigPeriod&&e.novigPeriod[c])||'full')===per))?'':'Novig has not confirmed this market type yet: place it by hand.'; /* v5.173 (lead): a Novig code counts only for its own period (POWERPLAY_POINTS is pp, so a full-game NHL Points prop is not orderable) */ }catch(e){ return 'This market is not in the app’s table: place it by hand.'; } }
@@ -15372,6 +15386,7 @@ function gameHintOf(b){ const AH=giTeamsOf(b), t=b&&((b.gameInfo&&b.gameInfo.sta
   return g+(d&&!isNaN(d)?', '+d.toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT':''); }
 function liveDesc(b){
   const src=LIVE_BOOK(b.book); if(!src || b.kind==='parlay') return null;
+  if(src==='novig' && tnSport(b.sport)) return tnDesc(b, src);   /* v5.174: a tennis match at Novig is described by its two players (no team codes) */
   if(GL_KINDS.test(b.kind||'') && b.kind!=='total' && isDrawRow(b)) return null;   /* v4.80 (Los Chismosos): the Worker reads a Draw row (team = the home team) as the home team: a Draw is not asked */
   const mk=String(b.market||'').match(/^([+-]?[\d.]+)\s+(.*)$/), line=mk?parseFloat(mk[1]):null, stat=mk?mk[2]:String(b.market||'');
   const AH=giTeamsOf(b);   // v4.15
