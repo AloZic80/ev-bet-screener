@@ -71,8 +71,9 @@ const BOARD=[prop('Nv One','AAA','BBB',20,0.70,0.60),prop('Nv Two','CCC','DDD',2
   check('… and the card says it is open, with nothing placed', /Novig slip is open/.test(r.msg) && /Nothing is placed/.test(r.msg), r.msg);
   check('no request to /autobet or any order route', orders.length===0, orders);
   /* the stake and the ranking are unchanged by the button */
-  const same=await p.evaluate(()=>{ const c=document.querySelector('#pkSlips .pk-card'); return {stake:c.querySelector('.pk-stake').value, ev:c.querySelector('.pk-ev').textContent}; });
-  check('the card keeps its stake box and expected return (the link carries no amount)', same.stake && /expected return/.test(same.ev) && !/\/\d+(\.\d+)?$/.test(r.opened[0]||''), same);
+  const same=await p.evaluate(()=>{ const c=document.querySelector('#pkSlips .pk-card'), i=c.querySelector('.pk-stake'); return {box:!!i, stake:i?i.value:null, ev:c.querySelector('.pk-ev').textContent}; });
+  /* v5.174 (owner, agreed): a Novig parlay has no suggested stake (Novig's parlay fee is not known): the box stays empty for his own amount */
+  check('the card keeps its stake box (empty: his own amount, v5.174) and expected return (the link carries no amount)', same.box && same.stake==='' && /expected return/.test(same.ev) && !/\/\d+(\.\d+)?$/.test(r.opened[0]||''), same);
   /* fewer than 2 legs */
   const two=await p.evaluate(async()=>{ const id=document.querySelector('#pkSlips .pk-card').dataset.id, c=window._pkCards[id], keep=c.legs; c.legs=keep.slice(0,1); window._opened=[];
     await pkNovigSlip(id, document.querySelector('#pkSlips .pk-card .pk-nv-slip')); c.legs=keep; return {opened:window._opened.map(o=>o.w.closed?'closed':o.w.location.href), msg:document.querySelector('#pkSlips .pk-card .pk-nv-msg').textContent}; });
