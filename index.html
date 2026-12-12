@@ -2454,6 +2454,11 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .board-more-list .bm-tools{display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:2px; padding-top:6px; border-top:1px solid var(--rule)}   /* two by two, so the open list stays short and never covers the bottom tabs */
 .board-more-list .bm-tools button{padding:6px 8px; white-space:nowrap}
 .board-more-list .bm-tools .linkbtn{color:var(--accent)}
+/* v5.173 (owner: icons next to THE BOARD, no text): 🦑 🤖 🔭 ⚙ press the same buttons as in More ▾; one small row beside the heading, clear of More ▾ */
+.board-icons{display:inline-flex; gap:2px; margin-left:8px; vertical-align:middle; white-space:nowrap; text-transform:none; letter-spacing:0; font-weight:400}
+.board-icons .bdi{background:none; border:1px solid transparent; border-radius:6px; padding:2px 5px; font-size:15px; line-height:1.2; cursor:pointer; color:inherit}
+.board-icons .bdi:hover, .board-icons .bdi:focus-visible{border-color:var(--rule)}
+.board-icons .bdi:disabled{opacity:.45; cursor:default}
 /* v5.173: the Novig parlay slip's answer is several short lines (prices, the combined chance or why there is none, warnings, the fee line) */
 .pk-nv-msg{white-space:pre-line; overflow-wrap:anywhere}
 .pk-nv-fee{margin-top:2px}
@@ -2574,7 +2579,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 </details>
 
 <div class="panel board-panel">
-  <h2 id="boardTitle">The board</h2>
+  <h2 id="boardTitle"><span id="boardTitleTxt">The board</span><span class="board-icons" id="boardIcons" role="group" aria-label="Board tools"><button type="button" class="bdi" data-for="shopBtn" title="Send the Sentinels" aria-label="Send the Sentinels">🦑</button><button type="button" class="bdi" data-for="nowBtn" title="Now" aria-label="Now">🤖</button><button type="button" class="bdi" data-for="scoutBtn" title="Scout now" aria-label="Scout now">🔭</button><button type="button" class="bdi" data-for="scoutSet" title="Scout settings" aria-label="Scout settings">⚙</button></span></h2>   <!-- v5.173 (owner: "just add the icons somewhere, no text ... next to THE BOARD, but leave the others there too"): each presses its button in More (same handler); those stay -->
   <details class="board-more" id="boardMore"><summary title="Filters &amp; sort, Leagues, Parole, Moneylines">More ▾</summary><div class="board-more-list" id="boardMoreList"><div class="bm-tools" id="bmTools"><button type="button" class="ghost sm" id="shopBtn" title="La Contadora re-checks every bet on this board — passing and skipped — at live Kalshi, Polymarket US and Novig prices (no BettingPros calls). Fair value stays from your last Pull.">🦑 Send the Sentinels</button><button type="button" class="ghost sm" id="nowBtn" title="Jarvis tells you about every pick that qualifies right now (whatever your Jarvis schedule says, until midnight), and the Autopilot looks right now and sends the approved ones. Nothing is spent: no BettingPros calls.">🤖 Now</button><button type="button" class="ghost sm" id="scoutBtn" title="Loads every sport with a game in the next 12 hours (BettingPros props, soonest first, within your daily scout cap), then sends the Sentinels once. Settings › ⏰ Schedule.">🔭 Scout now</button><button type="button" class="linkbtn sc-set" id="scoutSet" title="Scout settings: source, how many props, max calls (Settings › ⏰ Schedule)">⚙ settings</button></div></div></details><!-- v5.172 (owner 12/10: "Only the needed info to bet"): Send the Sentinels, Scout now, its settings and Now moved here from the bar, same ids; boardMorePaint keeps #bmTools at the end of the list; their messages stay in the bar --><!-- v4.92 (Alonzo: "leagues, Parole, moneylines, can be removed or moved elsewhere. i have board on the bottom already") -->
   <div class="ai-only ai-shot-row"><button type="button" class="linkbtn" id="aiShotBtn" title="Read the prices on a sportsbook screenshot and add them to the board (AI helper)">📷 Add prices from a screenshot</button></div>   <!-- v5.15 (AI helper): next to More ▾ (Paste and the load line sit in the dock) -->
   <div class="ai-box ai-only" id="aiShotBox" hidden><!-- v5.15 (AI helper): rows read from a screenshot are shown first; nothing goes on the board until Add -->
@@ -5079,7 +5084,7 @@ function renderCore(rows,cfg){
   const famNow=cfg.mode==='awol'?'awol':cfg.mode==='old'?'old':cfg.mode==='lucky'?'lucky':cfg.mode==='clair'?'hail':cfg.mode==='boring'?'boring':cfg.mode==='volado'?'volado':cfg.mode==='tranqui'?'tranqui':cfg.mode==='parejo'?'parejo':cfg.mode==='dado'?'dado' /* v5.16 */:cfg.mode==='watch'?'watch' /* v5.151 */:'safe',   /* v4.76 */ famIs=x=>modeFamOf(x)===famNow;   // v4.51: the mode's own rows
   shown=shown.filter(r=>pv?isPasteRow(r):!isPasteRow(r));
   { const n=passing.filter(r=>isPasteRow(r) && r.stake>0).length /* v5.14 (Las Karens 11/15): count what the list shows: a pass with no stake (no market price to size it) is not listed as a bet */, el=document.getElementById('pasteTabN'); if(el) el.textContent=n?n:'';
-    const t=document.getElementById('boardTitle'); if(t) t.textContent=pv?'Pasted board':'The board';
+    const t=document.getElementById('boardTitleTxt')||document.getElementById('boardTitle'); if(t) t.textContent=pv?'Pasted board':'The board';   /* v5.173: the words only (the icons sit in the same heading) */
     const pn=document.getElementById('pasteNote');
     if(pn){ pn.style.display=pv?'block':'none';
       if(pv) pn.innerHTML=rows.some(isPasteRow) ? 'From your paste'+(pasteAt?' at '+new Date(pasteAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'')+' · '+n+' pass every screen · checked against everything you have bet (already bet, same player, game caps, daily max) · <b>no API calls</b>'
@@ -16233,6 +16238,7 @@ async function nowGo(){ const msg=document.getElementById('nowMsg'), say=t=>{ if
   try{ const o=await autoTick(true); out.push('Autopilot: '+apLookWords(o)); }catch(e){ out.push('Autopilot could not look'); }
   say(out.join(' \u00b7 ')); }
 document.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('#nowBtn')) nowGo(); });
+document.addEventListener('click', e=>{ const i=e.target && e.target.closest && e.target.closest('#boardIcons .bdi'); if(!i) return; e.preventDefault(); const b=document.getElementById(i.dataset.for||''); if(b && !b.disabled) b.click(); });   /* v5.173 (owner): an icon next to THE BOARD presses its button in More ▾, so it does exactly what that button does */
 function apReportHtml(){ const B=apBoardCounts(), T=apTally();
   return '<b>Report</b><br>On the board now: <b>'+B.novig+'</b> Novig pick'+(B.novig===1?'':'s')+' · <b>'+B.approved+'</b> approved (these can be sent) · <b>'+B.near.length+'</b> almost made it'
    +'<br>Today: <b>'+T.looks+'</b> look'+(T.looks===1?'':'s')+' · <b>'+T.sent+'</b> sent · <b>'+T.placed+'</b> placed · <b>'+T.refused+'</b> refused'+(T.times.length?' · went out at '+esc(T.times.join(', ')):'')
