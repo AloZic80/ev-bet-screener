@@ -2528,6 +2528,8 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .pk-nv-leg{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:1px solid var(--rule); border-radius:8px; background:var(--panel); cursor:pointer}
 .pk-nv-leg img{width:20px; height:20px; border-radius:4px; display:block}
 .pk-nv-leg:disabled{opacity:.5; cursor:wait}
+.pk-nv-nb{margin-top:6px; color:var(--ink); white-space:normal; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
+.pk-nv-nb button{margin:0}
 @media (max-width:700px){ .pk-strip .pk-chips{grid-template-columns:1fr} .pk-strip .pk-s1 .pk-act{margin-left:0; justify-content:flex-start} .pk-strip .pk-s3 .pk-ret{min-width:0; width:100%} }
 </style>
 </head>
@@ -14763,18 +14765,40 @@ async function pkNovigLeg(id, i, btn){
   say('Novig slip is open for '+pkNovigLegTxt(l,i)+' at '+(q.price*100).toFixed(1)+'%. Type the amount yourself and check the price before you place. Nothing is placed for you.');
   if(phone){ slipReady(url, 'novig', null); return true; }
   if(w) w.location.href=url; else window.open(url,'_blank'); return true; }
+/* v5.174 (owner 2026-12-12, agreed): Next best. When the slip refuses a leg because it is not at Novig, has no price or its price is old, it offers ONE swap and never makes it by itself:
+   the pick with the highest frozen La Contadora chance in the current picks list that is not already in the entry, is not the exact opposite of a leg, is at Novig now
+   (a Novig row with its card price and identity, not gone, not already bet), preferring one shown to be in a different game from every other leg. Hoisted. */
+function pkNextBest(legs, bi){ try{ const keys=new Set((legs||[]).map(l=>l&&l.key)), idOf=l=>(l && l.fz && l.fz.id)||(l && l.r?pkLegFreeze(l.r).id:null);
+    const oI=(legs||[]).filter((l,j)=>j!==bi).map(idOf), allI=(legs||[]).map(idOf);   /* the opposite check counts the refused leg too: its other side is a flip of the bet, not a next best */
+    const C=pkLegs(window._pkRows||[]).filter(l=>l && l.r && !l.mo && !l.prior && !l.r.prior && LIVE_BOOK(l.r.book)==='novig' && !keys.has(l.key) && !(l.r.awol || l.r.qGone || l.r.exClosed || l.r.removed)
+      && l.fz && l.fz.p>0 && l.fz.p<1 && l.fz.price>0 && l.fz.price<1 && l.fz.id && l.fz.id.mkt && allI.every(I=>!pkNvClassify([I, l.fz.id]).refuse));
+    C.sort((a,b)=>b.fz.p-a.fz.p);
+    return C.find(l=>oI.every(I=>pkNvRel(I, l.fz.id)==='different')) || C[0] || null; }catch(e){ return null; } }
+/* v5.174: the Next best line under a refusal, built as elements (names are text, never HTML). Hoisted. */
+function pkNvNextHtml(out, id, legs, i, kind){ try{ const l=legs[i], nb=pkNextBest(legs, i), d=document.createElement('div'); d.className='pk-nv-nb';
+    const head=pkNovigLegTxt(l,i)+(kind==='noprice'?' has no Novig price right now.':kind==='stale'?' has an old Novig price.':' isn’t at Novig.');
+    if(nb){ const t=document.createElement('span'); t.textContent=head+' Next best: '+nb.name+' '+pkPick(nb)+', '+pct(nb.fz.p)+'.'; const b=document.createElement('button'); b.type='button'; b.className='ghost sm pk-nv-use'; b.dataset.id=id; b.dataset.i=String(i); b.dataset.k=nb.key; b.textContent='Use it'; b.title='Puts '+nb.name+' in Your entry in place of leg '+(i+1)+', checks every leg again, then opens the slip'; d.appendChild(t); d.appendChild(b); }
+    else d.textContent=head+' No next best in your picks list: add it at Novig by hand, or tick another pick below.';
+    out.appendChild(d); }catch(e){} }
+/* v5.174: Use it: the swap goes into Your entry, the entry is drawn again and checked the same way, then the slip opens (still inside the press, for pop-up blockers). */
+function pkNvUse(id, i, k){ const c=(window._pkCards||{})[id]; if(!c || !Array.isArray(c.legs) || !(i>=0 && i<c.legs.length) || !k) return false;
+  const keys=c.legs.map(l=>l.key); keys[i]=k; pkState.mine=keys.slice(0,6); renderParlays();
+  const btn=document.querySelector('#pkMine .pk-nv-slip'), msg=document.getElementById('pkMsg');
+  try{ const top=document.getElementById('pkTop'); if(top && top.scrollIntoView) top.scrollIntoView({block:'start'}); }catch(e){}
+  if(!btn){ if(msg) msg.textContent='The swap is in Your entry, but the entry cannot open a Novig slip now: check its legs.'; return false; }
+  return pkNovigSlip('mine', btn); }
 async function pkNovigSlip(id, btn){
   const card=btn?btn.closest('.pk-card'):null, out=card?card.querySelector('.pk-nv-msg'):null, phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
   const say=(t,bad)=>{ if(out){ out.textContent=t; out.style.color=bad?'var(--out)':''; } };
   const c=(window._pkCards||{})[id], legs=c&&Array.isArray(c.legs)?c.legs:[];
-  let w=null; const stop=t=>{ try{ if(w) w.close(); }catch(e){} say(t+' Nothing was opened.', true); return false; };
+  let w=null; const stop=(t,nb)=>{ try{ if(w) w.close(); }catch(e){} say(t+' Nothing was opened.', true); if(nb && out) pkNvNextHtml(out, id, legs, nb.i, nb.kind); return false; };   /* v5.174: + nb, the leg to offer a Next best for (never swapped by itself) */
   if(legs.length<2 || legs.length>20) return stop('Novig takes a parlay of 2 to 20 legs; this slip has '+legs.length+'.');
-  const bad=legs.findIndex(l=>!(l && l.r && LIVE_BOOK(l.r.book)==='novig')); if(bad>=0) return stop(pkNovigLegTxt(legs[bad],bad)+' is not a Novig price.');
+  const bad=legs.findIndex(l=>!(l && l.r && LIVE_BOOK(l.r.book)==='novig')); if(bad>=0) return stop(pkNovigLegTxt(legs[bad],bad)+' is not a Novig price.', {i:bad, kind:'notnovig'});
   const FZ=legs.map(l=>(l && l.fz && typeof l.fz==='object')?l.fz:pkLegFreeze(l.r));   /* v5.173: what each leg froze on the card (a leg drawn without it is frozen now) */
   for(let i=0;i<legs.length;i++){ if(!(FZ[i] && FZ[i].price>0 && FZ[i].price<1)) return stop(pkNovigLegTxt(legs[i],i)+': the card has no saved price for it, so Novig’s price cannot be checked against it.'); }   /* v5.173: no card price = no 8-point check = refused */
   for(let i=0;i<legs.length;i++){ const I=FZ[i].id; if(!(I && I.mkt)) return stop(pkNovigLegTxt(legs[i],i)+': this market is not in the app’s table, so the app cannot prove which Novig market it is. Build this slip by hand at Novig.'); }   /* v5.173: identity not proven = refused */
-  const descs=[]; for(let i=0;i<legs.length;i++){ const r0=legs[i].r, ab=rowAsBet(r0); if(!ab.start) ab.start=r0.start||r0.startISO||null; const d=liveDescPrefill(Object.assign(ab,{id:'pknv:'+i+':'+r0.idx}));   /* the same description every live read uses; unique:true asks the Worker to refuse when two markets match */   /* v5.173: or, when ESPN has not attached the game, from the board row (by hand only) */
-    if(!d) return stop(pkNovigLegTxt(legs[i],i)+': '+noGameTxt()); delete d.fromRow; const I=FZ[i].id; descs.push(Object.assign({}, d, {unique:true, mkt:I.mkt, period:I.period, smv:I.smv})); }   /* v5.173: + the canonical market, period and table version */
+  const descs=[]; for(let i=0;i<legs.length;i++){ const d=pkNvDesc(legs[i],i,FZ[i]);   /* the same description every live read uses; unique:true asks the Worker to refuse when two markets match; + the canonical market, period and table version (v5.173) */   /* v5.174: built by pkNvDesc, shared with the one-leg link */
+    if(!d) return stop(pkNovigLegTxt(legs[i],i)+': '+noGameTxt()); descs.push(d); }
   if(!phone){ try{ w=slipWindow(); }catch(e){ w=null; } }   /* open now, still inside the press (pop-up blockers); pointed once every leg is checked, closed again when one is not */
   const label=btn?btn.textContent:''; if(btn){ btn.disabled=true; btn.textContent='Checking Novig…'; } say('Checking every leg at Novig…');
   let R=null, RA=null, why='';
@@ -14782,11 +14806,8 @@ async function pkNovigSlip(id, btn){
   if(btn){ btn.disabled=false; btn.textContent=label||'Open filled Novig slip'; }
   if(!R) return stop('Novig could not be asked ('+(why||'no answer')+').');
   const ids=[], P=[], mks=[];
-  for(let i=0;i<legs.length;i++){ const l=legs[i], q=R[descs[i].id], note=q&&q.note?String(q.note).replace(/^Novig:\s*/i,''):'';
-    if(!q || !q.outcome) return stop(pkNovigLegTxt(l,i)+': Novig did not find this market'+(note?' ('+note+')':'')+'.');
-    if(!q.ok || !(typeof q.price==='number' && q.price>0 && q.price<1)) return stop(pkNovigLegTxt(l,i)+': Novig has no price for it right now'+(note?' ('+note+')':'')+'.');
-    const ag=pkNvAge(q, RA); if(ag.bad) return stop(pkNovigLegTxt(l,i)+': '+(ag.bad==='old'?'Novig price is '+Math.round(ag.age/1000)+' s old, read again.':ag.bad==='future'?'Novig price has a read time in the future, read again.':'Novig did not say when it read this price, read again.'));   /* v5.173: at most 15 s old by the Worker clock */
-    const p0=FZ[i].price; if(Math.abs(q.price-p0)>SLIP_GUARD) return stop(pkNovigLegTxt(l,i)+': Novig says '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'%. It may be another market: check the leg.');   /* the slip guard, both ways, as every slip link */   /* v5.173: always checked (the card price is required above) */
+  for(let i=0;i<legs.length;i++){ const l=legs[i], q=R[descs[i].id];
+    const bad=pkNvLegBad(l,i,q,RA,FZ[i]); if(bad) return stop(bad.t, bad.kind==='guard'?null:{i, kind:bad.kind});   /* v5.174: the same four checks (found, priced, at most 15 s old, within the slip guard), shared with the one-leg link; not at Novig, no price or an old price offer a Next best */
     const k=ids.indexOf(String(q.outcome)); if(k>=0) return stop(pkNovigLegTxt(l,i)+' is the same Novig market as leg '+(k+1)+'.');
     const mid=String(q.ref||q.marketId||''); const km=mid?mks.indexOf(mid):-1; if(km>=0) return stop('Legs '+(km+1)+' and '+(i+1)+' are the two sides of the same bet. Novig would not pay both: remove one.');   /* v5.173 review: two legs in ONE Novig market are the two sides of one bet, whatever the game check says */
     ids.push(String(q.outcome)); P.push(q.price); mks.push(mid); }
@@ -14884,6 +14905,7 @@ function pkLog(id,btn){ const c=(window._pkCards||{})[id]; if(!c) return; const 
     const p=e.target.closest('#pkPlay button'); if(p){ pkState.play=p.dataset.v; pkSave(); renderParlays(); return; }
     if(e.target.closest('#pkPayReset')){ if(pkState.pays&&pkState.pays[pkState.app]) delete pkState.pays[pkState.app][pkState.play]; pkSave(); renderParlays(); return; }
     const nv=e.target.closest('.pk-nv-slip'); if(nv){ if(!nv.disabled) pkNovigSlip(nv.dataset.id, nv); return; }   /* v5.172: Open filled Novig slip */
+    const nu=e.target.closest('.pk-nv-use'); if(nu){ if(!nu.disabled){ nu.disabled=true; pkNvUse(nu.dataset.id, +nu.dataset.i, nu.dataset.k); } return; }   /* v5.174: Next best, only on this press */
     const nl=e.target.closest('.pk-nv-leg'); if(nl){ if(!nl.disabled) pkNovigLeg(nl.dataset.id, +nl.dataset.i, nl); return; }   /* v5.174: one leg at Novig */
     const lg=e.target.closest('.pk-log'); if(lg){ if(!lg.disabled) pkLog(lg.dataset.id,lg); return; }
     const cp=e.target.closest('.pk-copy'); if(cp){ const card=cp.closest('.pk-card'), inp=card&&card.querySelector('.pk-stake'), st=Math.max(0,parseFloat(inp&&inp.value)||0), txt=pkDraftText(cp.dataset.id,st), msg=document.getElementById('pkMsg');   // v4.37
