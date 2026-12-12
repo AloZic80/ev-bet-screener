@@ -72,6 +72,17 @@ const IDF=['sport','kind','name','stat','line','side','team','away','home','star
   await ev(P,`(()=>{ try{ SC_TO_MS=700; }catch(e){} document.querySelector('#jvPop .jv-auto').click(); return 1; })()`); await P.waitForTimeout(1800);
   const J8=await ev(P,jvMsg); hangOrder=false; await ev(P,`(()=>{ try{ SC_TO_MS=10000; }catch(e){} return 1; })()`);
   check('(6) the order gets no answer in time: the lock is let go, it says it may have been placed, the button stays off', posts.length===n8+1 && J8 && J8.lock===0 && /may have been placed/.test(J8.msg) && J8.off===true, {n:posts.length-n8, J8});
+  /* (7) review: only what the Worker can order is marked: a prop whose stat has no Novig market code stays bettable by hand */
+  const n9=posts.length;
+  const K=await ev(P,`(async()=>{ window._fillOkAt=Date.now()+1; const keep=STAT_MAP.fb_rec_yds.novig.slice(); STAT_MAP.fb_rec_yds.novig.length=0; try{
+      for(const r of lastRows){ r._apQ={ref:'M', outcome:'O'}; r._apQAt=Date.now(); } const B=caPicksBody(); const nv=B.picks.filter(p=>p.book==='Novig').map(p=>({key:p.key, ap:p.ap, id:!!p.ident, stake:p.stake}));
+      const rj=lastRows.find(x=>/Jefferson/.test(x.name)); const w=document.createElement('div'); w.id='fakeCardJ'; w.innerHTML=placeCardHtml(rj,cfgRead(),{}); document.body.appendChild(w); const btn=w.querySelector('.sc-place'); let said=null, has=!!btn;
+      if(btn){ btn.click(); await new Promise(z=>setTimeout(z,600)); said=(btn.parentElement.querySelector('.sc-place-say')||{}).textContent||''; }
+      const r=lastRows.find(x=>/Jefferson/.test(x.name)); return {nv, has, said, approved:scApproved(r), btns:[...document.querySelectorAll('.sc-place')].map(x=>x.dataset.pck), prior:r.prior, cards:document.querySelectorAll('#placeCards .sc-card').length}; } finally { STAT_MAP.fb_rec_yds.novig.push(...keep); } })()`);
+  const jf=(K.nv||[]).find(p=>/jefferson/.test(p.key)), pa=(K.nv||[]).find(p=>/panarin/.test(p.key));
+  check('(7) a prop whose stat has no Novig code (NFL Receiving Yards): not marked for the Autopilot, no identity, stake and approval unchanged', jf && jf.ap===false && jf.id===false && jf.stake>0 && K.approved===true, K);
+  check('(7) a prop whose stat has a Novig code (NHL Points): still marked, with its identity', pa && pa.ap===true && pa.id===true, pa);
+  check('(7) Place it for me on it: the button is still there, sends nothing, and says Novig has not confirmed the market type', K.has && posts.length===n9 && K.said==='Novig has not confirmed this market type yet: place it by hand.', {K, n:posts.length-n9});
   check('(5) no page errors', errs.length===0, errs.slice(0,3));
   await X.p.context().close();
 }catch(e){ fail++; console.log('FAIL crashed: '+(e&&e.stack||e)); } finally{ await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); } })();

@@ -50,6 +50,8 @@ async function open(b, W, opt){ opt=opt||{};
     if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'});
     return r.abort(); });
   await p.goto('http://app.test/'); await p.waitForTimeout(1300);
+  /* v5.173 review: the app marks for an order only a prop whose stat has a Novig market code in the stat table; the fixture's NFL Receiving Yards has none yet, so these order-path tests give it a test code (opt.realTable keeps the real table) */
+  if(!opt.realTable) await p.evaluate(()=>{ try{ if(typeof STAT_MAP!=='undefined' && STAT_MAP.fb_rec_yds && !STAT_MAP.fb_rec_yds.novig.length) STAT_MAP.fb_rec_yds.novig.push('TEST_FIXTURE_CODE'); }catch(e){} });
   // the Scout and the Sentinels are counted, not run (the fake Worker has no prices): Jarvis must call them the existing way (scRunRow) and only inside a window
   await p.evaluate(()=>{ window._runs=[]; scRunRow=async(row,how)=>{ window._runs.push(row.src+':'+how); return 'ok'; }; window._beeps=0; perfBeep=()=>{ window._beeps++; }; });
   return {ctx,p,errs,S}; }
