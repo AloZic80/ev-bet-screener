@@ -7,6 +7,7 @@ const fs=require('fs'), path=require('path'); const L=require('./v527-jarvis-lib
       put([{t:iso(now-29*60e3),pick:'LSU Tigers -7.5',game:'SMU @ LSU',kind:'spread',ok:true,auto:true}]);
       t.other=sentHeldFor({game:'SMU @ LSU',kind:'spread'},'side'); t.sameGameOtherTeamName=sentHeldFor({game:'LSU vs SMU'},'side'); t.total=sentHeldFor({game:'SMU @ LSU',kind:'total'},'total'); t.otherGame=sentHeldFor({game:'DUKE @ UNC'},'side');
       put([{t:iso(now-60e3),pick:'LSU Tigers -7.5',game:'SMU @ LSU',kind:'spread',ok:false}]); t.refused=sentHeldFor({game:'SMU @ LSU'},'side');
+      put([{t:iso(now-60e3),pick:'LSU Tigers -7.5',game:'SMU @ LSU',kind:'spread',ok:false,maybe:true}]); t.maybe=sentHeldFor({game:'SMU @ LSU'},'side');   /* v5.173: a send with no answer */
       put([{t:iso(now-50*3600e3),pick:'LSU Tigers -7.5',game:'SMU @ LSU',kind:'spread',ok:true}]); t.old=sentHeldFor({game:'SMU @ LSU'},'side');
       put([{t:iso(now-60e3),pick:'J Brown over 24.5',game:'SMU @ LSU',kind:'prop',ok:true}]); t.prop=sentHeldFor({game:'SMU @ LSU'},'side');
       put([{t:iso(now-60e3),pick:'Over 171.5',game:'SMU @ LSU',kind:'total',ok:true}]); t.totalSent=sentHeldFor({game:'SMU @ LSU'},'total'); t.totalVsSide=sentHeldFor({game:'SMU @ LSU'},'side');
@@ -15,9 +16,10 @@ const fs=require('fs'), path=require('path'); const L=require('./v527-jarvis-lib
     check('the same game written another way (LSU vs SMU) is the same game', !!R.sameGameOtherTeamName, R.sameGameOtherTeamName);
     check('the total of the same game is a different axis: not held; another game: not held', R.total===null && R.otherGame===null, [R.total,R.otherGame]);
     check('an order Novig did not take is not a bet; an order from over 40 hours ago is not counted; a prop is not a game line', R.refused===null && R.old===null && R.prop===null, [R.refused,R.old,R.prop]);
+    check('v5.173: a send that got no answer (maybe:true) may have been placed, so it holds the game like a sent order', !!R.maybe, R.maybe);
     check('a total sent holds the game\'s total axis, and does not hold its side axis', !!R.totalSent && R.totalVsSide===null, [R.totalSent,R.totalVsSide]);
     check('a broken or empty Autopilot list never breaks the board (no answer, no error)', R.junk===null && R.none===null, [R.junk,R.none]);
-    check('all three order paths (the Novig button, the automatic send and, from v5.84, ProphetX) keep the game and the kind with each sent order, and the one-bet-per-game rule in the audit asks sentHeldFor', (SRC.match(/game:r\.game\|\|null, kind:r\.kind\|\|null, ok/g)||[]).length===3 && /\|\| sentHeldFor\(r, ax\)/.test(SRC) && /^function sentHeldFor\(/m.test(SRC), null);
+    check('all three order paths (the Novig button, the automatic send and, from v5.84, ProphetX) keep the game and the kind with each sent order, and the one-bet-per-game rule in the audit asks sentHeldFor', (SRC.match(/game:r\.game\|\|null, kind:r\.kind\|\|null, ok/g)||[]).length>=3 /* v5.173: + the two no-answer records (maybe:true) */ && /\|\| sentHeldFor\(r, ax\)/.test(SRC) && /^function sentHeldFor\(/m.test(SRC), null);
     check('no page errors (sent orders)', X.errs.length===0, X.errs.slice(0,3));
   });
   await b.close(); const r=L.res(); console.log('\n'+r.pass+' passed, '+r.fail+' failed'); process.exit(r.fail?1:0); })();
