@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.176</title>
+<title>0xBeta Screener v5.177</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2551,7 +2551,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.176</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.177</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3574,7 +3574,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.176';
+const SCREENER_VERSION='v5.177';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -8793,7 +8793,13 @@ function storageAutoTrim(){ try{ let I=storageUseInfo(); if(I.pct<85) return 0; 
   try{ const A=watchAll(); let n=0; A.forEach(o=>{ if(o && o.result && o.sig){ o.nSig=Math.max(+o.nSig||0, o.sig.length); delete o.sig; n++; } }); if(n){ try{ localStorage.setItem('mbev.watchObs', JSON.stringify(A)); }catch(e){} } }catch(e){}
   [90,45].forEach(days=>{ try{ if(storageUseInfo().pct<85) return; const cut=ctDay(Date.now()-days*86400e3); let n=0; Object.keys(gradeHistory||{}).forEach(k=>{ const d=String(k).slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d) && d<cut){ delete gradeHistory[k]; n++; } }); if(n){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} } }catch(e){} });
   return Math.max(0, before-lsSize()); }catch(e){ return 0; } }
-function storageAutoFree(){ try{ const I=storageUseInfo(); if(I.pct<75) return 0; const before=lsSize(); LS_CACHES.forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); let freed=Math.max(0,before-lsSize()); try{ freed+=storageAutoTrim(); }catch(e){} /* v5.162 */ if(freed>0){ window._storageAuto={at:Date.now(), kb:Math.round(freed/1024), from:I.pct}; try{ localStorage.setItem('mbev.storageAuto', JSON.stringify(window._storageAuto)); }catch(e){} } return freed; }catch(e){ return 0; } }
+/* v5.177 (owner 2026-12-13: storage must free itself): from 75% full, on this device only, drop (1) finished Watch records already thinned (pruned) and older than 60 days, each through syncForgetLocal so the cloud copy and the sync record stay consistent, and (2) grade history older than 90 days. Bets, the journal, notes and settings are never touched. */
+function storageTrimOld(){ try{ const before=lsSize(), cut=ctDay(Date.now()-60*86400e3);
+  try{ const A=watchAll(), drop=A.filter(o=>o && o.pruned && o.k!=null && /^\d{4}-\d{2}-\d{2}$/.test(String(o.first||o.at||'').slice(0,10)) && String(o.first||o.at).slice(0,10)<cut);
+    if(drop.length){ const gone=new Set(drop); for(let j=A.length-1;j>=0;j--) if(gone.has(A[j])) A.splice(j,1); syncForgetLocal('watch', drop.map(o=>o.k)); try{ localStorage.setItem('mbev.watchObs', JSON.stringify(A)); }catch(e){} } }catch(e){}
+  try{ const gc=ctDay(Date.now()-90*86400e3); let n=0; Object.keys(gradeHistory||{}).forEach(k=>{ const d=String(k).slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d) && d<gc){ delete gradeHistory[k]; n++; } }); if(n){ try{ localStorage.setItem('mbev.gradehistory', lsPack(JSON.stringify(gradeHistory))); }catch(e){} } }catch(e){}
+  return Math.max(0, before-lsSize()); }catch(e){ return 0; } }
+function storageAutoFree(){ try{ const I=storageUseInfo(); if(I.pct<75) return 0; const before=lsSize(); LS_CACHES.forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); let freed=Math.max(0,before-lsSize()); try{ freed+=storageTrimOld(); }catch(e){} /* v5.177 */ try{ freed+=storageAutoTrim(); }catch(e){} /* v5.162 */ if(freed>0){ window._storageAuto={at:Date.now(), kb:Math.round(freed/1024), from:I.pct}; try{ localStorage.setItem('mbev.storageAuto', JSON.stringify(window._storageAuto)); }catch(e){} } return freed; }catch(e){ return 0; } }
 setInterval(()=>{ try{ storageAutoFree(); storageUseRender(); }catch(e){} }, 600000);
 function storageUseRender(){ try{ storageAutoFree(); }catch(e){} try{ storageTopRender(); }catch(e){} const I=storageUseInfo(), txt='Storage used: '+I.pct+'% of this browser’s space (about '+I.more.toLocaleString('en-US')+' more bets fit)';
   let auto=''; try{ const A=window._storageAuto||JSON.parse(localStorage.getItem('mbev.storageAuto')||'null'); if(A && A.at) auto=' Cleared the rebuildable caches by itself at '+new Date(A.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' (freed about '+A.kb+' KB).'; }catch(e){}
@@ -13685,7 +13691,7 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
   h+=r('Days with a bet, last 365', '<b>'+o.days+'</b> of 365');
   h+='<p class="meta dh-note">A full year of data needs a bet on all 365 days. This number grows as the seasons go by; there is no rush.</p>';
   h+=r('Sync', o.syncOn?('on'+(o.syncAt?' · last saved '+esc(new Date(o.syncAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):' · not saved from this device yet')):'off · your bets live only on this device');
-  var b=o.bak||{}, bt=b.state==='ok'?'newest cloud backup day '+esc(b.day):b.state==='none'?'the Worker has no daily backup yet':b.state==='fail'?'could not ask the Worker ('+esc(b.why||'no answer')+')':b.state==='off'?'not checked, sync is off':'not checked yet (open Reports in the screener)';
+  var b=o.bak||{}, bt=b.state==='ok'?'backed up by the Worker, newest day '+esc(b.day):b.state==='none'?'the Worker has no daily backup yet':b.state==='fail'?'could not ask the Worker ('+esc(b.why||'no answer')+')':b.state==='off'?'not checked, sync is off':'not checked yet (open Reports in the screener)';
   h+=r('Cloud backup', bt);
   h+=r('Browser storage used', o.bytes==null?'could not read':dhFmtBytes(o.bytes)+' · about '+Math.min(100,Math.round(o.bytes/5242880*100))+'% of an assumed 5 MB limit <span class="meta">(an estimate; browsers differ)</span>');
   var dl=o.lastDl>0?dhAgoDays(o.lastDl, now):null;
@@ -13697,7 +13703,7 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
 /* v5.140 (owner 2026-12-05: "yes build the data health box"): the Data health card on Reports. Display only plus one download. The pure block above is the same text as control.html. The only network call is one read of the Worker's backup list, and only when sync is on. */
 var DH={bak:null, at:0, busy:false};
 function dhSummary(){ var o={ok:true, at:Date.now()}; try{ var s=dhStats(logged, ctDay(Date.now())); o.n=s.n; o.oldest=s.oldest; o.newest=s.newest; o.days=s.days; var by=dhBytes(localStorage); if(!by.ok) o.ok=false; o.bytes=by.ok?by.bytes:null; o.syncOn=!!(SY&&SY.on); o.syncAt=(SY&&SY.meta&&SY.meta.at)||0; var ld=0; try{ ld=+localStorage.getItem('mbev.lastBackupDl')||0; }catch(e){} o.lastDl=ld; o.bak=DH.bak||(o.syncOn?{state:'wait'}:{state:'off'}); if(!o.syncOn) o.bak={state:'off'}; }catch(e){ o={ok:false}; } return o; }
-function dhWarnBar(o){ try{ if(o&&o.ok&&o.bytes!=null){ var pc=Math.min(100,Math.round(o.bytes/5242880*100)); if(pc>=80) return ' <span class="meta" style="color:#b45309">· browser storage '+pc+'% · back up now</span>'; } }catch(e){} return ''; }   /* v5.158 (owner 2026-12-08: "Data Health, i dont need to see all the time"): the bar says nothing unless storage is nearly full */
+function dhWarnBar(o){ try{ if(!(o&&o.ok)) return ''; var pc=o.bytes!=null?Math.min(100,Math.round(o.bytes/5242880*100)):0, b=o.bak||{}, w=''; if(!o.syncOn) w='sync is OFF: your bets are only on this device'; else if(b.state==='fail') w='could not check the Worker backup'; else if(b.state==='none') w='the Worker has no backup yet'; else if(b.state==='ok' && b.stale===true) w='the newest Worker backup is over 36 hours old'; if(w) return ' <span class="meta" style="color:#b45309">· '+esc(w)+'</span>'; if(pc>=80 && b.state==='ok') return ' <span class="meta">· browser storage '+pc+'%, trimming itself · your bets are backed up by the Worker</span>'; }catch(e){} return ''; }   /* v5.177 (owner 2026-12-13: back up the bets automatically, no download nag): the bar warns only when the Worker copy is missing, late or unchecked-by-failure; at 80% it says the app trims itself and the bets are in the cloud, never a download prompt */
 function dhCardHtml(){ var o=dhSummary(); try{ if(o.ok) localStorage.setItem('mbev.dataHealth', JSON.stringify({at:o.at, n:o.n, oldest:o.oldest, newest:o.newest, days:o.days, bytes:o.bytes, syncOn:o.syncOn, syncAt:o.syncAt, lastDl:o.lastDl, bak:o.bak})); }catch(e){}   /* counts only, for the control page; no key, no passphrase */
   var sum7=''; try{ if(o.ok) sum7=o.n+' bets saved'+(o.bytes!=null?' · browser storage '+Math.min(100,Math.round(o.bytes/5242880*100))+'%':''); }catch(e){}   /* v5.157 (owner 2026-12-07: "make this drop down ... i dont need all that info showing"): closed by default; the bar says the two numbers that matter */
   return '<details class="rp-box rp-dh" id="dhDet"><summary><b>Data health</b>'+dhWarnBar(o)+'</summary>'+dhHtml(o, Date.now(), true)+dhStaleLine(o)+dhRestoreUi()+'</details>'; }   /* v5.140: restore button */

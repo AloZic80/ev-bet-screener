@@ -2,7 +2,7 @@
 const path=require('path'), fs=require('fs'); const { chromium } = require('playwright'); const { openPractice } = require('./practice-copy.js');
 const IDX=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'), CTL=path.join(__dirname,'..','control.html'), CTLS=fs.readFileSync(CTL,'utf8');
 let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?'PASS ':'FAIL ')+n+(ok?'':'  → '+JSON.stringify(got===undefined?null:got).slice(0,500))); };
-check('Data health bar says only "Data health" unless browser storage is at 80% or more (then it says so and "back up now")', /function dhWarnBar\(o\)\{[^\n]*pc>=80\) return[^\n]*back up now/.test(IDX) && /<summary><b>Data health<\/b>'\+dhWarnBar\(o\)\+'<\/summary>/.test(IDX));
+check('Data health bar says only "Data health" unless the Worker copy is missing or late, or browser storage is at 80% or more (then it says the app trims itself and the bets are backed up by the Worker, never "back up now") (v5.177)', /function dhWarnBar\(o\)\{[^\n]*pc>=80 && b\.state==='ok'\) return[^\n]*trimming itself/.test(IDX) && !/back up now/.test(IDX.slice(IDX.indexOf('function dhWarnBar'), IDX.indexOf('function dhCardHtml'))) && /<summary><b>Data health<\/b>'\+dhWarnBar\(o\)\+'<\/summary>/.test(IDX));
 (async()=>{ const b=await chromium.launch(); try{
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
   function shift(d,n){ const t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); }
