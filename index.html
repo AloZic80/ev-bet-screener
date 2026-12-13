@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.174</title>
+<title>0xBeta Screener v5.175</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2535,6 +2535,8 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 @media (max-width:700px){ .pk-act input.pk-stake[placeholder]{width:140px} .pk-strip .pk-chips{grid-template-columns:1fr} .pk-strip .pk-s1 .pk-act{margin-left:0; justify-content:flex-start} .pk-strip .pk-s3 .pk-ret{min-width:0; width:100%} }
 /* v5.174 tennis: the one line under Place it for me on an approved tennis card (by hand only, never automatic) */
 .sc-tn{flex-basis:100%; margin-top:4px}
+/* v5.175: the Kalshi toast now says exactly what to type (side, Shares, Limit): as wide as its text allows (it shrank to half the screen on a phone) and readable in both themes (dark text on the dark fallback in light) */
+.kal-toast{width:max-content; background:var(--panel); color:var(--ink)}
 </style>
 </head>
 <body>
@@ -2543,7 +2545,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.174</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.175</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3565,7 +3567,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.174';
+const SCREENER_VERSION='v5.175';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -6243,8 +6245,8 @@ function altBooksHtml(r){ if(!r || r.kind==='parlay' || !(r.offeredProb>0)) retu
     const cls='sc-alt book'+(a.ok?' ok':' over')+(a.old?' old':'')+(a.state==='seen'?' seen':'')+(a.far?' far':'');
     const fp=feePaidOf(a.x?a.x.book:a.book, a.p) /* v5.26 (EV-3): the real book */, body=logo+'<b>'+esc(String(a.odds||fmtOdds(Math.round(americanOf(a.p)))))+'</b><small>'+P(a.p)+(fp?' → '+P(fp.q)+' with fee':'')+' · '+word+(a.old&&a.at?' · ⏱ '+ag:a.old?' · ⏱ ?':'')+'</small>';   /* v5.14 (Las Karens review 2, item 3): the price paid with the fee next to the listed one (OK up to already counts the fee) */
     if(a.x) return '<span class="'+cls+'" role="button" tabindex="0" data-alt-idx="'+a.x.idx+'" title="'+esc(tip)+'">'+body+'</span>';
-    const src=LIVE_BOOK(a.book), kc=src==='kalshi'?kalshiCopyInfo(r, a.q, a.p, a.mx, r):null /* v5.20 */, u=(()=>{ try{ const v=bookUrl(src, a.q, altStakeAt(r, a.p, a.book) /* v5.92: the stake in the link */); return v && /^(https:\/\/|novigapp:\/\/)/.test(v)?v:null; }catch(e){ return null; } })();
-    return u?'<a class="'+cls.replace(' book',' sc-link')+'" href="'+esc(u)+'"'+(kc?kalshiAnchorAttrs(kc):'')+(/^https:/.test(u)?' target="_blank" rel="noopener"':'')+' title="'+esc(kc&&kc.name?tip.replace(/Tap to open it; I bet this sizes the stake at its price\.$/,'Kalshi game page · copies the market (“'+kc.name+'”, '+kc.side+(kc.lim?', limit '+kc.lim+'¢':'')+'). I bet this sizes the stake at its price.'):tip)+'">'+body+'</a>':'<span class="'+cls+' nolink" title="'+esc(tip.replace(/\. Tap to open it; I bet this sizes the stake at its price\.$/,'. No direct link here: open '+bookLabel(a.book)+' and search for this bet.'))+'">'+body+'</span>'; };   /* v5.11 (bug): no link, so the words no longer say Tap to open it */
+    const src=LIVE_BOOK(a.book), kc=src==='kalshi'?kalshiCopyInfo(r, a.q, a.p, a.mx, r):null /* v5.20 */, u=(()=>{ try{ const v=(src==='kalshi'?kalshiPrefillFor(r, a.q, a.mx!=null?a.mx:null):'') /* v5.175: the market with its side picked, when its price passes the checks */ || bookUrl(src, a.q, altStakeAt(r, a.p, a.book) /* v5.92: the stake in the link */); return v && /^(https:\/\/|novigapp:\/\/)/.test(v)?v:null; }catch(e){ return null; } })();
+    return u?'<a class="'+cls.replace(' book',' sc-link')+'" href="'+esc(u)+'"'+(kc?kalshiAnchorAttrs(kc):'')+(/^https:/.test(u)?' target="_blank" rel="noopener"':'')+' title="'+esc(kc&&kc.name?tip.replace(/Tap to open it; I bet this sizes the stake at its price\.$/,kalshiIsPrefill(u)?'Opens this Kalshi market with '+kc.side+' picked (“'+kc.name+'”'+(kc.shares!=null?', type Shares '+kalshiSharesTxt(kc.shares):', type the shares')+(kc.lim?', limit '+kc.lim+'¢':'')+'). I bet this sizes the stake at its price.' /* v5.175 */:'Kalshi game page · copies the market (“'+kc.name+'”, '+kc.side+(kc.lim?', limit '+kc.lim+'¢':'')+'). I bet this sizes the stake at its price.'):tip)+'">'+body+'</a>':'<span class="'+cls+' nolink" title="'+esc(tip.replace(/\. Tap to open it; I bet this sizes the stake at its price\.$/,'. No direct link here: open '+bookLabel(a.book)+' and search for this bet.'))+'">'+body+'</span>'; };   /* v5.11 (bug): no link, so the words no longer say Tap to open it */
   const show=A.slice(0,4), more=A.slice(4), top=A.find(a=>a.ok), cardNet=r.actNet!=null&&isFinite(r.actNet)?r.actNet:null;
   const notes=[];
   if(top && top.net!=null && (cardNet==null || top.net>cardNet+0.003)) notes.push('<span class="sc-alt-n good">Better confirmed price at '+esc(bookLabel(top.book))+' · Send the Sentinels to update the card</span>');
@@ -15559,18 +15561,45 @@ function kalshiMarketName(q, r){ try{ const t=q&&q.title?String(q.title).replace
   if(!r) return ''; const mk=String(r.market||'').replace(/^([+-]?[\d.]+)\s*/,'$1 ').trim(), nm=String(r.kind==='prop'?r.name:(r.team||r.name)||'').trim(); return nm?nm+(r.kind==='prop'?': ':' ')+mk:mk; }catch(e){ return ''; } }
 function kalshiCopyInfo(r, q, p, mx, nrow){ try{ let k=null; if(r){ const st=+r.stake||0, m=mx!=null?mx:maxPriceFor(okProbR(r), r.book, cfgRead().eMin), pp=p>0?p:r.offeredProb; k=(st>0 && m!=null && pp>0)?kalshiHow(r, st, pp, m):null; }
     const t=q&&q.title?String(q.title):'', no=/^\s*NO\s*·/i.test(t);
-    return {name:kalshiMarketName(q, nrow||r), side:k?k.btn:(t?(no?'NO':'YES'):'YES (or NO)'), lim:k?k.lim:null}; }catch(e){ return {name:'', side:'YES (or NO)', lim:null}; } }
+    return {name:kalshiMarketName(q, nrow||r), side:k?k.btn:(t?(no?'NO':'YES'):'YES (or NO)'), lim:k?k.lim:null, shares:k?k.shares:null /* v5.175: the strip’s own Shares */}; }catch(e){ return {name:'', side:'YES (or NO)', lim:null, shares:null}; } }
 function kalshiOpenTitle(r){ try{ if(!r || LIVE_BOOK(r.book)!=='kalshi') return ''; const q=kalshiQOf(r), i=kalshiCopyInfo(r, q, r.offeredProb, null, r);
+    if(kalshiPrefillFor(r, q)) return 'Opens this market on Kalshi with '+i.side+' picked · '+(i.shares!=null?'type Shares '+kalshiSharesTxt(i.shares):'type the shares')+(i.lim?' · limit '+i.lim+'¢':'');   /* v5.175 */
     return 'Opens the game on Kalshi · pick '+(q&&i.name?i.name:'the market it copies')+' · '+i.side+(i.lim?' · limit '+i.lim+'¢':''); }catch(e){ return ''; } }
-function kalshiAnchorAttrs(i){ return (i && i.name)?' data-kmk="'+esc(i.name)+'" data-kside="'+esc(i.side||'')+'"'+(i.lim?' data-klim="'+esc(String(i.lim))+'"':''):''; }
+function kalshiAnchorAttrs(i){ return (i && i.name)?' data-kmk="'+esc(i.name)+'" data-kside="'+esc(i.side||'')+'"'+(i.lim?' data-klim="'+esc(String(i.lim))+'"':'')+(i.shares!=null?' data-kshares="'+esc(String(i.shares))+'"':'') /* v5.175 */:''; }
 function kalshiCopyOld(t){ try{ const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return !!ok; }catch(e){ return false; } }
 function kalshiToast(msg){ try{ let el=document.getElementById('kalToast'); if(!el){ el=document.createElement('div'); el.id='kalToast'; el.className='kal-toast'; el.setAttribute('role','status'); document.body.appendChild(el); }
     el.textContent=msg; el.hidden=false; clearTimeout(kalshiToast._t); kalshiToast._t=setTimeout(()=>{ el.hidden=true; }, 9000); }catch(e){} }
-function kalshiCopyMarket(i){ if(!i || !i.name) return; const name=String(i.name), tail='On Kalshi, paste it in Search, pick '+(i.side||'YES (or NO)')+(i.lim?', limit '+i.lim+'¢':'')+'.';
+function kalshiCopyMarket(i){ if(!i || !i.name) return; if(i.pre){ kalshiToast(kalshiPrefillMsg(i)); return; }   /* v5.175: the link opens the market with the side picked: nothing to copy, only what to type */
+  const name=String(i.name), tail='On Kalshi, paste it in Search, pick '+(i.side||'YES (or NO)')+(i.lim?', limit '+i.lim+'¢':'')+'.';
   const done=ok=>kalshiToast(ok?'Copied “'+name+'”. '+tail:'Could not copy. On Kalshi, search for “'+name+'”, pick '+(i.side||'YES (or NO)')+(i.lim?', limit '+i.lim+'¢':'')+'.');
   let started=false; try{ if(navigator.clipboard && navigator.clipboard.writeText){ started=true; navigator.clipboard.writeText(name).then(()=>done(true), ()=>done(kalshiCopyOld(name))); } }catch(e){ started=false; }
   if(!started) done(kalshiCopyOld(name)); }
-document.addEventListener('click', e=>{ const a=e.target.closest&&e.target.closest('a[data-kmk]'); if(a) kalshiCopyMarket({name:a.getAttribute('data-kmk'), side:a.getAttribute('data-kside')||'', lim:a.getAttribute('data-klim')||null}); }, true);   // v5.20: a Kalshi link (chip, card price, Parole, phone bar): copy first, then the link opens as before
+document.addEventListener('click', e=>{ const a=e.target.closest&&e.target.closest('a[data-kmk]'); if(a) kalshiCopyMarket({name:a.getAttribute('data-kmk'), side:a.getAttribute('data-kside')||'', lim:a.getAttribute('data-klim')||null, shares:a.hasAttribute('data-kshares')?a.getAttribute('data-kshares'):null, pre:kalshiIsPrefill(a.getAttribute('href'))} /* v5.175 */); }, true);   // v5.20: a Kalshi link (chip, card price, Parole, phone bar): copy first, then the link opens as before
+/* v5.175 (owner 2026-12-12, a BettingPros link that opened "Over 212.5 points" with YES picked on his screen): a Kalshi link CAN open the exact market and side:
+   https://kalshi.com/markets/<series>/<slug>/<event>?op_market_ticker=<MARKET TICKER>&op_order_side=yes|no. Kalshi does not fill the amount, so the toast says the shares to type.
+   The market ticker is the live quote’s ref (the Worker /live: m.ticker); the side is the side the Worker priced ("NO · " title = no). The series and event come from the Worker’s own
+   page url when it is this market’s event (the event Kalshi names), else from the ticker (event = the ticker without its last part, series = the event before its first "-").
+   The slug: the Worker’s page uses "x" (that page has opened the right game since the Worker began); a series title, when a quote carries one, gives Kalshi’s own slug (lowercase, dashes).
+   Prefill only: the link carries no amount and nothing is ordered. It is used only when the live price passed the same checks as every slip: within 8 points of the card both ways
+   (SLIP_GUARD) and not above OK up to; any doubt, no ticker, or a side that does not match the card’s = the game page and the copied name, as since v5.20. Declarations: a render reaches them. */
+function kalshiSideOf(q){ return /^\s*NO\s*·/i.test(String(q&&q.title||''))?'no':'yes'; }
+function kalshiSlugOf(t){ return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+function kalshiPrefillUrl(q, side){ try{ if(!q) return ''; const tk=String(q.ref||'').trim().toUpperCase(); if(!/^[A-Z0-9][A-Z0-9._]*(-[A-Z0-9._]+){2,}$/.test(tk)) return '';
+    const sd=String(side||kalshiSideOf(q)).toLowerCase(); if(sd!=='yes' && sd!=='no') return '';
+    let ev=tk.slice(0, tk.lastIndexOf('-')), se=ev.split('-')[0], slug='x';
+    const m=String(q.url||'').match(/^https:\/\/kalshi\.com\/markets\/([a-z0-9._-]+)\/([a-z0-9._-]+)\/([a-z0-9._-]+)\/?(?:[?#].*)?$/i);
+    if(m && tk.indexOf(m[3].toUpperCase()+'-')===0 && m[3].toUpperCase().indexOf(m[1].toUpperCase()+'-')===0){ ev=m[3].toUpperCase(); se=m[1].toUpperCase(); slug=m[2].toLowerCase(); }
+    if(q.seriesTitle && kalshiSlugOf(q.seriesTitle)) slug=kalshiSlugOf(q.seriesTitle);
+    return 'https://kalshi.com/markets/'+se.toLowerCase()+'/'+slug+'/'+ev.toLowerCase()+'?op_market_ticker='+encodeURIComponent(tk)+'&op_order_side='+sd; }catch(e){ return ''; } }
+function kalshiPrefillFor(r, q, lim){ try{ if(!q || q.ok!==true || q.src!=='kalshi' || !q.ref || (r && isDrawRow(r))) return '';   /* a Draw row names the home team: never prefilled */ const pq=+q.price; if(!(pq>0 && pq<1)) return '';
+    const p0=(r && r.offeredProb>0 && r.offeredProb<1)?+r.offeredProb:null; if(p0!=null && Math.abs(pq-p0)>0.08 /* SLIP_GUARD (a const further down: a render may run first) */) return '';
+    const L=lim!==undefined?lim:(r?jvMax(r):null); if(L!=null && pq>L+1e-9) return '';   /* above OK up to: never prefilled */
+    const sd=kalshiSideOf(q); if(r){ const i=kalshiCopyInfo(r, q, pq, L!=null?L:undefined, r); if(/^(YES|NO)$/.test(String(i&&i.side||'')) && i.side.toLowerCase()!==sd) return ''; }   /* the card’s side must be the side Kalshi priced */
+    return kalshiPrefillUrl(q, sd); }catch(e){ return ''; } }
+function kalshiIsPrefill(u){ return /^https:\/\/kalshi\.com\/markets\/[^?#]+\?(?:[^#]*&)?op_market_ticker=[^&#]+/i.test(String(u||'')); }
+function kalshiSharesTxt(n){ const x=+n; return isFinite(x)?(Math.abs(x-Math.round(x))<1e-9?String(Math.round(x)):x.toFixed(2)):String(n); }
+function kalshiPrefillMsg(i){ const sd=String(i&&i.side||'').toUpperCase(), sh=i&&i.shares!=null&&i.shares!==''?kalshiSharesTxt(i.shares):'';
+  return 'Kalshi: '+String(i&&i.name||'this market')+(/^(YES|NO)$/.test(sd)?' · '+sd:'')+(sh?' · Shares '+sh:'')+(i&&i.lim?' · Limit '+i.lim+'¢':'')+'. Kalshi does not fill the amount: type the shares.'; }
 function slipLinkFor(r, st){ try{
   if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'') || !r) return null;
   const b=String(r.book||'').toLowerCase(), src=/kalshi/.test(b)?'kalshi':/polymarket/.test(b)?'poly':/novig/.test(b)?'novig':null;
@@ -15579,6 +15608,7 @@ function slipLinkFor(r, st){ try{
   const q=[r._openQ, r._shopQ&&r._shopQ[nm], r._altQ&&r._altQ[nm]].find(x=>x && x.ok && x.src===src && (src==='novig'?x.outcome:x.url));
   if(!q || !(r.offeredProb>0) || Math.abs((+q.price||0)-r.offeredProb)>0.08) return null;
   if(src==='novig') return 'novigapp://events/'+encodeURIComponent(q.outcome)+'/novig'+(st>0?'/'+(+st).toFixed(2):'');   // the app link first (Alonzo); the tap also shows the bar with the https slip
+  if(src==='kalshi'){ const pu=kalshiPrefillFor(r, q); if(pu) return pu; }   /* v5.175: the market with its side picked, when the price passes the checks */
   return /^https:\/\//.test(q.url)?q.url:null; }catch(e){ return null; } }
 function okProb(fair, mkt){ if(!(fair>0 && fair<1)) return null; if(!(mkt>0 && mkt<1)) return fair; let w=0.35; try{ w=cfgRead().mWeight; }catch(e){} return Math.min(fair, mkt+w*(fair-mkt)); }
 function okProbR(r){ return r?okProb(r.fairProb, r.mktProb):null; }
@@ -15671,12 +15701,12 @@ function kalshiHow(r,st,p,mx){ if(!(st>0) || !(mx>0)) return null; const fees=cf
   return {btn, what, on, shares, lim, cost, est, ask:Math.round(p*100), fit:F, payout:shares, underNote: side==='U'}; }   // v5.05: + est, ask, fit
 /* v5.05 (K7): the one fee line Why this play? gets on a Kalshi card; in the strip when there is one, on its own otherwise. Hoisted (a render reaches it). */
 function kalshiFeeLineHtml(){ return '<div class="sc-kfee">Kalshi EV uses the published smooth fee curve. Order size keeps a ≤1¢ safety buffer. Fractional fees checked on one taker order; Kalshi’s exact rounding is unverified.</div>'; }
-function kalshiHowHtml(r){   // a full-width strip on the card: one box per thing to type, in the order Kalshi asks
+function kalshiHowHtml(r){   // a full-width strip on the card: one box per thing to type, in the order Kalshi asks · v5.175: its hover says the link opens the market
   if(LIVE_BOOK(r.book)!=='kalshi' || r.fairProb==null || !(r.offeredProb>0 && r.offeredProb<1)) return '';
   const st=+r.stake||0, mx=maxPriceFor(okProbR(r), r.book, cfgRead().eMin); if(!(st>0) || mx==null || r.offeredProb>mx+1e-9) return '';
   const k=kalshiHow(r,st,r.offeredProb,mx); if(!k) return '';
   const box=(lbl,val,note)=>'<div class="kx-b"><span class="kx-l">'+lbl+'</span><b class="kx-v">'+val+'</b>'+(note?'<span class="kx-n">'+note+'</span>':'')+'</div>';
-  return '<div class="kx-how" title="What to type on Kalshi for La Contadora\'s bet. The Kalshi link opens the game page, not this market: it copies the market name for you to paste in Search."><div class="kx-h">On Kalshi, enter</div><div class="kx-row">'+
+  return '<div class="kx-how" title="What to type on Kalshi for La Contadora\'s bet. The Kalshi link opens this market with the side picked when its live price passes the checks (else the game page, and it copies the market name). Kalshi does not fill the amount: type the shares."><div class="kx-h">On Kalshi, enter</div><div class="kx-row">'+
     box('1 · Press', k.btn, esc(k.what)+(k.underNote?' (NO on the Over = the Under)':'')+'<br>in '+esc(gameHintOf(r)))+   // v4.15: which game
     box('2 · Shares', k.shares.toFixed(2), 'not '+st.toFixed(2)+': that is dollars, the most it can cost')+   // v5.05 (Los Desconfiados): the bet is now the budget, not the cost (was "that is the cost")
     box('3 · Limit price', k.lim+'¢', 'the maximum: La Contadora\'s most, never higher'+(feePaidOf(r.book, k.lim/100)?' · '+(feePaidOf(r.book, k.lim/100).q*100).toFixed(1)+'¢ with the fee':''))+   // v5.05 · v5.14 (Las Karens review 2, item 3): the price with the fee
@@ -17074,7 +17104,8 @@ document.addEventListener('click', async e=>{
       const note=host.querySelector('.pp-open'); if(note){ note.textContent='⚠ '+(BOOK_NAME[src]||'book')+' slip is '+(q.price*100).toFixed(1)+'%, the card says '+(p0*100).toFixed(1)+'% — not prefilled, check the market'; note.style.color='var(--out)'; }
       url=BOOK_HOME[src]; jvClearPrefill();   // v5.31: a failed prefill carries no data
     } else { let amt0=+obj.stake||0; if(!(amt0>0) && slipRow && q && q.ok){ const cb0=host.querySelector('[data-idx]'), cr0=cb0?lastRows.find(x=>x.idx===+cb0.dataset.idx):null; amt0=altStakeAt(cr0, +q.price, obj.book)||0; }   /* v5.92: an also-at row has no stake of its own: the card's, sized at this price */
-      url=bookUrl(src, q, amt0) || url; jvStampQuote(q, lim0); }
+      url=bookUrl(src, q, amt0) || url; if(src==='kalshi'){ const pu=kalshiPrefillFor(slipRow, q, lim0!=null && slipRow && +slipRow.stake>0?lim0:null); if(pu) url=pu; }   /* v5.175: the market with its side picked (the checks above passed); no amount in the link */
+      jvStampQuote(q, lim0); }
     if(!(q && q.ok)){ miss=isDrawRow(obj) ? 'The app does not read Draw prices at '+(BOOK_NAME[src]||'the book')+' yet: find the Draw for '+gameHintOf(obj)+' yourself' /* v4.81 (Los Chismosos) */ : (BOOK_NAME[src]||'The book')+' did not find this exact game. Pick '+gameHintOf(obj)+', not another game of the same team';   // v4.15
       const note=host.querySelector('.pp-open'); if(note){ note.textContent='⚠ '+miss; note.style.color='var(--warn)'; }
       if(slipRow && src==='novig' && LIVE_BOOK(slipRow.book)==='novig' && !isDrawRow(obj) && q && q.ok===false && !q.busy /* v5.174 run: only when Novig answered that it did not find it; no answer, an error or busy is not a miss */){ nvMissSet(slipRow, miss); setTimeout(()=>{ try{ refresh(); }catch(_e){} }, 800); }   /* v5.174: kept on the pick (it was only written in the card, and the next redraw wiped it): the card goes thin and grey at the bottom until Novig lists it */
@@ -17085,6 +17116,7 @@ document.addEventListener('click', async e=>{
       else if(slipRow && q && awolNote(q.note) && LIVE_BOOK(slipRow.book)===src){ slipRow.awol={book:slipRow.book, note:String(q.note), hint:miss, at:Date.parse(q.at)||Date.now()}; setTimeout(()=>{ try{ refresh(); }catch(_e){} }, 800); } }   /* v4.81: the book could not find it: the card goes to 👻 AWOL */
     else if(slipRow && (slipRow.awol || slipRow.exClosed || (slipRow.qGone && slipRow.qGone.tap) /* v4.83 */ || nvMissOf(slipRow) /* v5.174 */) && LIVE_BOOK(slipRow.book)===src && !(p0!=null && Math.abs(q.price-p0)>SLIP_GUARD) /* v4.81: a price far from the card may be another market: not a find */){ delete slipRow.awol; delete slipRow.exClosed; if(slipRow.qGone && slipRow.qGone.tap) delete slipRow.qGone; /* v4.81: found */ nvMissClear(slipRow); /* v5.174 */ setTimeout(()=>{ try{ refresh(); }catch(_e){} }, 800); } } }catch(_){ jvClearPrefill(); }   /* v5.31: a failed check carries no prefill data */
   const kinfo=src==='kalshi'?kalshiCopyInfo(slipRow, kq&&kq.ok?kq:null, slipRow?slipRow.offeredProb:0, null, slipRow||obj):null;   // v5.20: the market name, side and limit (the strip's own)
+  if(kinfo){ kinfo.pre=kalshiIsPrefill(url); if(kinfo.pre && kq && kq.ok) kinfo.side=kalshiSideOf(kq).toUpperCase(); }   /* v5.175: a prefilled link: the toast says what to type, nothing is copied; the side is the one in the link */
   if(isPhone()){ slipReady(url, src, miss, kinfo); return; }   // v4.04 · v5.20: the bar link copies on its tap (a fresh tap, so the phone allows it)
   if(src==='px' && miss){ try{ if(w) w.close(); }catch(_e){} slipReady(url, src, miss, kinfo); return; }   /* v5.146 (owner: "LINK is STILL NOT WORKING", a tab opened on ProphetX’s home page and nothing said why): on a computer a ProphetX miss no longer opens the home page in silence. The empty tab is closed and the reason shows in the bar, with a link to ProphetX. */
   if(kinfo) kalshiCopyMarket(kinfo);   // v5.20
@@ -17097,10 +17129,10 @@ function slipReady(url, src, msg, kinfo){ if(!url) return; /* v5.20: + kinfo (Ka
   if(!el){ el=document.createElement('div'); el.id='slipGo'; el.className='slip-go'; el.setAttribute('role','status'); document.body.appendChild(el);
     el.addEventListener('click',e=>{ if(e.target.closest('.slip-go-x')){ el.hidden=true; return; } if(e.target.closest('a')) setTimeout(()=>{ el.hidden=true; },800); }); }
   const nm=BOOK_NAME[src]||(src==='dk'?'DraftKings':src==='pp'?'PrizePicks':src==='px'?'ProphetX':'the book'), web=/^novigapp:\/\//.test(url)?url.replace(/^novigapp:\/\//,'https://novig.com/'):'';
-  el.innerHTML='<span class="slip-go-t">'+(msg?'⚠ '+esc(msg):src==='dk'||src==='pp'||(src==='px'&&url===BOOK_HOME.px)?esc(nm)+': no prefilled slip, find the bet in the app':esc(nm)+' slip is ready')+'</span><a class="slip-go-a" href="'+esc(url)+'"'+(isPhone()?'':' target="_blank" rel="noopener"' /* v5.146: on a computer the bar is only used for a ProphetX miss, and its link opens a new tab */)+(src==='kalshi'?kalshiAnchorAttrs(kinfo):'')+(src==='kalshi'&&kinfo&&kinfo.name?' title="Opens the game on Kalshi and copies the market name"':'')+'>Open in '+esc(nm)+' ›</a>'+(web?'<a class="slip-go-w" href="'+esc(web)+'" target="_blank" rel="noopener">website (if the app did not open)</a>':'')+'<button type="button" class="slip-go-x" aria-label="Close">×</button>';
+  el.innerHTML='<span class="slip-go-t">'+(msg?'⚠ '+esc(msg):src==='dk'||src==='pp'||(src==='px'&&url===BOOK_HOME.px)?esc(nm)+': no prefilled slip, find the bet in the app':esc(nm)+' slip is ready')+'</span><a class="slip-go-a" href="'+esc(url)+'"'+(isPhone()?'':' target="_blank" rel="noopener"' /* v5.146: on a computer the bar is only used for a ProphetX miss, and its link opens a new tab */)+(src==='kalshi'?kalshiAnchorAttrs(kinfo):'')+(src==='kalshi'&&kinfo&&kinfo.name?(kalshiIsPrefill(url)?' title="Opens this market on Kalshi with the side picked: type the shares"' /* v5.175 */:' title="Opens the game on Kalshi and copies the market name"'):'')+'>Open in '+esc(nm)+' ›</a>'+(web?'<a class="slip-go-w" href="'+esc(web)+'" target="_blank" rel="noopener">website (if the app did not open)</a>':'')+'<button type="button" class="slip-go-x" aria-label="Close">×</button>';
   el.hidden=false; }
 // mark clickable logos
-const _markGo=()=>document.querySelectorAll('#logBody img.blogo, #tbody img.blogo, #placeCards img.blogo, #liveBody img.blogo').forEach(i=>{ if(/kalshi|polymarket|novig|draftkings|prizepicks|prophetx/i.test(i.alt||'')){ i.classList.add('go'); i.title=/kalshi/i.test(i.alt||'')?'Kalshi — opens the game page and copies the market name (v5.20)':(i.alt||'')+' — open this bet'; } });
+const _markGo=()=>document.querySelectorAll('#logBody img.blogo, #tbody img.blogo, #placeCards img.blogo, #liveBody img.blogo').forEach(i=>{ if(/kalshi|polymarket|novig|draftkings|prizepicks|prophetx/i.test(i.alt||'')){ i.classList.add('go'); i.title=/kalshi/i.test(i.alt||'')?'Kalshi — opens this market with the side picked when its price passes the checks; you type the shares (v5.175)':(i.alt||'')+' — open this bet'; } });
 new MutationObserver(()=>_markGo()).observe(document.body,{childList:true,subtree:true});
 
 /* v2.91: La Contadora's live check — every not-started row with a fair value (passing OR skipped) gets live
@@ -18443,7 +18475,8 @@ function renderParole(){
   if(msg && parAt) msg.textContent='🎣 '+out.length+' worth fishing for · '+stay.length+' stay in Jail · checked '+new Date(parAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   el.innerHTML=out.map(([r,P])=>{
     const gi=r.gameInfo||{}, side=r.side||sideOf(r)||'', mk=r.market||'', sideTxt=(side==='O'?'Over ':side==='U'?'Under ':'')+mk;
-    const pre=P.src==='novig'?'Novig':bookLabel(P.book), first=P.rungs[0], url=bookUrl(P.src,P.q,first.stake);
+    const pre=P.src==='novig'?'Novig':bookLabel(P.book), first=P.rungs[0], kpu=P.src==='kalshi'?kalshiPrefillFor(r, P.q, null):'' /* v5.175: a Make sits below the ask, so no OK-up-to check here; the 8-point and side checks stay */, url=kpu||bookUrl(P.src,P.q,first.stake);
+    const kpi=P.src==='kalshi'?Object.assign(kalshiCopyInfo(null, P.q, 0, null, r), kpu?{side:kalshiSideOf(P.q).toUpperCase(), lim:(first.p*100).toFixed(1), shares:first.p>0?Math.floor(first.stake/first.p+1e-9):null}:{}):null;   /* v5.175: prefilled: the bait is the limit, Shares = floor(stake ÷ bait) */
     const head='<div class="par-h">🔓 <b>'+esc(r.name)+'</b> · '+esc(sideTxt)+' · <span class="meta">'+esc(r.game||'')+' · 🕒 '+esc(giWhen(gi))+'</span></div>'+
       '<div class="meta">Cover <b>'+pct(r.fairProb)+'</b> (model)'+(r.mktProb!=null?' · market <b>'+pct(r.mktProb)+'</b>':'')+' · '+esc(pre)+' '+(P.ask!=null?'sells at '+P94(P.ask):'has nobody selling this side')+' · jailed: '+esc(jailWhy(r))+'</div>'+
       (P.shrinkWhy?'<div class="meta">Bait held to the minimum — '+esc(P.shrinkWhy)+'.</div>':'')+
@@ -18456,7 +18489,7 @@ function renderParole(){
     return '<div class="par-card">'+head+
       '<div class="par-scroll"><table class="par-tbl"><thead><tr><th>Bait (Make price)</th><th>Odds</th><th>Proj. EV</th><th>vs market</th><th>$</th><th>Payout</th><th>Chance of a bite</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+   /* v5.14: the table scrolls inside its own box on a phone */
       '<div class="par-steps" style="margin-top:6px"><span>① <b>Open slip</b> (side + $ filled)</span><span class="par-make">② tap <b>MAKE</b> (not Take)</span><span>③ paste the bait %</span><span>④ check the $</span><span>⑤ check the payout → you press the button</span></div>'+
-      '<div class="par-btns">'+(url?'<a class="log sm par-btn" href="'+esc(url)+'"'+(P.src==='kalshi'?kalshiAnchorAttrs(kalshiCopyInfo(null, P.q, 0, null, r)):'')+' target="_blank" rel="noopener"'+(P.src==='kalshi'?' title="Opens the game on Kalshi and copies the market name"':'')+'>Open slip ($'+first.stake.toFixed(2)+' filled)</a>':'')+
+      '<div class="par-btns">'+(url?'<a class="log sm par-btn" href="'+esc(url)+'"'+(P.src==='kalshi'?kalshiAnchorAttrs(kpi):'')+' target="_blank" rel="noopener"'+(P.src==='kalshi'?(kpu?' title="Opens this market on Kalshi with the side picked: type the shares and the bait"' /* v5.175 */:' title="Opens the game on Kalshi and copies the market name"'):'')+'>Open slip ($'+first.stake.toFixed(2)+' filled)</a>':'')+
       '<button type="button" class="ghost sm par-save" data-i="'+r.idx+'">📌 Save bait (tracks the catch)</button></div>'+
       '<div class="meta">'+(P.ask!=null?'If the slip shows '+(P.ask*100).toFixed(1)+'%, you\'re still on Take.':'Your price would be the first offer on that side.')+'</div></div>';
   }).join('') + (takeNow.length?'<div class="par-takenow">🟢 '+takeNow.length+' Jail bet'+(takeNow.length===1?' is':'s are')+' already cheap enough to take now ('+takeNow.map(([r])=>esc(r.name)).join(', ')+') — no fishing needed: <b>🦑 Send the Sentinels</b> on the Board.</div>':'') + (stay.length?'<details class="par-stay"><summary>'+stay.length+' stay in Jail</summary>'+stay.map(([r,w])=>'<div class="meta">'+esc(r.name)+' · '+esc(r.market||'')+' — '+esc(w)+'</div>').join('')+'</details>':'')

@@ -1,6 +1,7 @@
 // node tests/v520-kalshi-link-test.js [index.html] — v5.20 (owner 11/18: "Kalshi links, to open prefilled, are wrong. its never the same play."; fix agreed: "Oh, nice. yes. great idea.").
 // Kalshi has no prefilled link: the Worker's url is the whole GAME page. So a tap on any Kalshi entry point (the card's "open Kalshi game ↗", the price box, an "also at" chip) first
 // copies Kalshi's exact market title (without the "NO · " prefix) and shows a calm toast with the side and limit the Kalshi strip shows. The page it opens is unchanged. NO side says NO.
+// v5.175: this file now checks the fallback (the Worker gave no market ticker); a known ticker opens the market prefilled (v5175 test).
 // A Novig link copies nothing. The labels say what the link does. It must FAIL on the v5.19 file and PASS on this one.
 const path=require('path'); const INDEX=path.join(__dirname,'..','index.html');
 const { chromium } = require('playwright'); const fs=require('fs');
@@ -27,7 +28,7 @@ const TITLE={ 'M-OH':'Miami (OH) wins', 'Jaylen Brown':'Jaylen Brown: 25+ points
     if(/\/live\?/.test(u)){ const bets=JSON.parse(decodeURIComponent(u.split('bets=')[1])); const R={}, at=new Date(Date.now()).toISOString();
       bets.forEach(dd=>{ const id=String(dd.id), nm=id.split(':').slice(-1)[0], key=Object.keys(TITLE).find(k=>JSON.stringify(dd).includes(k.split(' ')[0]));
         if(/kalshi/i.test(nm)){ const no=/Brown/.test(JSON.stringify(dd)), pr=/Adebayo/.test(JSON.stringify(dd))?0.70:0.519;
-          R[id]={ok:true, src:'kalshi', price:pr, bid:pr-0.01, ask:pr, at, title:(no?'NO · ':'')+(TITLE[key]||'Miami (OH) wins'), ref:'KXTEST-'+(key||'x').slice(0,3).toUpperCase(), url:KURL(key?key.slice(0,3):'x'), size:50}; } });
+          R[id]={ok:true, src:'kalshi', price:pr, bid:pr-0.01, ask:pr, at, title:(no?'NO · ':'')+(TITLE[key]||'Miami (OH) wins'), /* v5.175: no ref (market ticker) here: with one, the link now opens the market prefilled (tests/v5175-kalshi-prefill-test.js); without one it copies the title as below */ url:KURL(key?key.slice(0,3):'x'), size:50}; } });
       return r.fulfill({contentType:'application/json',body:JSON.stringify({at:new Date(Date.now()).toISOString(),results:R})}); }
     if(/0xbeta/.test(u)) return r.fulfill({contentType:'application/json',body:'{}'}); if(/espn/.test(u)) return r.fulfill({contentType:'application/json',body:'{"events":[]}'}); return r.abort(); });
   await p.goto('http://app.test/'); await p.waitForTimeout(1500);
