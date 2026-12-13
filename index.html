@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.177</title>
+<title>0xBeta Screener v5.178</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2543,6 +2543,9 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .tab-span button{font:inherit; font-size:12px; font-weight:600; padding:1px 7px; border-radius:999px; border:1px solid var(--rule); background:transparent; color:var(--soft); cursor:pointer; min-height:0}
 .tab-span button[aria-pressed="true"]{border-color:var(--jetta); color:var(--ink)}
 @media (max-width:640px){ .tab-span button{padding:4px 9px} }
+/* v5.178 (owner 2026-12-13: "i dont see a Press download a backup now"): the two backup buttons in Data health look like real buttons, with a border and a fill, so they are not mistaken for plain text */
+button.linkbtn.dh-btn{font-size:13px; color:var(--ink); background:var(--panel,transparent); border:1px solid var(--soft,#8a90a2); border-radius:8px; padding:6px 12px; margin:2px 6px 2px 0}
+button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -2551,7 +2554,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.177</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.178</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3574,7 +3577,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.177';
+const SCREENER_VERSION='v5.178';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -13683,7 +13686,7 @@ function dhBackup(st, savedAt, ver){ try{ var ks=[], o={}, left=0, i, k; for(i=0
 function dhFmtBytes(n){ n=+n||0; return n<1024?n+' bytes':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'; }
 function dhAgoDays(ms, now){ return Math.max(0, Math.floor((now-ms)/86400000)); }
 function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div class="dh-r"><span class="dh-l">'+l+'</span><span class="dh-v">'+v+'</span></div>'; }, h='';
-  if(!o.ok){ return '<p class="meta">Could not read the saved data on this device.</p>'+(withBtn?'<button type="button" class="linkbtn" id="dhDl">Download a backup now</button>':''); }
+  if(!o.ok){ return '<p class="meta">Could not read the saved data on this device.</p>'+(withBtn?'<button type="button" class="linkbtn dh-btn" id="dhDl">Download a backup now</button>':''); }
   h+=r('Bets saved in the log', '<b>'+o.n+'</b>');
   h+=r('Oldest and newest bet', o.n&&o.oldest?esc(o.oldest)+' to '+esc(o.newest):'no bets yet');
   h+=r('Days with a bet, last 365', '<b>'+o.days+'</b> of 365');
@@ -13695,7 +13698,7 @@ function dhHtml(o, now, withBtn){ o=o||{}; var r=function(l,v){ return '<div cla
   var dl=o.lastDl>0?dhAgoDays(o.lastDl, now):null;
   h+=r('Backup file', dl==null?'never downloaded on this device':'last downloaded '+(dl===0?'today':dl+' day'+(dl===1?'':'s')+' ago'));
   if(dl==null || dl>7) h+='<p class="meta dh-note">A fresh download once a week is a good habit. It is a file on your own device.</p>';
-  if(withBtn) h+='<button type="button" class="linkbtn" id="dhDl">Download a backup now</button> <span class="meta">Saves your own data as a file. Passphrase, sync key and tokens are left out.</span>';
+  if(withBtn) h+='<button type="button" class="linkbtn dh-btn" id="dhDl">Download a backup now</button> <span class="meta">Saves your own data as a file. Passphrase, sync key and tokens are left out.</span>';
   return h; }
 /* DH-END */
 /* v5.140 (owner 2026-12-05: "yes build the data health box"): the Data health card on Reports. Display only plus one download. The pure block above is the same text as control.html. The only network call is one read of the Worker's backup list, and only when sync is on. */
@@ -13739,7 +13742,7 @@ function dhRestoreFlow(rd){ var cmp=dhRestoreCompare(rd, localStorage), cur=cmp.
 function dhRestorePick(text){ var rd=dhRestoreRead(text); if(!rd.ok){ dhRestoreMsg(rd.why); return; } var x=dhRestoreFlow(rd); if(x.done) setTimeout(function(){ try{ location.reload(); }catch(e){} }, 900); }
 function dhUndoRestore(){ var raw=null; try{ raw=localStorage.getItem('mbev.beforeRestore'); }catch(e){} if(!raw){ dhRestoreMsg('There is no earlier copy to put back.'); return; } var rd=dhRestoreRead(raw); if(!rd.ok){ dhRestoreMsg(rd.why); return; } var x=dhRestoreFlow(rd); if(x.done) setTimeout(function(){ try{ location.reload(); }catch(e){} }, 900); }
 function dhRestoreUi(){ var hasUndo=false; try{ hasUndo=!!localStorage.getItem('mbev.beforeRestore'); }catch(e){}
-  return '<p class="dh-restore"><button type="button" class="linkbtn" id="dhRs">Restore from a backup file</button> <input type="file" id="dhRsFile" accept=".json,application/json" style="display:none">'+(hasUndo?' <button type="button" class="linkbtn" id="dhUndo">Undo the last restore</button>':'')+' <span class="meta">Reads a file made by Download a backup now. It shows what is in it and asks before changing anything.</span></p>'+(DH.msg?'<p class="meta dh-rsmsg" id="dhRsMsg" role="status">'+esc(DH.msg)+'</p>':''); }
+  return '<p class="dh-restore"><button type="button" class="linkbtn dh-btn" id="dhRs">Restore from a backup file</button> <input type="file" id="dhRsFile" accept=".json,application/json" style="display:none">'+(hasUndo?' <button type="button" class="linkbtn" id="dhUndo">Undo the last restore</button>':'')+' <span class="meta">Reads a file made by Download a backup now. It shows what is in it and asks before changing anything.</span></p>'+(DH.msg?'<p class="meta dh-rsmsg" id="dhRsMsg" role="status">'+esc(DH.msg)+'</p>':''); }
 document.addEventListener('click', function(e){ var t=e.target; if(t && t.id==='dhRs'){ e.preventDefault(); var f=document.getElementById('dhRsFile'); if(f) f.click(); } else if(t && t.id==='dhUndo'){ e.preventDefault(); dhUndoRestore(); } });
 document.addEventListener('change', function(e){ var t=e.target; if(t && t.id==='dhRsFile' && t.files && t.files[0]){ var fl=t.files[0]; var rd=new FileReader(); rd.onload=function(){ dhRestorePick(String(rd.result||'')); }; rd.onerror=function(){ dhRestoreMsg('Could not read that file.'); }; rd.readAsText(fl); t.value=''; } });
 /* v5.150 (owner 2026-12-06: "It seems hands-free isn’t really working. In terms of being profitable. So we need to tweak how it finds these bets"): each Automated only block says which KIND of bet is carrying the system (player props, moneylines, spreads, game totals): its record, its money, and the wins the saved chances expected next to the wins that came. The chance is the one saved when the bet was placed: Pinnacle’s no-vig chance for a Hands-free fill (pinFair, v5.138), La Contadora’s for a bet from a card (snap.act). Display only: no stake and no decision reads it. Hoisted. */

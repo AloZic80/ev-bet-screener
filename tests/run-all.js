@@ -383,6 +383,7 @@ const runs = [
   ['v5.176: the chance tabs\' numbers count All, this Month or this Week by the day placed (Central), a switch next to "Tabs: chance to win", remembered; the hover says the span; the tab you are on does not change; 390, 1000, 1280, 1960 px', 'v5176-tab-span-test.js', []],
   ['v5.177 (owner 2026-12-13: back up the bets automatically, storage frees itself, no download nag): Data health counts characters like the Settings meter (it was doubled); its bar warns when sync is off (with the storage number), failing, or the Worker copy is missing, failed or over 36 hours old, and says the app trims itself only when the Worker copy is healthy (never back up now); from 75% full only grade history older than 90 days is dropped, no Watch record, bets and journal untouched', 'v5177-auto-backup-test.js', []],
   ['v5.177 (owner 2026-12-13: the full run took 85 to 120 minutes and kept getting killed): run-all.js --shard=K/N runs only its share of the list and --parallel[=N] runs N shards at once, passing only when every shard passes; each shard has its own ledger; the plain run is unchanged', 'v5177-parallel-runner-test.js', []],
+  ['v5.178 (owner 2026-12-13: "i dont see a Press download a backup now"): the Data health backup buttons look like real buttons; a finished shard keeps its ledger and only the parent deletes them when every shard passed', 'v5178-backup-button-test.js', []],
 ];
 /* v5.174: a missing or doubled comma in the list above leaves a hole or an entry that is not [name, file, args]; say so plainly instead of crashing after 300+ files */
 { const badAt = []; for (let i = 0; i < runs.length; i++) { const e = runs[i]; if (!Array.isArray(e) || e.length !== 3 || typeof e[1] !== 'string' || !Array.isArray(e[2])) badAt.push(i); } if (badAt.length) { console.log('FAIL the test list itself: entries ' + badAt.join(', ') + ' are not [name, file, args] (a missing or doubled comma)'); process.exit(1); } }
@@ -398,7 +399,7 @@ if (PARENT) {   /* v5.177: start the shards, show each one's output when it ends
   const N = Math.max(1, Math.min(8, +(PAR.split('=')[1] || 3))), { spawn } = require('child_process'); let done = 0, failed = 0; const outs = new Array(N).fill('');
   for (let k = 0; k < N; k++) { const c = spawn(process.execPath, [__filename, '--shard=' + k + '/' + N, ...(resume ? ['--resume'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
     c.stdout.on('data', d => { outs[k] += d; }); c.stderr.on('data', d => { outs[k] += d; });
-    c.on('close', code => { console.log('--- shard ' + (k + 1) + ' of ' + N + ' ended (exit ' + code + ') ---\n' + outs[k].trim()); if (code !== 0) failed++; if (++done === N) { console.log(failed ? '\n' + failed + ' of ' + N + ' shards failed' : '\nAll tests passed (' + runs.length + ' entries in ' + N + ' shards)'); process.exit(failed ? 1 : 0); } }); }
+    c.on('close', code => { console.log('--- shard ' + (k + 1) + ' of ' + N + ' ended (exit ' + code + ') ---\n' + outs[k].trim()); if (code !== 0) failed++; if (++done === N) { if (!failed && resume) for (let j = 0; j < N; j++) try { fs.unlinkSync(path.join(require('os').tmpdir(), 'run-all-ledger-' + j + '-of-' + N + '.json')); } catch (e) { /* none */ } /* v5.178: shard ledgers go only when ALL shards passed */ console.log(failed ? '\n' + failed + ' of ' + N + ' shards failed' : '\nAll tests passed (' + runs.length + ' entries in ' + N + ' shards)'); process.exit(failed ? 1 : 0); } }); }
 }
 if (!PARENT) for (let ix = 0; ix < runs.length; ix++) {
   const [name, file, args] = runs[ix]; if (SHARD && ix % +SHARD.split('/')[1] !== +SHARD.split('/')[0]) continue;
@@ -410,7 +411,7 @@ if (!PARENT) for (let ix = 0; ix < runs.length; ix++) {
 }
 if (!PARENT) {
   console.log(bad ? `\n${bad} test file(s) failed` : '\nAll tests passed' + (skipped ? ` (${skipped} of ${runs.length} carried over from the earlier part of this run)` : ''));
-  if (resume && !bad) try { fs.unlinkSync(ledgerFile); } catch (e) { /* none */ }
+  if (resume && !bad && !SHARD) try { fs.unlinkSync(ledgerFile); } catch (e) { /* none */ } /* v5.178: a shard keeps its ledger; the parent deletes them when every shard passed */
   process.exit(bad ? 1 : 0);
 }
 
