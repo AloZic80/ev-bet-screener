@@ -16,7 +16,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     syncCall=real; SY.on=wasOn; DH.bak=null; return R; });
   check('stale true: calm line "The newest Worker backup is older than 36 hours" and the made time', /The newest Worker backup is older than 36 hours/.test(R.stale) && /Newest Worker backup made/.test(R.stale), R.stale);
   check('stale false: made time shown, no stale line', /Newest Worker backup made/.test(R.fresh) && !/older than 36 hours/.test(R.fresh), R.fresh);
-  check('fields absent (Worker before v3.163): nothing extra, no error, still shows the newest day', !/older than 36 hours/.test(R.old) && !/Newest Worker backup made/.test(R.old) && /newest cloud backup day 2026-12-04/.test(R.old) && R.oldErr, R.old);
+  check('fields absent (Worker before v3.163): nothing extra, no error, still shows the newest day', !/older than 36 hours/.test(R.old) && !/Newest Worker backup made/.test(R.old) && /backed up by the Worker, newest day 2026-12-04/.test(R.old) && R.oldErr, R.old);
   check('Worker call fails: no stale line', !/older than 36 hours/.test(R.fail) && /could not ask the Worker/.test(R.fail), R.fail);
   check('sync off: no stale line', !/older than 36 hours/.test(R.offTxt));
 }catch(e){ fail++; console.log('FAIL exception '+e.stack); } finally{ await b.close(); }

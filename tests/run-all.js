@@ -381,26 +381,37 @@ const runs = [
   ['v5.176: a Kalshi /live quote with seriesTitle (Worker v3.205) "NBA Total" opens kxnbatotal/nba-total/kxnbatotal-26dec12orlphi with the market and YES picked, also when the Worker url says x; without it the Worker slug stays', 'v5176-kalshi-series-slug-test.js', []],
   ['v5.176 (owner: tennis automatic nowhere for now; Worker v3.205): every ProphetX order body has sport, manual:true only from a press by hand; a ProphetX tennis pick is never sent automatically or marked for the Worker; its card says place it by hand', 'v5176-px-tennis-test.js', []],
   ['v5.176: the chance tabs\' numbers count All, this Month or this Week by the day placed (Central), a switch next to "Tabs: chance to win", remembered; the hover says the span; the tab you are on does not change; 390, 1000, 1280, 1960 px', 'v5176-tab-span-test.js', []],
+  ['v5.177 (owner 2026-12-13: back up the bets automatically, storage frees itself, no download nag): Data health counts characters like the Settings meter (it was doubled); its bar warns when sync is off (with the storage number), failing, or the Worker copy is missing, failed or over 36 hours old, and says the app trims itself only when the Worker copy is healthy (never back up now); from 75% full only grade history older than 90 days is dropped, no Watch record, bets and journal untouched', 'v5177-auto-backup-test.js', []],
+  ['v5.177 (owner 2026-12-13: the full run took 85 to 120 minutes and kept getting killed): run-all.js --shard=K/N runs only its share of the list and --parallel[=N] runs N shards at once, passing only when every shard passes; each shard has its own ledger; the plain run is unchanged', 'v5177-parallel-runner-test.js', []],
 ];
 /* v5.174: a missing or doubled comma in the list above leaves a hole or an entry that is not [name, file, args]; say so plainly instead of crashing after 300+ files */
 { const badAt = []; for (let i = 0; i < runs.length; i++) { const e = runs[i]; if (!Array.isArray(e) || e.length !== 3 || typeof e[1] !== 'string' || !Array.isArray(e[2])) badAt.push(i); } if (badAt.length) { console.log('FAIL the test list itself: entries ' + badAt.join(', ') + ' are not [name, file, args] (a missing or doubled comma)'); process.exit(1); } }
 const run = (file, args) => spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 300000 });
 const last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').pop();
 // v5.107 (owner: "Build"): node tests/run-all.js --resume keeps a ledger of the entries that passed, so a run killed by a restart picks up where it stopped. An entry is skipped only when the app pages, every test file and the test data are byte-for-byte what they were when it passed; any change runs it again. Without --resume nothing changes.
-const fs = require('fs'), crypto = require('crypto'), resume = process.argv.includes('--resume'), ledgerFile = path.join(require('os').tmpdir(), 'run-all-ledger.json');
+const fs = require('fs'), crypto = require('crypto'), resume = process.argv.includes('--resume'), SHARD = (process.argv.find(x => /^--shard=\d+\/\d+$/.test(x)) || '').slice(8), PAR = process.argv.find(x => /^--parallel(=\d+)?$/.test(x)), PARENT = !!PAR && !SHARD, ledgerFile = path.join(require('os').tmpdir(), SHARD ? 'run-all-ledger-' + SHARD.replace('/', '-of-') + '.json' : 'run-all-ledger.json');   /* v5.177 (owner 2026-12-13: the full run took 85 to 120 minutes and a long run got killed): --parallel[=N] runs the list as N shards at once (default 3), each its own process with its own ledger; --shard=K/N runs entries K, K+N, ... only. Both need every shard to end All tests passed. */
 const root = path.join(__dirname, '..'), stamp = (() => { if (!resume) return ''; const h = crypto.createHash('sha1'); const files = [...fs.readdirSync(root).filter(f => f.endsWith('.html')).map(f => path.join(root, f)), ...fs.readdirSync(__dirname).map(f => path.join(__dirname, f)).filter(f => fs.statSync(f).isFile()), ...(fs.existsSync(path.join(root, 'agent-notes')) ? fs.readdirSync(path.join(root, 'agent-notes')).filter(f => /\.json$/.test(f)).map(f => path.join(root, 'agent-notes', f)) : [])].sort(); files.forEach(f => { h.update(f + '\0'); h.update(fs.readFileSync(f)); }); return h.digest('hex'); })();
 let ledger = {}; if (resume) { try { const l = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')); if (l.stamp === stamp) ledger = l.passed || {}; } catch (e) { /* no ledger yet */ } }
 const saveLedger = () => { if (resume) try { fs.writeFileSync(ledgerFile, JSON.stringify({ stamp, passed: ledger })); } catch (e) { /* the run still counts */ } };
 let bad = 0, skipped = 0;
-for (const [name, file, args] of runs) {
+if (PARENT) {   /* v5.177: start the shards, show each one's output when it ends, pass only when every shard passed */
+  const N = Math.max(1, Math.min(8, +(PAR.split('=')[1] || 3))), { spawn } = require('child_process'); let done = 0, failed = 0; const outs = new Array(N).fill('');
+  for (let k = 0; k < N; k++) { const c = spawn(process.execPath, [__filename, '--shard=' + k + '/' + N, ...(resume ? ['--resume'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
+    c.stdout.on('data', d => { outs[k] += d; }); c.stderr.on('data', d => { outs[k] += d; });
+    c.on('close', code => { console.log('--- shard ' + (k + 1) + ' of ' + N + ' ended (exit ' + code + ') ---\n' + outs[k].trim()); if (code !== 0) failed++; if (++done === N) { console.log(failed ? '\n' + failed + ' of ' + N + ' shards failed' : '\nAll tests passed (' + runs.length + ' entries in ' + N + ' shards)'); process.exit(failed ? 1 : 0); } }); }
+}
+if (!PARENT) for (let ix = 0; ix < runs.length; ix++) {
+  const [name, file, args] = runs[ix]; if (SHARD && ix % +SHARD.split('/')[1] !== +SHARD.split('/')[0]) continue;
   const id = file + ' ' + args.join(' ');
   if (resume && ledger[id]) { skipped++; console.log('PASS ' + name + ': (passed earlier in this resumed run, same files)'); continue; }
   const r = run(file, args), ok = r.status === 0; if (!ok) bad++; else { ledger[id] = 1; saveLedger(); }
   console.log((ok ? 'PASS ' : 'FAIL ') + name + ': ' + last(r));
   if (!ok) ((r.stdout || '') + (r.stderr || '')).split('\n').filter(l => /^FAIL |Error/.test(l)).slice(0, 12).forEach(l => console.log('    ' + l));
 }
-console.log(bad ? `\n${bad} test file(s) failed` : '\nAll tests passed' + (skipped ? ` (${skipped} of ${runs.length} carried over from the earlier part of this run)` : ''));
-if (resume && !bad) try { fs.unlinkSync(ledgerFile); } catch (e) { /* none */ }
-process.exit(bad ? 1 : 0);
+if (!PARENT) {
+  console.log(bad ? `\n${bad} test file(s) failed` : '\nAll tests passed' + (skipped ? ` (${skipped} of ${runs.length} carried over from the earlier part of this run)` : ''));
+  if (resume && !bad) try { fs.unlinkSync(ledgerFile); } catch (e) { /* none */ }
+  process.exit(bad ? 1 : 0);
+}
 
 
