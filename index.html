@@ -2537,6 +2537,11 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 .sc-tn{flex-basis:100%; margin-top:4px}
 /* v5.175: the Kalshi toast now says exactly what to type (side, Shares, Limit): as wide as its text allows (it shrank to half the screen on a phone) and readable in both themes (dark text on the dark fallback in light) */
 .kal-toast{width:max-content; background:var(--panel); color:var(--ink)}
+/* v5.176: the chance tabs' span switch (All · Month · Week) next to "Tabs: chance to win"; on a phone the label's words stay hidden (as before) and only the switch shows */
+#modeBar .tab-span{display:inline-flex; align-items:center; gap:2px; margin-left:8px; font-size:12px; white-space:nowrap}
+#modeBar .tab-span button{font:inherit; font-size:12px; font-weight:600; padding:1px 7px; border-radius:999px; border:1px solid var(--rule); background:transparent; color:var(--soft); cursor:pointer; min-height:0}
+#modeBar .tab-span button[aria-pressed="true"]{border-color:var(--jetta); color:var(--ink)}
+@media (max-width:640px){ #modeBar .modes-lead{display:block; font-size:0; line-height:0} #modeBar .modes-lead .tab-span{margin-left:0; line-height:1.3} #modeBar .modes-lead .tab-span button{padding:4px 9px} }
 </style>
 </head>
 <body>
@@ -2663,7 +2668,7 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
   </div>
   <div class="psrc-note" id="pasteNote" style="display:none"></div>
   <div class="modes" id="modeBar" role="group" aria-label="Betting mode">
-    <span class="modes-lead" id="modesLead" title="Each tab lists the bets whose chance to win (La Contadora’s) is in that range. The price a book charges is a different number: on a bet with an edge the price is lower than the chance.">Tabs: <b>chance to win</b> <span class="ml-n">(not the price)</span></span><!-- v5.149 (owner 2026-12-06, a card priced 41.7% under the 45–50% tab: "it should be under 45%. this cant be happening again"): the tabs row says which number it goes by -->
+    <span class="modes-lead" id="modesLead" title="Each tab lists the bets whose chance to win (La Contadora’s) is in that range. The price a book charges is a different number: on a bet with an edge the price is lower than the chance.">Tabs: <b>chance to win</b> <span class="ml-n">(not the price)</span><span class="tab-span" id="tabSpan" role="group" aria-label="Which bets the numbers on the tabs count"><button type="button" data-span="all" aria-pressed="true" title="Every settled bet">All</button><button type="button" data-span="month" aria-pressed="false" title="Bets placed this month (Central time)">Month</button><button type="button" data-span="week" aria-pressed="false" title="Bets placed this week, Sunday to Saturday (Central time)">Week</button></span></span><!-- v5.176: the span of the tabs' numbers --><!-- v5.149 (owner 2026-12-06, a card priced 41.7% under the 45–50% tab: "it should be under 45%. this cant be happening again"): the tabs row says which number it goes by -->
     <button type="button" data-mode="boring" title="75% or better: High Cover and Heavy Favorite">75%+</button><button type="button" data-mode="tranqui" title="70 to 75%: Strong, calm odds">70–75%</button><button type="button" data-mode="safe" title="65 to 70%: Solid">65–70%</button><button type="button" data-mode="parejo" title="60 to 65%: Lean, nearly even">60–65%</button><button type="button" data-mode="volado" title="55 to 60%: Slight Lean">55–60%</button><button type="button" data-mode="dado" title="50 to 55%: On the Line, a near coin toss">50–55%</button><button type="button" data-mode="lucky" title="45 to 50%: Coin Flip">45–50%</button><button type="button" data-mode="clair" title="Under 45%: Unlikely, long shots">under 45%</button><button type="button" data-mode="old">⏱ Old</button><button type="button" data-mode="awol">👻 AWOL</button><button type="button" data-mode="watch" title="Not offered as bets: the model liked these, but with the market the edge is too small (and the long shots La Contadora does not offer). A record only, never placed.">👀 Watch</button><!-- v5.151 (owner: Watch rows were filed under 45–50% and under 45% whatever their chance): 👀 Watch is its own tab --><!-- v4.76 --><!-- v5.16 (owner 11/16: "add more tabs on the board ... add in between"; names by Las Karens): + 70–75%, 60–65%, 50–55%; 65–70% 65–70%, 55–60% 55–60% --><!-- v4.77: ⏱ Old (prices read over 12 hours ago) --><!-- v4.81: 👻 AWOL (the book could not find it) -->
     <span class="contadora" id="contadora"></span>
   </div>
@@ -4881,22 +4886,27 @@ function planTabOut(m, P){ P=P||planCfg(); const top=({clair:0.45, lucky:0.50, d
    the wins the saved chances expected, CLV where a closing price exists. Ahead (profit > 0 and wins at least expected) = a calm green ring, with NO minimum
    sample (dev mode), always with "so far · N bets". Behind = a muted note. A label only: no decision, stake, order or tab content changes; Reports keeps its
    own careful wording. Hoisted: a render reads it. */
-function tabEdgeStats(log){ const T={}, K={boring:'boring', tranqui:'tranqui', machin:'safe', parejo:'parejo', volado:'volado', dado:'dado', suertudo:'lucky', brujo:'clair'};
-  (log||[]).forEach(b=>{ if(!b || b.kind==='parlay' || !(b.result==='win' || b.result==='loss' || b.result==='push')) return; const c=bandCover(b,'act'); if(!c || c.source!=='act') return;
+/* v5.176 (owner: "BUILD ALL"): the tabs' numbers count All, this Month or this Week, by the day the bet was placed (Central, rpPlacedDay as Reports › Today; a week is Sunday to Saturday as the calendar's). Remembered in mbev.tabSpan. A label only. Hoisted. */
+function tabSpanGet(){ try{ const v=localStorage.getItem('mbev.tabSpan'); return (v==='month'||v==='week')?v:'all'; }catch(e){ return 'all'; } }
+function tabSpanOk(b, sp){ if(!sp || sp==='all') return true; const d=rpPlacedDay(b); if(!d) return false; const t=ctDay(Date.now()); return sp==='month' ? d.slice(0,7)===t.slice(0,7) : lcWeekOf(d)===lcWeekOf(t); }
+function tabSpanWord(sp){ return sp==='month'?'So far this month':sp==='week'?'So far this week':'So far'; }
+function tabEdgeStats(log, sp){ const T={}, K={boring:'boring', tranqui:'tranqui', machin:'safe', parejo:'parejo', volado:'volado', dado:'dado', suertudo:'lucky', brujo:'clair'};   /* v5.176: + sp */
+  (log||[]).forEach(b=>{ if(!b || b.kind==='parlay' || !tabSpanOk(b, sp) /* v5.176 */ || !(b.result==='win' || b.result==='loss' || b.result==='push')) return; const c=bandCover(b,'act'); if(!c || c.source!=='act') return;
     const t=tabOfChance(c.p), m=t&&K[t]; if(!m) return; const pr=betProfit(b); if(pr==null) return;
     const g=T[m]||(T[m]={n:0, w:0, l:0, p:0, exp:0, profit:0, staked:0, clvN:0, clvSum:0});
     g.n++; g.profit+=+pr; g.staked+=b.free?0:(+b.stake||0); if(b.result==='push') g.p++; else { if(b.result==='win') g.w++; else g.l++; g.exp+=c.p; }
     let v=null; try{ v=clv(b); }catch(e){} if(v!=null && isFinite(+v)){ g.clvN++; g.clvSum+=+v; } });
   Object.values(T).forEach(g=>{ g.profit=+g.profit.toFixed(2); g.roi=g.staked>0?g.profit/g.staked:null; g.ahead=g.profit>0 && g.w>=g.exp-1e-9; });
   return T; }
-function tabEdgeTxt(g){ const $=v=>(v<0?'−':'+')+'$'+Math.abs(v).toFixed(2);
-  return 'So far · '+g.n+' settled bet'+(g.n===1?'':'s')+': '+$(g.profit)+(g.roi!=null?' (ROI '+(g.roi>=0?'+':'−')+Math.abs(g.roi*100).toFixed(1)+'%)':'')+' · won '+g.w+(g.p?', '+g.p+' push'+(g.p===1?'':'es'):'')+', the math expected '+g.exp.toFixed(1)+
+function tabEdgeTxt(g, sp){ const $=v=>(v<0?'−':'+')+'$'+Math.abs(v).toFixed(2);   /* v5.176: + sp */
+  return tabSpanWord(sp)+' · '+g.n+' settled bet'+(g.n===1?'':'s')+': '+$(g.profit)+(g.roi!=null?' (ROI '+(g.roi>=0?'+':'−')+Math.abs(g.roi*100).toFixed(1)+'%)':'')+' · won '+g.w+(g.p?', '+g.p+' push'+(g.p===1?'':'es'):'')+', the math expected '+g.exp.toFixed(1)+
     (g.clvN?' · CLV '+(g.clvSum/g.clvN>=0?'+':'−')+Math.abs(g.clvSum/g.clvN*100).toFixed(1)+'% on '+g.clvN:'')+' · a running survey, not proof (dev mode). Reports has the careful numbers. Nothing here changes a bet.'; }
-function tabEdgePaint(){ const T=tabEdgeStats(typeof logged!=='undefined'?logged:[]);
+function tabEdgePaint(){ const sp=tabSpanGet(), T=tabEdgeStats(typeof logged!=='undefined'?logged:[], sp);   /* v5.176: the span */
+  document.querySelectorAll('#tabSpan button[data-span]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.span===sp?'true':'false'));
   document.querySelectorAll('#modeBar button[data-mode]').forEach(b=>{ const g=T[b.dataset.mode]; let el=b.querySelector('.mode-edge');
     if(!g){ if(el) el.remove(); b.classList.remove('edge-up','edge-down'); return; }
     if(!el){ el=document.createElement('small'); el.className='mode-edge'; } el.textContent=' '+(g.ahead?'▲':'▼')+' '+(g.profit<0?'−':'+')+'$'+Math.abs(g.profit).toFixed(0)+' · '+g.n;
-    el.title=tabEdgeTxt(g); el.setAttribute('aria-label', tabEdgeTxt(g)); b.appendChild(el); b.classList.toggle('edge-up', g.ahead); b.classList.toggle('edge-down', !g.ahead); }); }
+    el.title=tabEdgeTxt(g, sp); el.setAttribute('aria-label', tabEdgeTxt(g, sp)); b.appendChild(el); b.classList.toggle('edge-up', g.ahead); b.classList.toggle('edge-down', !g.ahead); }); }
 function planTabsPaint(){ document.querySelectorAll('#modeBar .mode-plan, #modeBar .mode-plan-line').forEach(e=>e.remove()); return;   /* v5.92 (owner 2026-11-30: "remove the OUTSIDE my plan on both. I ALREADY know they are"): the tabs no longer say "outside your plan"; the cards, rows and the bet form still do */
   const P=planCfg(), out=[]; document.querySelectorAll('#modeBar button[data-mode]').forEach(b=>{ let el=b.querySelector('.mode-plan'); if(!planTabOut(b.dataset.mode,P)){ if(el) el.remove(); return; }
     if(!el){ el=document.createElement('small'); el.className='mode-plan'; } el.textContent=' · outside your plan'; el.title=planOutTxt(P)+' (a reminder only: stakes and BET / SKIP do not change)'; b.appendChild(el); out.push((MODES[b.dataset.mode]||{}).label||''); });   /* last in the button, after its count */   /* v5.10 (fixer): out = the tabs it named */
@@ -14239,7 +14249,8 @@ window.addEventListener('storage',e=>{
 });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncFromStorage(); });
 window.addEventListener('focus',syncFromStorage);
-document.querySelectorAll('#modeBar button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.querySelectorAll('#modeBar button[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));   /* v5.176: [data-mode]: the span switch is not a tab */
+document.addEventListener('click', e=>{ const x=e.target && e.target.closest && e.target.closest('#tabSpan button[data-span]'); if(!x) return; try{ localStorage.setItem('mbev.tabSpan', x.dataset.span); }catch(_){} tabEdgePaint(); });   /* v5.176: the tabs' span (a label only) */
 { const tr=document.getElementById('tabRows'); if(tr) tr.addEventListener('click',e=>{ const c=e.target.closest('.tr-btn'); if(!c) return; const k=+c.dataset.row||0; window._tabRowSel=(k && window._tabRowSel===k)?0:k; rerenderWithFilters(); }); }   // v5.17: a row chip filters the tab; All or the same chip clears it
 // v2.66 Live tab
 document.getElementById('liveRefresh').addEventListener('click',()=>renderLive(true));
