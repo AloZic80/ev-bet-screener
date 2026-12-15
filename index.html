@@ -11902,10 +11902,10 @@ async function checkBpSports(){
 }
 document.addEventListener('click', e=>{ if(e.target.closest('#bpSportsCheck')) checkBpSports(); });
 document.addEventListener('change', e=>{ if(e.target && (e.target.id==='defSport')){ save(); _sportPicked=false; pickStartSport(); } });
-async function fetchApiSport(sport, date, booksParam, weekParam, evOnly, fresh){
+async function fetchApiSport(sport, date, booksParam, weekParam, evOnly, fresh, co){   /* v5.179: co = this one call is cache-only (a saved-load read by the load cycle) */
   const dateOrWeek=(WEEK_BASED_SPORTS.includes(sport)&&weekParam)?weekParam:'&date='+encodeURIComponent(date);
   const evParam = evOnly===false ? '&ev_only=0' : '&ev_only=1';
-  return apiGet('/props?sport='+encodeURIComponent(sport)+dateOrWeek+evParam+booksParam+'&pages='+apiPages()+(fresh?'&fresh=1':'')+(window._cacheOnly?'&cache_only=1':''));   // v5.68: cache_only = the Worker's saved loads only, never a BettingPros call
+  return apiGet('/props?sport='+encodeURIComponent(sport)+dateOrWeek+evParam+booksParam+'&pages='+apiPages()+(fresh?'&fresh=1':'')+((window._cacheOnly||co)?'&cache_only=1':''));   // v5.68: cache_only = the Worker's saved loads only, never a BettingPros call
 }
 let lastBudget=null;
 function fmtCT(iso){ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'}); }
@@ -12647,13 +12647,15 @@ async function fetchPinnacleMap(sport, date, weekParam){
     return map;
   }catch(e){ pinnacleCache[cacheKey]={}; return {}; }
 }
-async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ticked under ☰ Several; returns what it says
+async function loadApi(fresh, spOver, fill){   // v4.11: spOver = one of the sports ticked under ☰ Several; returns what it says
+  /* v5.179: fill = a saved-load read by the load cycle (ldcFill). It asks only for what the Worker has ALREADY saved (cache_only: never a BettingPros call), leaves the Load button and its status line alone, does not change which Board you are looking at, and puts the answer on the Board only when it is newer than this sport's rows already there (and at most 3 hours old). */
   fresh = fresh===true;
-  const btn=document.getElementById('loadApi'), status=document.getElementById('apiStatus');
+  const co=!!(window._cacheOnly || fill);   /* v5.179 */
+  const btn=fill?{textContent:'',disabled:false}:document.getElementById('loadApi'), status=fill?{textContent:'',innerHTML:''}:document.getElementById('apiStatus');
   const sport=spOver||document.getElementById('apiSport').value, type=document.getElementById('apiType').value;
   // v3.12: 24/7 — no game in the next 24 hours → don't spend calls (ESPN knows; sports ESPN doesn't cover always load)
-  { const nx=sportNext[sport], anyway=window._loadAnyway===sport; window._loadAnyway=null;
-    if(!anyway && !window._cacheOnly && (nx===null || (nx && nx-Date.now()>24*3600e3))){   // v5.68: the free cache-only open has nothing to save by skipping
+  { const nx=sportNext[sport], anyway=!fill && window._loadAnyway===sport; if(!fill) window._loadAnyway=null;
+    if(!anyway && !co && (nx===null || (nx && nx-Date.now()>24*3600e3))){   // v5.68: the free cache-only open has nothing to save by skipping
       if(spOver) return sport+': no game in the next 24 hours, skipped (no calls)';   // v4.11
       status.innerHTML='No '+esc(sportLabel(sport))+' game in the next 24 hours'+(nx?' (next: '+esc(whenCT(new Date(nx).toISOString()))+')':'')+' — not spending BettingPros calls. <button type="button" class="ghost sm" id="loadAnyway" data-s="'+esc(sport)+'">Load anyway</button>';
       return; } }
@@ -12672,9 +12674,9 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
 
     if(type==='props'){
       const seasonVal=document.getElementById('apiSeason').value.trim();
-      const weekVal=document.getElementById('apiWeek').value.trim();
+      const weekVal=(fill && sport!==document.getElementById('apiSport').value)?ldcFillWeek(sport):document.getElementById('apiWeek').value.trim();   /* v5.179: a saved-load read of a sport that is not the one in the menu uses ESPN's own week for THAT sport, not the week box (which belongs to the menu's sport) */
       const weekParam=(seasonVal&&weekVal)?('&bp_season='+encodeURIComponent(seasonVal)+'&bp_week='+encodeURIComponent(weekVal)):null;
-      data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh);
+      data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh,co);   /* v5.179: + co */
       rows=(data.props||[]).map(p=>apiRowToInternal(p,sport)).filter(Boolean);
       const d=data.debug||{};
       msg=rows.length ? 'Loaded '+rows.length+' '+sport+' props'
@@ -12688,7 +12690,7 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
       const typeName={moneyline:'moneylines',spread:'spreads',total:'totals'}[type];
       // v2.67: every sport with game-line IDs (soccer on hold: 3-way moneyline, many leagues)
       if(!GAMELINE_SPORTS.has(sport)) throw new Error(sport==='SOCCER' ? 'Soccer game lines from BettingPros come next (one 3-call look at their soccer markets first). For soccer lines now: Sources → Sportsbook API or The Odds API' : typeName[0].toUpperCase()+typeName.slice(1)+' aren\'t set up for '+sport+' yet');
-      data=await apiGet('/'+type+'?sport='+encodeURIComponent(sport)+booksParam+(fresh?'&fresh=1':'')+(window._cacheOnly?'&cache_only=1':''));   // v5.68
+      data=await apiGet('/'+type+'?sport='+encodeURIComponent(sport)+booksParam+(fresh?'&fresh=1':'')+(co?'&cache_only=1':''));   // v5.68   /* v5.179: co */
       rows=gameRowsToInternal(data, type, sport);
       msg = rows.length ? 'Loaded '+rows.length+' '+sport+' '+typeName+' (best price per side across your books)'
                         : (data.note || '0 '+sport+' '+type+' lines right now');
@@ -12696,13 +12698,14 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
     }
 
     const meta=data._meta||{};
-    if(window._cacheOnly && meta.cache_only_empty){ status.textContent='The Worker has nothing saved for '+sport+' '+type+' yet. Press Load once and it will keep it fresh by itself.'; return status.textContent; }   // v5.68: an empty answer never replaces what is on the Board
+    if(co && meta.cache_only_empty){ status.textContent='The Worker has nothing saved for '+sport+' '+type+' yet. Press Load once and it will keep it fresh by itself.'; return status.textContent; }   // v5.68: an empty answer never replaces what is on the Board
+    if(fill){ const sk='api:'+sport+':'+type, have=lastRows.reduce((m,r)=>(r && r.src===sk)?Math.max(m, caLoadAt(r)):m, 0); if(!ldcFillFresh(meta.fetched_at, have, Date.now())) return ''; fill.n=rows.length; }   /* v5.179: a saved-load read puts an answer on the Board only when it is newer than this sport's rows already there and at most 3 hours old (the Autopilot sends nothing older); the same answer is never merged twice, so a row keeps its live price and its Novig quote */
     if(meta.stale) msg+=' · ⚠ Saved copy from '+fmtSaved(meta.fetched_at)+' — '+(meta.stale_reason||'API unavailable');
     else if(meta.from_cache) msg+=' · from cache ('+Math.max(0,Math.round((Date.now()-new Date(meta.fetched_at))/60000))+' min old, no API calls used)';
     if(unmatchedBooks.length) msg+=' (Not recognized for the API filter: '+unmatchedBooks.join(', ')+')';
     status.textContent=msg;
 
-    mergeRows('api:'+sport+':'+type, rows, (meta.from_cache||meta.stale)?(Date.parse(meta.fetched_at)?new Date(Date.parse(meta.fetched_at)).toISOString():'unknown'):undefined); if(boardSrc!=='api') showBoardSrc('api');   // v4.61: a cached answer keeps the time BettingPros was read
+    mergeRows('api:'+sport+':'+type, rows, (meta.from_cache||meta.stale)?(Date.parse(meta.fetched_at)?new Date(Date.parse(meta.fetched_at)).toISOString():'unknown'):undefined); if(boardSrc!=='api' && !fill) showBoardSrc('api');   // v4.61: a cached answer keeps the time BettingPros was read   /* v5.179: a saved-load read does not change which Board you are looking at */
     document.getElementById('savedNote').textContent='';
     const c=cfgRead(); render(audit(lastRows,c),c); save(); autoSaveBoard();
     try{ scAlertCheck(); }catch(e){}   // v5.18: 🔔 a new approved bet (a label only; not while a Scout is running: it checks once at its end)
@@ -16733,6 +16736,17 @@ function ldcSeenRead(now){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbe
 async function ldcShadowPush(now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; if(window._apBusy){ window._ldcShadowPending=true; return; } window._ldcShadowPending=false;   /* v5.139: while the Autopilot is looking it may bet a row a moment from now: wait for the next tick */ const seen=ldcSeenRead(now), cE=(parseFloat((document.getElementById('swOutlier')||{}).value)||15)/100, cG=(parseFloat((document.getElementById('swGap')||{}).value)||8)/100, sent=autoSentGet(), P=ldcShadowRows(lastRows, now, seen.keys, cE, cG, r=>!!sent.keys[pxKey(r)]); if(!P.rows.length) return;
     const r=await apFetch('/outliers/shadow','POST',{rows:P.rows}); if(r && r.j && r.j.ok){ P.keys.forEach(k=>{ seen.keys[k]=1; }); const ks=Object.keys(seen.keys); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>{ delete seen.keys[k]; }); try{ localStorage.setItem('mbev.loadCycle.shadow', JSON.stringify(seen)); }catch(e){} } }catch(e){} }
 async function ldcLogPush(source, note, now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const c=ldcRowsOf(source); await apFetch('/loads/log','POST',ldcLogBody(source, c.rows, c.approved, note, now)); }catch(e){} }
+/* v5.179 (owner 2026-12-14: "check why it didn't make bets today even when armed"): the cycle pressed Load for ONE sport only, the one showing in the BettingPros menu. On Monday 12/14 that was college basketball from 7 AM, so the hockey, NBA and NFL props the Worker had already saved never reached the Board until a hand press at 6:55 PM (three orders followed within 11 minutes). Now, every 10 minutes while the cycle is running, the tab also reads what the Worker has ALREADY SAVED for every sport with a game in the next 24 hours (cache_only: the Worker never calls BettingPros for it, so it costs no call and is not counted). A saved answer goes on the Board only when it is newer than that sport's rows already there and at most 3 hours old. It changes no decision, no stake and no fee: the rows are judged exactly as after a hand press. Not in dry-run, not with Stop all, not while it is not armed, not in a break window, not while a load or an editor is open. */
+function ldcFillSports(){ try{ return bmOrder().filter(bmSoon); }catch(e){ return []; } }   /* every sport with a game in the next 24 hours, soonest first: the same list as "All with games" under Several */
+function ldcFillWeek(sp){ try{ return (WEEK_BASED_SPORTS.includes(sp) && weekCache[sp]!=null && seasonTypeCache[sp]!==3)?String(weekCache[sp]):''; }catch(e){ return ''; } }   /* ESPN's own week for that sport in the regular season; bowls and playoffs (season type 3) go by date */
+function ldcFillFresh(fetchedAt, have, now){ const f=Date.parse(fetchedAt)||0; return !!f && f<=now+60e3 && now-f<=3*3600e3 && f>(+have||0); }   /* pure: is this saved answer worth putting on the Board? (it has a time, not from the future, at most 3 hours old, newer than the rows already there) */
+function ldcFillOk(c, st, now){ try{ const lb=document.getElementById('loadApi'); return !!(c && c.on && !c.stop && !c.dry && st && !st.killed && !(st.requireArm && !st.armed) && !ldcDeadAt(c.dead, ldcCtHour(now)) && !ldcBusy() && !(lb && /Loading/.test(lb.textContent||''))); }catch(e){ return false; } }   /* the cycle's own gates, plus: not while a hand Load is running */
+async function ldcFill(c, st, now){ if(!ldcFillOk(c, st, now) || now-(window._ldcFillAt||0)<10*60e3) return; const list=ldcFillSports(); if(!list.length) return; window._ldcFillAt=now;
+  const menu=(document.getElementById('apiSport')||{}).value||'', got=[];
+  for(const sp of list){ try{ if(sp!==menu && WEEK_BASED_SPORTS.includes(sp) && weekCache[sp]==null){ try{ await fetchScoreboard(sp); }catch(e){} if(weekCache[sp]==null) continue; }   /* the week is not known yet: not asked this round (asking by date instead would save the same sport a second way) */
+      const f={n:null}; await loadApi(false, sp, f); if(f.n!=null) got.push(sp+' '+f.n); }catch(e){} }
+  window._ldcFillLast={at:Date.now(), asked:list.slice()}; if(got.length){ window._ldcFillGot={at:Date.now(), got:got}; try{ await ldcLogPush('bettingpros', 'saved loads read (no calls): '+got.join(', '), Date.now()); }catch(e){} } ldcPaint(); }
+function ldcFillLine(){ try{ const f=window._ldcFillLast, g=window._ldcFillGot; if(!f) return ''; return 'Saved loads read at '+ldcClock(f.at)+' for '+f.asked.join(', ')+' (no calls used)'+(g?' · last new rows at '+ldcClock(g.at)+': '+g.got.join(', '):''); }catch(e){ return ''; } }
 /* one press: the existing function behind each button (BettingPros: Load, the Sentinels: Send the Sentinels, Sportsbook API: Load, PropLine Books: Load all sports) */
 async function ldcPress(src){ let said='';
   if(src==='bettingpros') said=String(await loadApi(false)||'');
@@ -16746,7 +16760,7 @@ async function ldcTick(){ if(_ldcBusy) return; _ldcBusy=true; try{ const c0=ldcC
     const st=await apStatusLoad(false); if(c0.src.bettingpros.on){ try{ await refreshBudget(); }catch(e){} } if(c0.src.propline.on) await ldcPlRead();   /* v5.139: fresh calls-left numbers before every decision */
     const c=ldcCfg(); if(!c.on || c.stop){ ldcPaint(); return; }   /* read again after the wait: Stop all takes effect at once */
     const now=Date.now(), cost=ldcCost(), d=ldcDue(c, ldcStateRead(now), now, {status:st, left:ldcLeft(), cost, busy:ldcBusy()});
-    if(!d.go){ _ldcNote=d.why; ldcPaint(); return; }
+    if(!d.go){ _ldcNote=d.why; ldcPaint(); try{ await ldcFill(c, st, now); }catch(e){} return; }   /* v5.179: no press is due this minute: read the Worker's saved loads for every sport with games (at most every 10 minutes, no calls) */
     if(d.dry){ _ldcNote='dry-run: would load '+LDC_NAME[d.source]+' now (nothing is pressed or written)'; ldcPaint(); return; }
     const k=cost[d.source]||1, s=ldcStateRead(now); s.n[d.source]=Math.min(LDC_HARD[d.source], s.n[d.source]+k); s.last[d.source]=now; s.pos=(LDC_ORDER.indexOf(d.source)+1)%LDC_ORDER.length; s.words[d.source]='loading'; ldcStateSave(s);   /* counted BEFORE the press: calls for BettingPros, requests for PropLine (down to what was really asked when it ends) */
     try{ apDoing('Load cycle: pressing '+LDC_NAME[d.source]); }catch(e){}
@@ -16759,7 +16773,7 @@ function ldcClock(ms){ return ms?new Date(ms).toLocaleTimeString('en-US',{hour:'
 function ldcLastLines(){ const now=Date.now(), s=ldcStateRead(now); return LDC_ORDER.map(k=>LDC_NAME[k]+': '+(s.last[k]?ldcClock(s.last[k])+(s.words[k]?' ('+s.words[k]+')':''):'not yet today')+' · '+s.n[k]+' today'); }
 function ldcPaint(){ try{ const el=document.getElementById('ldcLine'); const c=ldcCfg(), now=Date.now();
     if(el){ const stopBtn='<button type="button" class="linkbtn" id="ldcStop">'+(c.stop?'Stop all is ON (press to allow loads again)':'Stop all')+'</button>';
-      el.innerHTML=(c.on?('<b>All-day load cycle is ON'+(c.dry?' (dry-run: nothing is pressed)':'')+'</b>'+(_ldcNote?' · now: '+esc(_ldcNote):'')):'All-day load cycle is off. Nothing is loaded for you. Turn it on in Control › Loads.')+' '+stopBtn+'<br>Last ran (Central time): '+ldcLastLines().map(esc).join(' · ')+'<br>Loads only happen while this tab is open.'; }
+      el.innerHTML=(c.on?('<b>All-day load cycle is ON'+(c.dry?' (dry-run: nothing is pressed)':'')+'</b>'+(_ldcNote?' · now: '+esc(_ldcNote):'')):'All-day load cycle is off. Nothing is loaded for you. Turn it on in Control › Loads.')+' '+stopBtn+'<br>Last ran (Central time): '+ldcLastLines().map(esc).join(' · ')+(ldcFillLine()?'<br>'+esc(ldcFillLine()):'') /* v5.179 */+'<br>Loads only happen while this tab is open.'; }
     const b=document.getElementById('loadApi'); if(b){ const g=ldcManualGrey(c, ldcStateRead(now), now, window._bpLeft); if(g.warn && el) el.insertAdjacentHTML('beforeend','<br><b>'+esc(g.warn)+'</b>'); if(g.grey){ b.disabled=true; b.title=g.why; b.dataset.ldcGrey='1'; } else if(b.dataset.ldcGrey){ b.disabled=false; delete b.dataset.ldcGrey; b.title='Reuses the last pull for 30 minutes, so repeat loads cost no API calls'; } }
   }catch(e){} }
 document.addEventListener('click', e=>{ const t=e.target; if(t && t.id==='ldcStop'){ const c=ldcCfg(); c.stop=!c.stop; ldcCfgSave(c); ldcPaint(); } });
