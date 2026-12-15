@@ -24,11 +24,11 @@ check('an answer dated in the future is not used', ldcFillFresh(new Date(NOW0+10
 // ---- part 2: the page
 const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
 (async()=>{ const b=await chromium.launch(); const X=await open(b,1280); const t0=Date.now(), pageNow=()=>L.NOW+(Date.now()-t0);
-  const reqs=[], logs=[]; const SAVED={};   // SAVED[sport] = sv(minutes ago, props) or 'empty' (nothing saved)
+  const reqs=[], logs=[], HAND={meta:null}; const SAVED={};   // SAVED[sport] = sv(minutes ago, props) or 'empty' (nothing saved)
   const sv=(ago, props, stale)=>({at:pageNow()-ago*MIN, props, stale:!!stale});
   const PROP=(player,key)=>({player, odds:-110, prob:0.60, side:'over', line:1.5, market:'Shots', book:'Novig', game:'NYR @ PIT', key, mkt_prob:0.57, team:'NYR'});
   await X.p.route(/api\.0xbeta\.dev\/props/, r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
-    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],source_count:0,debug:{},_meta:{fetched_at:new Date(pageNow()).toISOString()}})});
+    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],source_count:0,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, HAND.meta||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
     if(!s || s==='empty') return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],note:'nothing saved by the Worker yet',_meta:{cache_only_empty:true}})});
     return r.fulfill({contentType:'application/json',body:JSON.stringify({props:s.props,source_count:s.props.length,debug:{total:s.props.length,kept:s.props.length},_meta:{fetched_at:new Date(s.at).toISOString(),from_cache:true,stale:!!s.stale}})}); });   /* a saved answer keeps the time it was fetched, as the real Worker's does */
   await X.p.route(/api\.0xbeta\.dev\/loads\/log/, r=>{ try{ logs.push(JSON.parse(r.request().postData()||'{}')); }catch(e){} return r.fulfill({contentType:'application/json',body:'{"ok":true}'}); });
@@ -156,6 +156,24 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('a read that brought new rows writes one line in the load log (source BettingPros, by the page, saying they were saved loads and no calls)', logs.length===1 && logs[0].source==='bettingpros' && logs[0].by==='page' && /saved loads read \(no calls\): NHL 1/.test(logs[0].note||''), logs);
     await ev(X.p,()=>{ window._ldcFillAt=0; }); logs.length=0; await tick(); await X.p.waitForTimeout(200);
     check('a read that brought nothing new writes nothing in the load log', logs.length===0, logs);
+  });
+
+  await safe('a press that spent no call is not counted (audit F2)', async()=>{
+    // one press of the cycle costs "the pages setting" calls (2). On 12/14 the cycle stopped at its 45th press (90 counted) at 4:13 PM although many presses were answered from the Worker's saved copy.
+    const press=(meta, next)=>{ HAND.meta=meta; return ev(X.p,async(nx)=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:nx===undefined?now+1*H:nx}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props';
+      const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); s.last.bettingpros=now-2*H; s.pos=0; s.n.bettingpros=10; ldcStateSave(s); window._ldcFillAt=now; const k=ldcCost().bettingpros; await ldcTick();
+      const a=ldcStateRead(Date.now()); return {k, n:a.n.bettingpros, last:a.last.bettingpros>=now-1000, words:a.words.bettingpros, free:window._bpFree}; }, next); };
+    const before=reqs.length; const real=await press(null);
+    check('a press that really asked BettingPros is counted in calls, as before (10 + the pages setting)', real.k>=1 && real.n===10+real.k && real.last && real.free===false && reqs.length===before+1 && reqs[reqs.length-1].co===false, real);
+    const saved=await press({from_cache:true, stale:false});
+    check('a press the Worker answered from its own saved copy spent no BettingPros call, so it is NOT counted (10 stays 10); its time is still kept, so the next press waits its turn', saved.n===10 && saved.last && saved.free===true, saved);
+    const stale=await press({from_cache:true, stale:true, stale_reason:'API unavailable'});
+    check('an older saved copy served because BettingPros could not be reached IS counted (a call may have been spent)', stale.n===10+stale.k && stale.free===false, stale);
+    const b2=reqs.length; const skip=await press(null, null);
+    check('a press skipped because the sport has no game in the next 24 hours asks nothing and is not counted', skip.n===10 && skip.free===true && reqs.length===b2, [skip, reqs.length-b2]);
+    HAND.meta=null;
+    const fill=await ev(X.p,async()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NHL:now+2*H}; window._bpFree=false; const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); s.n.bettingpros=10; ldcStateSave(s); window._ldcFillAt=0; await ldcTick(); return {n:ldcStateRead(Date.now()).n.bettingpros, free:window._bpFree}; });
+    check('a saved-load read (no press) neither counts a call nor marks a press as free', fill.n===10 && fill.free===false, fill);
   });
 
   await safe('a hand press is unchanged', async()=>{
