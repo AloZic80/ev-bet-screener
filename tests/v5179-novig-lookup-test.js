@@ -69,5 +69,22 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     await ev(X.p,()=>{ lastRows.forEach(r=>{ if(r._apQTry) r._apQTry-=4*60e3; }); }); R=await run();
     check('five minutes after its lookup the unlisted one is asked again', R.calls.includes(0), R.calls);
   });
+  // ---- review C1-F1 and C1-F2 (before publish): one lookup that cannot be read must not end the run, and a passing Novig error is not a missing market
+  await safe('a lookup that throws does not stop the others', async()=>{
+    await setup(5); await ev(X.p,()=>{ window._ans=i=>{ if(i===4) throw new Error('Failed to fetch'); return {ok:true, ref:'R', outcome:'O'}; }; });   /* row 4 starts soonest, so it is asked first */
+    let R=await run();
+    check('the soonest pick’s lookup throws (the network dropped): the other four are still asked in the same run and get their market', JSON.stringify(R.calls)===JSON.stringify([4,3,2,1,0]) && JSON.stringify(R.have)===JSON.stringify([0,1,2,3]), R);
+    R=await run(); check('the same minute the row that threw is not asked again', R.calls.length===0, R.calls);
+    await ev(X.p,()=>{ lastRows.forEach(r=>{ if(r._apQTry) r._apQTry-=61e3; }); window._ans=()=>({ok:true, ref:'R', outcome:'O'}); }); R=await run();
+    check('one minute later it is asked again (like a busy answer) and gets its market', JSON.stringify(R.calls)===JSON.stringify([4]) && R.have.length===5, R);
+    await setup(1); await ev(X.p,()=>{ window._ans=()=>null; }); R=await run(); R=await run();
+    check('a lookup with no answer for the bet (nothing came back for it) still waits its 5 minutes', R.calls.length===0, R.calls);
+  });
+  await safe('a passing Novig error is asked again in a minute', async()=>{
+    await setup(4); await ev(X.p,()=>{ window._ans=i=>i===0?{ok:false, note:'Novig 502 Bad Gateway'}:i===1?{ok:false, note:'Novig 429 slow down'}:i===2?{ok:false, note:'Novig 451 (location check — open the Novig app) x'}:{ok:false, note:'Novig: not listed'}; });
+    let R=await run(); check('first run: all four are asked', R.calls.length===4, R.calls);
+    await ev(X.p,()=>{ lastRows.forEach(r=>{ if(r._apQTry) r._apQTry-=61e3; }); }); R=await run();
+    check('one minute later the rows Novig answered 502 and 429 are asked again; the location check (451) and the unlisted market wait their 5 minutes', JSON.stringify(R.calls.slice().sort())===JSON.stringify([0,1]), R.calls);
+  });
   check('no page errors', X.errs.length===0, X.errs.slice(0,3));
   await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();
