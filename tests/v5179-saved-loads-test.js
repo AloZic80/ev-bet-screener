@@ -27,8 +27,10 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
   const reqs=[], logs=[], HAND={meta:null}; const SAVED={};   // SAVED[sport] = sv(minutes ago, props) or 'empty' (nothing saved)
   const sv=(ago, props, stale)=>({at:pageNow()-ago*MIN, props, stale:!!stale});
   const PROP=(player,key)=>({player, odds:-110, prob:0.60, side:'over', line:1.5, market:'Shots', book:'Novig', game:'NYR @ PIT', key, mkt_prob:0.57, team:'NYR'});
-  await X.p.route(/api\.0xbeta\.dev\/props/, r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
-    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],source_count:0,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, HAND.meta||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
+  await X.p.route(/api\.0xbeta\.dev\/props/, async r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
+    if(co && HAND.onAsk){ try{ await HAND.onAsk(sp); }catch(e){} }   /* review F6: something happens on the page while this sport is being read */
+    const by=(!co && HAND.by && HAND.by[sp])||null; if(by && by.delay) await new Promise(z=>setTimeout(z, by.delay));   /* review F2, F3: HAND.by[sport] = {delay, meta} for a Load of that sport */
+    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],source_count:0,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
     if(!s || s==='empty') return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],note:'nothing saved by the Worker yet',_meta:{cache_only_empty:true}})});
     return r.fulfill({contentType:'application/json',body:JSON.stringify({props:s.props,source_count:s.props.length,debug:{total:s.props.length,kept:s.props.length},_meta:{fetched_at:new Date(s.at).toISOString(),from_cache:true,stale:!!s.stale}})}); });   /* a saved answer keeps the time it was fetched, as the real Worker's does */
   await X.p.route(/api\.0xbeta\.dev\/loads\/log/, r=>{ try{ logs.push(JSON.parse(r.request().postData()||'{}')); }catch(e){} return r.fulfill({contentType:'application/json',body:'{"ok":true}'}); });
@@ -48,7 +50,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('the menu sport (NCAAB) is read the same free way, and a sport with nothing saved (NBA) adds nothing and removes nothing', R.ncaab===1 && R.nba===0 && R.seed>0, R);
     check('no call is counted for the read (the BettingPros count for today is unchanged)', R.n===n0, [n0,R.n]);
     check('the Load line still says what the last press said, and the Load button is left as it was', R.status==='the last press said this' && R.btnDis===false && !/Loading/.test(R.btn), [R.status,R.btnDis,R.btn]);
-    check('the cycle line says when the saved loads were read, for which sports, that no calls were used, and what was new', /Saved loads read at .* for NCAAB, NHL, NBA \(no calls used\)/.test(R.line) && /last new rows at .*NCAAB 1, NHL 1/.test(R.line), R.line);
+    check('the cycle line says when the saved loads were read, for which sports, that the READ uses no call and that the Worker keeps those sports loaded from its own daily share (review F1), and what was new', /Saved loads read at .* for NCAAB, NHL, NBA \(the read uses no call; the Worker keeps these sports loaded from its own daily share\)/.test(R.line) && !/no calls used/.test(R.line) && /last new rows at .*NCAAB 1, NHL 1/.test(R.line), R.line);
     reqs.length=0; R=await tick(); check('inside its 10 minutes the next tick asks nothing', reqs.length===0, reqs);
     // the same answer again: asked, not merged (the row object stays, so its live price and Novig quote stay)
     await ev(X.p,()=>{ lastRows.filter(r=>r.src==='api:NHL:props').forEach(r=>{ r._mark=7; }); window._ldcFillAt=0; }); reqs.length=0; R=await tick();
@@ -76,8 +78,21 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('the kill switch reads nothing', (await gate(()=>{ apStatusLoad=async()=>({armed:true,killed:true,requireArm:true}); window._ldcFillAt=0; }))===0, reqs);
     check('a break window that covers now reads nothing', (await gate(()=>{ apStatusLoad=async()=>({armed:true,killed:false,requireArm:true}); ldcCfgSave({on:true,dry:false,dead:[{from:0,to:24}]}); window._ldcFillAt=0; }))===0, reqs);
     check('an open editor reads nothing', (await gate(()=>{ ldcCfgSave({on:true,dry:false}); boardEditorOpen=()=>true; window._ldcFillAt=0; }))===0, reqs);
-    check('a hand Load that is running reads nothing', (await gate(()=>{ boardEditorOpen=()=>false; document.getElementById('loadApi').textContent='Loading…'; window._ldcFillAt=0; }))===0, reqs);
-    check('with every gate open again it reads', (await gate(()=>{ document.getElementById('loadApi').textContent='Load'; window._ldcFillAt=0; }))===3, reqs);
+    check('a hand Load that is running reads nothing', (await gate(()=>{ boardEditorOpen=()=>false; loadApi.n=1; loadApi.at=Date.now(); window._ldcFillAt=0; }))===0, reqs);
+    check('a Load that began over 2 minutes ago and never answered no longer holds the read (review F2)', (await gate(()=>{ loadApi.n=1; loadApi.at=Date.now()-121e3; window._ldcFillAt=0; }))===3, reqs);
+    check('the button’s words alone do not hold the read: they could stick on Loading… for the life of the page (review F2)', (await gate(()=>{ loadApi.n=0; document.getElementById('loadApi').textContent='Loading…'; window._ldcFillAt=0; }))===3, reqs);
+    await ev(X.p,()=>{ document.getElementById('loadApi').textContent='Load'; });
+    check('BettingPros switched off in the load cycle reads nothing: no BettingPros rows from the cycle, saved ones included (review F5)', (await gate(()=>{ const c=ldcCfg(); c.src.bettingpros.on=false; ldcCfgSave(c); window._ldcFillAt=0; }))===0, reqs);
+    check('with every gate open again it reads', (await gate(()=>{ const c=ldcCfg(); c.src.bettingpros.on=true; ldcCfgSave(c); window._ldcFillAt=0; }))===3, reqs);
+    // review F6: the gates are asked again between two sports of one read
+    HAND.onAsk=async sp=>{ if(sp==='NCAAB') await ev(X.p,()=>{ ldcCfgSave({on:true,dry:false,stop:true}); }); };
+    await ev(X.p,()=>{ window._ldcFillAt=0; }); reqs.length=0; let G=await tick(); HAND.onAsk=null;
+    check('Stop all pressed while the first sport is being read: the other sports are not asked, the line names only the sport really read, and the round is not counted as done', reqs.length===1 && reqs[0].sp==='NCAAB' && /Saved loads read at .* for NCAAB \(/.test(G.line) && (await ev(X.p,()=>window._ldcFillAt))===0, [reqs, G.line]);
+    HAND.onAsk=async sp=>{ if(sp==='NCAAB') await ev(X.p,()=>{ window._scBusy=true; }); };
+    await ev(X.p,()=>{ ldcCfgSave({on:true,dry:false}); window._ldcFillAt=0; }); reqs.length=0; G=await tick(); HAND.onAsk=null;
+    check('a Scout that begins while the first sport is being read ends the round there too (its pages setting is not used for the other sports)', reqs.length===1 && reqs[0].sp==='NCAAB', reqs);
+    await ev(X.p,()=>{ window._scBusy=false; }); reqs.length=0; G=await tick();
+    check('at the next minute, with the gates open, the whole round is read (it does not wait 10 minutes)', reqs.length===3, reqs);
   });
 
   await safe('NFL by the week', async()=>{
@@ -174,6 +189,26 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     HAND.meta=null;
     const fill=await ev(X.p,async()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NHL:now+2*H}; window._bpFree=false; const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); s.n.bettingpros=10; ldcStateSave(s); window._ldcFillAt=0; await ldcTick(); return {n:ldcStateRead(Date.now()).n.bettingpros, free:window._bpFree}; });
     check('a saved-load read (no press) neither counts a call nor marks a press as free', fill.n===10 && fill.free===false, fill);
+    // review F3: it was one page-wide flag; a Several, Scout or Load-anyway call answered from a saved copy while the cycle's own press was still pulling BettingPros marked that paid press free
+    HAND.by={NCAAB:{delay:700, meta:null}, NHL:{meta:{from_cache:true, stale:false}}};
+    const over=await ev(X.p,async()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NHL:now+2*H}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props';
+      const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); s.last.bettingpros=now-2*H; s.pos=0; s.n.bettingpros=10; ldcStateSave(s); window._ldcFillAt=now; const k=ldcCost().bettingpros;
+      const t=ldcTick(); await new Promise(z=>setTimeout(z,250)); const said=String(await loadApi(false,'NHL')||''); await t; const a=ldcStateRead(Date.now()); return {k, n:a.n.bettingpros, free:window._bpFree, cached:/from cache/.test(said), said:said.slice(0,60)}; });
+    HAND.by=null;
+    check('another Load answered from a saved copy WHILE the cycle’s own press is still pulling BettingPros does not make that paid press free: it is counted (10 + the pages setting)', over.n===10+over.k && over.free===false && over.cached===true, over);
+  });
+
+  // ---- review F2: two Loads that overlapped left the button reading Loading… for the life of the page, and the saved-load read took that for a running Load
+  await safe('two Loads at once', async()=>{
+    HAND.by={NCAAB:{delay:250, meta:null}, NHL:{delay:700, meta:null}};
+    const R=await ev(X.p,async()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NHL:now+2*H}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props'; const lb=document.getElementById('loadApi'); lb.textContent='Load'; lb.disabled=false;
+      const a=loadApi(false); await new Promise(z=>setTimeout(z,60)); const b=loadApi(false,'NHL');   /* the second starts while the first is running, and ends after it */
+      await a; const mid={n:loadApi.n, run:ldcLoadRunning(), btn:lb.textContent, dis:lb.disabled}; await b; return {mid, btn:lb.textContent, dis:lb.disabled, n:loadApi.n, run:ldcLoadRunning()}; });
+    HAND.by=null;
+    check('while the second Load is still running the button stays on Loading… and is not pressable', R.mid.n===1 && R.mid.run===true && R.mid.btn==='Loading…' && R.mid.dis===true, R.mid);
+    check('when the last one ends the button says Load again and can be pressed (it used to stay on Loading… until the page was reloaded)', R.btn==='Load' && R.dis===false && R.n===0 && R.run===false, R);
+    await ev(X.p,()=>{ const now=Date.now(), s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); window._ldcFillAt=0; }); const b0=reqs.length; await tick();
+    check('and the saved-load read still runs afterwards', reqs.slice(b0).filter(q=>q.co).length===2, reqs.slice(b0));
   });
 
   await safe('a hand press is unchanged', async()=>{
