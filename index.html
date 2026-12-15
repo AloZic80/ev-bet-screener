@@ -7967,8 +7967,19 @@ const ESPN_WEEK_BASED = new Set(['NFL','NCAAF']); // games span Thu-Mon, not one
 const scoreboardCache={};
 const espnFailAt={};   /* v5.172: when a scoreboard read last failed (not OK, or the fetch threw), per key; that key is not asked again for 60 seconds, and the failure is never stored as the games */
 const weekCache={}; // ESPN's own current-week number per sport, from the same scoreboard call
+const weekAt={};   /* v5.179: when ESPN's week for a sport was last read (espnWeekLearn) */
 const seasonTypeCache={};   /* v5.174: ESPN's season type for that week, per sport: 3 = postseason (bowls, NFL playoffs), else 2 (regular season) */
 function espnSeasonType(meta){ const t=+((meta&&meta.season&&meta.season.type)!=null?meta.season.type:(meta&&meta.week&&meta.week.seasonType)); return t===3?3:2; }   /* v5.174: anything but postseason keeps 2, the old request */
+const ESPN_WEEK_MS=6*3600e3;   /* v5.179 */
+async function espnWeekLearn(sport){   /* v5.179: ESPN's own week number and season type for a week-based sport (the light today-only call still carries the week). Skipped while the week on hand is under 6 hours old. When the week or the season type moved, last week's game list is dropped so the next read asks for the new week. Throws on a failed read (the caller decides) */
+  const path=ESPN_MAP[sport]; if(!path || !ESPN_WEEK_BASED.has(sport)) return;
+  if(weekCache[sport]!=null && Date.now()-(weekAt[sport]||0)<ESPN_WEEK_MS) return;
+  const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD());
+  if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
+  const meta = await metaRes.json(), wk = meta.week?.number ?? null, stp=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
+  if(weekAt[sport] && (wk!==weekCache[sport] || stp!==seasonTypeCache[sport])) delete scoreboardCache[sport];
+  weekCache[sport]=wk; seasonTypeCache[sport]=stp; weekAt[sport]=Date.now();
+}
 async function fetchScoreboard(sport){
   const path=ESPN_MAP[sport]; if(!path) return [];
   if(scoreboardCache[sport]) return scoreboardCache[sport];
@@ -7980,13 +7991,9 @@ async function fetchScoreboard(sport){
       // lightweight today-only call still returns correct week metadata even when zero
       // games fall on today), then re-fetch by week to get every game in it.
       let wk=weekCache[sport];
-      if(wk==null){
-        const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD());
-        if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
-        const meta = await metaRes.json();
-        wk = meta.week?.number ?? null;
-        weekCache[sport]=wk;
-        seasonTypeCache[sport]=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
+      if(wk==null || Date.now()-(weekAt[sport]||0)>=ESPN_WEEK_MS){   /* v5.179 (audit F6): the week was read once per page and never again, so a page left open over the weekly rollover kept LAST week's games all week. It is read again when over 6 hours old; a failed read keeps the week already known */
+        try{ await espnWeekLearn(sport); }catch(e){ if(weekCache[sport]==null) throw e; }
+        wk=weekCache[sport];
       }
       if(wk==null){ scoreboardCache[sport]=[]; return []; } // ESPN gave us nothing to go on — don't guess a week
       const extra = sport==='NCAAF' ? '&groups=80&limit=400' : '&limit=300';
@@ -11814,10 +11821,12 @@ async function autoFillWeek(sport){
   if(weekInput.value.trim()) return; // don't overwrite a value already typed in
   weekInput.placeholder='checking ESPN…';
   await fetchScoreboard(sport); // populates weekCache as a side effect
-  const wk=weekCache[sport];
-  if(wk!=null && !weekInput.value.trim()){ weekInput.value=wk; weekInput.title='Auto-filled from ESPN — overwrite to use a different week'; }
+  const wk=ldcFillWeek(sport);   /* v5.179 (audit F6): ESPN's week in the regular season only. In bowl weeks and the playoffs ESPN's week is a POSTSEASON week (1, 2, ...): typed here it asked BettingPros for week 1 of the regular season. The box stays empty then and BettingPros uses its own current week */
+  if(wk!=='' && !weekInput.value.trim()){ weekInput.value=wk; weekInput.dataset.auto=wk; /* v5.179: remembered, so apiWeekSync can move it when ESPN's week moves */ weekInput.title='Auto-filled from ESPN — overwrite to use a different week'; }
   else weekInput.placeholder='week';
 }
+function apiWeekSync(sport){   /* v5.179 (audit F6): the week box was filled once and never again, so a page left open kept asking for last week. When the box still holds the week this page filled in by itself, it follows ESPN's week (empty in bowl weeks and the playoffs). A week you typed is left alone. */
+  try{ const el=document.getElementById('apiWeek'); if(!el || sport!==document.getElementById('apiSport').value) return; const a=el.dataset.auto; if(a==null || el.value.trim()!==a) return; const w=ldcFillWeek(sport); if(w!==a){ el.value=w; el.dataset.auto=w; } }catch(e){} }
 document.getElementById('apiSport').addEventListener('change',toggleApiWeekFields);
 document.getElementById('apiType').addEventListener('change',toggleApiWeekFields);
 toggleApiWeekFields();
@@ -12647,12 +12656,15 @@ async function fetchPinnacleMap(sport, date, weekParam){
     return map;
   }catch(e){ pinnacleCache[cacheKey]={}; return {}; }
 }
+/* v5.179 (audit F1; owner 12/14: "check why it didn't make bets today even when armed"): the Board date was set once, when the page opened, and never moved. A page left open past midnight (the Autopilot needs it open) kept asking BettingPros for YESTERDAY's games all of the next day. slateRoll moves the date to today (Central) when it still holds the day this page set by itself; a date you picked is left alone. loadDay is the date a load asks for: never a day before today. */
+function slateRoll(){ try{ const el=document.getElementById('slate'), t=ctDay(Date.now()), a=window._slateAuto; if(el && a && el.value===a && a<t){ el.value=t; window._slateAuto=t; return true; } }catch(e){} return false; }
+function loadDay(){ const t=ctDay(Date.now()); try{ slateRoll(); const v=String((document.getElementById('slate')||{}).value||''); return (/^\d{4}-\d{2}-\d{2}$/.test(v) && v>=t)?v:t; }catch(e){ return t; } }
 async function loadApi(fresh, spOver, fill){   // v4.11: spOver = one of the sports ticked under ☰ Several; returns what it says
   /* v5.179: fill = a saved-load read by the load cycle (ldcFill). It asks only for what the Worker has ALREADY saved (cache_only: never a BettingPros call), leaves the Load button and its status line alone, does not change which Board you are looking at, and puts the answer on the Board only when it is newer than this sport's rows already there (and at most 3 hours old). */
   fresh = fresh===true;
   const co=!!(window._cacheOnly || fill);   /* v5.179 */
   const btn=fill?{textContent:'',disabled:false}:document.getElementById('loadApi'), status=fill?{textContent:'',innerHTML:''}:document.getElementById('apiStatus');
-  const sport=spOver||document.getElementById('apiSport').value, type=document.getElementById('apiType').value;
+  const sport=spOver||document.getElementById('apiSport').value, type=fill?'props':document.getElementById('apiType').value;   /* v5.179: a saved-load read is always the props (the menu may be on a game line) */
   // v3.12: 24/7 — no game in the next 24 hours → don't spend calls (ESPN knows; sports ESPN doesn't cover always load)
   { const nx=sportNext[sport], anyway=!fill && window._loadAnyway===sport; if(!fill) window._loadAnyway=null;
     if(!anyway && !co && (nx===null || (nx && nx-Date.now()>24*3600e3))){   // v5.68: the free cache-only open has nothing to save by skipping
@@ -12661,7 +12673,7 @@ async function loadApi(fresh, spOver, fill){   // v4.11: spOver = one of the spo
       return; } }
   const was=btn.textContent; btn.textContent='Loading…'; btn.disabled=true; status.textContent='';
   try{
-    const date=document.getElementById('slate').value;
+    const date=loadDay();   /* v5.179 (audit F1): never a day before today */
     const booksTyped=document.getElementById('books').value.split(',').map(s=>s.trim()).filter(Boolean);
     const bookIds=[...new Set(booksTyped.flatMap(name=>{
       if(isPredBook(name)){ const n=name.toLowerCase(); return /draftkings|^dk\b/.test(n)?[74]:/underdog/.test(n)?[76]:[]; }   // v3.25: sportsbooks and Predictions apps kept apart   // v4.05: BettingPros does carry DraftKings Predictions (74) and Underdog Predict (76); FanDuel Predicts it does not
@@ -12674,7 +12686,8 @@ async function loadApi(fresh, spOver, fill){   // v4.11: spOver = one of the spo
 
     if(type==='props'){
       const seasonVal=document.getElementById('apiSeason').value.trim();
-      const weekVal=(fill && sport!==document.getElementById('apiSport').value)?ldcFillWeek(sport):document.getElementById('apiWeek').value.trim();   /* v5.179: a saved-load read of a sport that is not the one in the menu uses ESPN's own week for THAT sport, not the week box (which belongs to the menu's sport) */
+      if(WEEK_BASED_SPORTS.includes(sport)){ try{ await espnWeekLearn(sport); }catch(e){} apiWeekSync(sport); }   /* v5.179 (audit F6): ESPN's week is fresh before it is asked for */
+      const weekVal=(sport!==document.getElementById('apiSport').value)?ldcFillWeek(sport):document.getElementById('apiWeek').value.trim();   /* v5.179: a sport that is not the one in the menu (a saved-load read, or one ticked under Several) uses ESPN's own week for THAT sport, not the week box (which belongs to the menu's sport: NCAAF was asked for the NFL's week) */
       const weekParam=(seasonVal&&weekVal)?('&bp_season='+encodeURIComponent(seasonVal)+'&bp_week='+encodeURIComponent(weekVal)):null;
       data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh,co);   /* v5.179: + co */
       rows=(data.props||[]).map(p=>apiRowToInternal(p,sport)).filter(Boolean);
@@ -14235,7 +14248,9 @@ function loadCfg(){
 (function initDate(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   document.getElementById('slate').value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  window._slateAuto=document.getElementById('slate').value;   /* v5.179: the day this page set by itself (slateRoll) */
 })();
+setInterval(()=>{ try{ if(slateRoll() && !boardEditorOpen()) rerenderWithFilters(); }catch(e){} }, 60000);   /* v5.179 (audit F1): past midnight the Board date follows the calendar, as a page opened today would */
 SW_IDS.concat(SW_CHECKS).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ saveSweet(); rerenderWithFilters(); }));
 loadSweet(); loadParlays();
 loadCfg(); loadLog(); try{ const raw0=localStorage.getItem('mbev.log'); if(raw0 && raw0.slice(0,3)!=='z1:' && raw0.length>=400000 && Array.isArray(logged) && logged.length && JSON.stringify(logged)===raw0){ const pk0=lsPack(raw0); if(pk0!==raw0) localStorage.setItem('mbev.log', pk0); } }catch(e){}   /* v5.34: a big plain log is packed once when the page opens (only if what was read equals what is stored), so the space comes back now, not at the next bet */ manual(); render([],cfgRead()); renderLog(); renderPerf();
@@ -16740,10 +16755,10 @@ async function ldcLogPush(source, note, now){ try{ if(!(typeof SY!=='undefined' 
 function ldcFillSports(){ try{ return bmOrder().filter(bmSoon); }catch(e){ return []; } }   /* every sport with a game in the next 24 hours, soonest first: the same list as "All with games" under Several */
 function ldcFillWeek(sp){ try{ return (WEEK_BASED_SPORTS.includes(sp) && weekCache[sp]!=null && seasonTypeCache[sp]!==3)?String(weekCache[sp]):''; }catch(e){ return ''; } }   /* ESPN's own week for that sport in the regular season; bowls and playoffs (season type 3) go by date */
 function ldcFillFresh(fetchedAt, have, now){ const f=Date.parse(fetchedAt)||0; return !!f && f<=now+60e3 && now-f<=3*3600e3 && f>(+have||0); }   /* pure: is this saved answer worth putting on the Board? (it has a time, not from the future, at most 3 hours old, newer than the rows already there) */
-function ldcFillOk(c, st, now){ try{ const lb=document.getElementById('loadApi'); return !!(c && c.on && !c.stop && !c.dry && st && !st.killed && !(st.requireArm && !st.armed) && !ldcDeadAt(c.dead, ldcCtHour(now)) && !ldcBusy() && !(lb && /Loading/.test(lb.textContent||''))); }catch(e){ return false; } }   /* the cycle's own gates, plus: not while a hand Load is running */
+function ldcFillOk(c, st, now){ try{ const lb=document.getElementById('loadApi'); return !!(c && c.on && !c.stop && !c.dry && st && !st.killed && !(st.requireArm && !st.armed) && !ldcDeadAt(c.dead, ldcCtHour(now)) && !ldcBusy() && !window._scBusy && !window._cacheOnly && !(lb && /Loading/.test(lb.textContent||''))); }catch(e){ return false; } }   /* the cycle's own gates, plus: not while a hand Load, a Scout or the free open is running */
 async function ldcFill(c, st, now){ if(!ldcFillOk(c, st, now) || now-(window._ldcFillAt||0)<10*60e3) return; const list=ldcFillSports(); if(!list.length) return; window._ldcFillAt=now;
   const menu=(document.getElementById('apiSport')||{}).value||'', got=[];
-  for(const sp of list){ try{ if(sp!==menu && WEEK_BASED_SPORTS.includes(sp) && weekCache[sp]==null){ try{ await fetchScoreboard(sp); }catch(e){} if(weekCache[sp]==null) continue; }   /* the week is not known yet: not asked this round (asking by date instead would save the same sport a second way) */
+  for(const sp of list){ try{ if(sp!==menu && WEEK_BASED_SPORTS.includes(sp)){ try{ await espnWeekLearn(sp); }catch(e){} if(weekCache[sp]==null) continue; }   /* the week is not known yet: not asked this round (asking by date instead would save the same sport a second way) */
       const f={n:null}; await loadApi(false, sp, f); if(f.n!=null) got.push(sp+' '+f.n); }catch(e){} }
   window._ldcFillLast={at:Date.now(), asked:list.slice()}; if(got.length){ window._ldcFillGot={at:Date.now(), got:got}; try{ await ldcLogPush('bettingpros', 'saved loads read (no calls): '+got.join(', '), Date.now()); }catch(e){} } ldcPaint(); }
 function ldcFillLine(){ try{ const f=window._ldcFillLast, g=window._ldcFillGot; if(!f) return ''; return 'Saved loads read at '+ldcClock(f.at)+' for '+f.asked.join(', ')+' (no calls used)'+(g?' · last new rows at '+ldcClock(g.at)+': '+g.got.join(', '):''); }catch(e){ return ''; } }

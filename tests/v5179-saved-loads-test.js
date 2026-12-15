@@ -82,14 +82,72 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
 
   await safe('NFL by the week', async()=>{
     SAVED.NFL=sv(5, [PROP('Test Runner','e9-m1-p9-over')]);
-    await ev(X.p,()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NFL:now+2*H}; weekCache.NFL=14; seasonTypeCache.NFL=2; document.getElementById('apiSeason').value='2026'; document.getElementById('apiWeek').value='3'; window._ldcFillAt=0; }); reqs.length=0; await tick();
+    await ev(X.p,()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NFL:now+2*H}; weekCache.NFL=14; seasonTypeCache.NFL=2; weekAt.NFL=Date.now(); document.getElementById('apiSeason').value='2026'; document.getElementById('apiWeek').value='3'; window._ldcFillAt=0; }); reqs.length=0; await tick();
     const q=reqs.find(x=>x.sp==='NFL'), c=reqs.find(x=>x.sp==='NCAAB');
     check('NFL (not the menu sport) is asked by ESPN’s own week for NFL (14), not by the week box (3) and not by date', !!q && q.week==='14' && q.season==='2026' && q.date===null, q);
     check('NCAAB (not a week sport) is asked by date', !!c && c.week===null && /^\d{4}-\d{2}-\d{2}$/.test(c.date||''), c);
     await ev(X.p,()=>{ seasonTypeCache.NFL=3; window._ldcFillAt=0; }); reqs.length=0; await tick();
     const q3=reqs.find(x=>x.sp==='NFL'); check('in the playoffs (ESPN season type 3) NFL is asked by date', !!q3 && q3.week===null && !!q3.date, q3);
-    await ev(X.p,()=>{ delete weekCache.NFL; delete seasonTypeCache.NFL; delete scoreboardCache.NFL; window._ldcFillAt=0; }); reqs.length=0; await tick();
+    await ev(X.p,()=>{ delete weekCache.NFL; delete seasonTypeCache.NFL; delete scoreboardCache.NFL; delete weekAt.NFL; window._ldcFillAt=0; }); reqs.length=0; await tick();
     check('when the NFL week is not known (ESPN gave none) NFL is not asked this round, so the same sport is never saved a second way', !reqs.some(x=>x.sp==='NFL') && reqs.some(x=>x.sp==='NCAAB'), reqs);
+  });
+
+  await safe('the menu on a game line', async()=>{
+    let other=0; await X.p.route(/api\.0xbeta\.dev\/(moneyline|spread|total)/, r=>{ other++; return r.fulfill({contentType:'application/json',body:'{"games":[],"_meta":{"cache_only_empty":true}}'}); });
+    SAVED.NHL=sv(0, [PROP('Line Skater','e1-m1-p8-over')]);
+    await ev(X.p,()=>{ const H=3600e3, now=Date.now(); sportNext={NHL:now+2*H}; document.getElementById('apiType').value='moneyline'; window._ldcFillAt=0; }); reqs.length=0; const R=await tick();
+    check('with the menu on Moneyline the saved-load read still asks for the PROPS (and asks no game-line route)', reqs.length===1 && reqs[0].sp==='NHL' && other===0 && R.nhl.length===1 && R.nhl[0].name==='Line Skater', [reqs, other, R.nhl]);
+    await ev(X.p,()=>{ document.getElementById('apiType').value='props'; });
+  });
+
+  await safe('a busy page', async()=>{
+    const gate=async(pre)=>{ await ev(X.p,pre); reqs.length=0; await tick(); return reqs.length; };
+    check('a Scout that is running reads nothing', (await gate(()=>{ window._scBusy=true; window._ldcFillAt=0; }))===0, reqs);
+    check('the free open that is running reads nothing', (await gate(()=>{ window._scBusy=false; window._cacheOnly=true; window._ldcFillAt=0; }))===0, reqs);
+    await ev(X.p,()=>{ window._cacheOnly=false; });
+  });
+
+  // ---- v5.179 (audit F1): a page left open past midnight asked for YESTERDAY's games all the next day
+  await safe('the Board date after midnight', async()=>{
+    const today=await ev(X.p,()=>ctDay(Date.now())), yest=await ev(X.p,()=>ctDay(Date.now()-24*3600e3)), tmrw=await ev(X.p,()=>ctDay(Date.now()+24*3600e3));
+    let R=await ev(X.p,(y)=>{ const el=document.getElementById('slate'); el.value=y; window._slateAuto=y; const d=loadDay(); return {d, box:el.value, auto:window._slateAuto}; }, yest);
+    check('the Board date this page set by itself moves to today once the day has changed, and a load asks for today', R.d===today && R.box===today && R.auto===today, R);
+    R=await ev(X.p,(y)=>{ const el=document.getElementById('slate'); el.value=y; const d=loadDay(); return {d, box:el.value}; }, yest);
+    check('a past date you picked yourself is left in the box, but a load still never asks for a day before today', R.d===today && R.box===yest, R);
+    R=await ev(X.p,(t)=>{ const el=document.getElementById('slate'); el.value=t; const d=loadDay(); return {d, box:el.value}; }, tmrw);
+    check('a later date you picked is asked for as it is', R.d===tmrw && R.box===tmrw, R);
+    R=await ev(X.p,()=>{ const el=document.getElementById('slate'); el.value=''; return loadDay(); });
+    check('an empty date box asks for today', R===today, R);
+    SAVED.NHL=sv(0, [PROP('Midnight Skater','e1-m1-p6-over')]);
+    await ev(X.p,(y)=>{ const H=3600e3, now=Date.now(); sportNext={NHL:now+2*H}; const el=document.getElementById('slate'); el.value=y; window._slateAuto=y; window._ldcFillAt=0; }, yest); reqs.length=0; await tick();
+    check('the saved-load read after midnight asks the Worker for TODAY (the day the Worker saves its loads under), not for the day the page was opened', reqs.length===1 && reqs[0].date===today, reqs);
+    const hand=await ev(X.p,async(y)=>{ const el=document.getElementById('slate'); el.value=y; window._slateAuto=y; document.getElementById('apiSport').value='NHL'; await loadApi(false); return el.value; }, yest);
+    const last=reqs[reqs.length-1]; check('a hand Load after midnight asks for today too, and the date box says today', !!last && last.sp==='NHL' && last.co===false && last.date===today && hand===today, [last,hand]);
+    check('slateRoll says whether it moved the date (the minute timer redraws the Board only then)', (await ev(X.p,(y)=>{ const el=document.getElementById('slate'); el.value=y; window._slateAuto=y; const a=slateRoll(), b=slateRoll(); return [a,b]; }, yest)).join()==='true,false');
+    check('the minute timer that follows the calendar is in the page', /setInterval\(\(\)=>\{ try\{ if\(slateRoll\(\) && !boardEditorOpen\(\)\) rerenderWithFilters\(\); \}catch\(e\)\{\} \}, 60000\);/.test(html));
+  });
+
+  // ---- v5.179 (audit F6): ESPN's week was read once per page; the NFL week box never moved
+  await safe('the week follows ESPN', async()=>{
+    let wkNow=15, stNow=2, espn=0; await X.p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, r=>{ espn++; return r.fulfill({contentType:'application/json',body:JSON.stringify({week:{number:wkNow},season:{type:stNow},leagues:[{season:{type:{type:stNow}}}],events:[]})}); });
+    let R=await ev(X.p,async()=>{ weekCache.NFL=14; seasonTypeCache.NFL=2; weekAt.NFL=Date.now()-60e3; scoreboardCache.NFL=[{id:'old'}]; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL}; });
+    check('a week read a minute ago is not read again (no ESPN call)', R.wk===14 && R.sb===true && espn===0, [R,espn]);
+    R=await ev(X.p,async()=>{ weekAt.NFL=Date.now()-7*3600e3; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL, st:seasonTypeCache.NFL}; });
+    check('a week read over 6 hours ago is read again: ESPN says 15 now, and last week’s game list is dropped', R.wk===15 && R.sb===false && espn===1, [R,espn]);
+    R=await ev(X.p,async()=>{ scoreboardCache.NFL=[{id:'this week'}]; weekAt.NFL=Date.now()-7*3600e3; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL}; });
+    check('the same week read again keeps this week’s game list', R.wk===15 && R.sb===true, R);
+    // the week box
+    R=await ev(X.p,async()=>{ const H=3600e3; sportNext={NFL:Date.now()+2*H}; paintSportSelects(); document.getElementById('apiSport').value='NFL'; const el=document.getElementById('apiWeek'); el.value='14'; el.dataset.auto='14'; document.getElementById('apiSeason').value='2026'; await loadApi(false); return el.value; });
+    let q=reqs[reqs.length-1]; check('a week box this page filled in by itself (14) follows ESPN’s week (15): the Load asks for week 15 and the box says 15', !!q && q.sp==='NFL' && q.week==='15' && R==='15', [q,R]);
+    R=await ev(X.p,async()=>{ const el=document.getElementById('apiWeek'); el.value='9'; await loadApi(false); return el.value; });
+    q=reqs[reqs.length-1]; check('a week you typed (9) is left alone and asked for', !!q && q.week==='9' && R==='9', [q,R]);
+    stNow=3; wkNow=1; R=await ev(X.p,async()=>{ const el=document.getElementById('apiWeek'); el.value='15'; el.dataset.auto='15'; weekAt.NFL=Date.now()-7*3600e3; await loadApi(false); return {box:el.value, st:seasonTypeCache.NFL}; });
+    q=reqs[reqs.length-1]; check('in the playoffs (ESPN season type 3, week 1) the box empties and the Load asks with no week (BettingPros uses its own current week), never for week 1', !!q && q.week===null && !!q.date && R.box==='' && R.st===3, [q,R]);
+    stNow=2; wkNow=15; await ev(X.p,async()=>{ weekAt.NFL=0; await espnWeekLearn('NFL'); });
+    R=await ev(X.p,async()=>{ const H=3600e3; sportNext={NCAAB:Date.now()+1*H, NFL:Date.now()+2*H}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiWeek').value='3'; await loadApi(false,'NFL'); });
+    q=reqs[reqs.length-1]; check('a sport ticked under Several that is not the menu’s sport (NFL, menu on NCAAB) is asked by ESPN’s own week for it (15), not by the week box (3)', !!q && q.sp==='NFL' && q.co===false && q.week==='15', q);
+    check('autoFillWeek leaves the box empty in the playoffs and remembers what it filled in', /const wk=ldcFillWeek\(sport\);/.test(html) && /weekInput\.dataset\.auto=wk;/.test(html));
+    await ev(X.p,()=>{ document.getElementById('apiWeek').value=''; delete document.getElementById('apiWeek').dataset.auto; });
   });
 
   await safe('the load log', async()=>{
