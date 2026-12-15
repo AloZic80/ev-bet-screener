@@ -7994,9 +7994,11 @@ const ESPN_WEEK_MS=6*3600e3;   /* v5.179 */
 async function espnWeekLearn(sport){   /* v5.179: ESPN's own week number and season type for a week-based sport (the light today-only call still carries the week). Skipped while the week on hand is under 6 hours old. When the week or the season type moved, last week's game list is dropped so the next read asks for the new week. Throws on a failed read (the caller decides) */
   const path=ESPN_MAP[sport]; if(!path || !ESPN_WEEK_BASED.has(sport)) return;
   if(weekCache[sport]!=null && Date.now()-(weekAt[sport]||0)<ESPN_WEEK_MS) return;
-  const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD());
-  if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
-  const meta = await metaRes.json(), wk = meta.week?.number ?? null, stp=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
+  if(Date.now()-(espnFailAt['wk|'+sport]||0)<60000) throw new Error('ESPN week: a read failed under a minute ago');   /* v5.179 (review F8): the same one-minute pause the game lists have */
+  let meta; try{ const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD(), (typeof AbortSignal!=='undefined' && AbortSignal.timeout)?{signal:AbortSignal.timeout(espnWeekLearn.toMs||8000)}:{});   /* v5.179 (review F8): at most 8 seconds. Every Load of a week sport now waits on this read, and one that never answered held the Load, and with it the whole load cycle, until the browser gave up */
+    if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
+    meta = await metaRes.json(); }catch(e){ espnFailAt['wk|'+sport]=Date.now(); throw e; }
+  const wk = meta.week?.number ?? null, stp=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
   if(weekAt[sport] && (wk!==weekCache[sport] || stp!==seasonTypeCache[sport])) delete scoreboardCache[sport];
   weekCache[sport]=wk; seasonTypeCache[sport]=stp; weekAt[sport]=Date.now();
 }
@@ -12677,7 +12679,7 @@ async function fetchPinnacleMap(sport, date, weekParam){
   }catch(e){ pinnacleCache[cacheKey]={}; return {}; }
 }
 /* v5.179 (audit F1; owner 12/14: "check why it didn't make bets today even when armed"): the Board date was set once, when the page opened, and never moved. A page left open past midnight (the Autopilot needs it open) kept asking BettingPros for YESTERDAY's games all of the next day. slateRoll moves the date to today (Central) when it still holds the day this page set by itself; a date you picked is left alone. loadDay is the date a load asks for: never a day before today. */
-function slateRoll(){ try{ const el=document.getElementById('slate'), t=ctDay(Date.now()), a=window._slateAuto; if(el && a && el.value===a && a<t){ el.value=t; window._slateAuto=t; return true; } }catch(e){} return false; }
+function slateRoll(){ try{ const el=document.getElementById('slate'), t=ctDay(Date.now()); if(el && el.value===t) window._slateAuto=t;   /* v5.179 (review F4): a box that shows today follows the calendar again. After ONE hand change of the date the box never moved again, so from the next midnight it named an old day over today’s games. A day you keep in the past or the future is still left alone */ const a=window._slateAuto; if(el && a && el.value===a && a<t){ el.value=t; window._slateAuto=t; return true; } }catch(e){} return false; }
 function loadDay(){ const t=ctDay(Date.now()); try{ slateRoll(); const v=String((document.getElementById('slate')||{}).value||''); return (/^\d{4}-\d{2}-\d{2}$/.test(v) && v>=t)?v:t; }catch(e){ return t; } }
 async function loadApi(fresh, spOver, fill, mk){   // v4.11: spOver = one of the sports ticked under ☰ Several; returns what it says   /* v5.179 (review F3): mk = the load cycle's own mark for THIS call ({free:false}); see below */
   /* v5.179: fill = a saved-load read by the load cycle (ldcFill). It asks only for what the Worker has ALREADY saved (cache_only: never a BettingPros call), leaves the Load button and its status line alone, does not change which Board you are looking at, and puts the answer on the Board only when it is newer than this sport's rows already there (and at most 3 hours old). */

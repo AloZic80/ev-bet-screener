@@ -140,11 +140,16 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     const last=reqs[reqs.length-1]; check('a hand Load after midnight asks for today too, and the date box says today', !!last && last.sp==='NHL' && last.co===false && last.date===today && hand===today, [last,hand]);
     check('slateRoll says whether it moved the date (the minute timer redraws the Board only then)', (await ev(X.p,(y)=>{ const el=document.getElementById('slate'); el.value=y; window._slateAuto=y; const a=slateRoll(), b=slateRoll(); return [a,b]; }, yest)).join()==='true,false');
     check('the minute timer that follows the calendar is in the page', /setInterval\(\(\)=>\{ try\{ if\(slateRoll\(\) && !boardEditorOpen\(\)\) rerenderWithFilters\(\); \}catch\(e\)\{\} \}, 60000\);/.test(html));
+    // review F4: after ONE hand change of the date the box never followed the calendar again
+    R=await ev(X.p,({t,m})=>{ const el=document.getElementById('slate'); window._slateAuto='2026-01-01'; el.value=t; const a=slateRoll(), auto=window._slateAuto; const real=ctDay; let b=null, box=null; try{ ctDay=()=>m; b=slateRoll(); box=el.value; }finally{ ctDay=real; } el.value=t; window._slateAuto=t; return {a, auto, b, box}; }, {t:today, m:tmrw});
+    check('a box that shows today (you changed the date and came back, or you peeked at tomorrow and midnight came) follows the calendar again: at the next midnight it moves to the new day', R.a===false && R.auto===today && R.b===true && R.box===tmrw, R);
+    R=await ev(X.p,({y,m})=>{ const el=document.getElementById('slate'); el.value=y; const real=ctDay; let b=null, box=null; try{ ctDay=()=>m; b=slateRoll(); box=el.value; }finally{ ctDay=real; } const t=ctDay(Date.now()); el.value=t; window._slateAuto=t; return {b, box}; }, {y:yest, m:tmrw});
+    check('a day you keep in the past is still left alone at midnight', R.b===false && R.box===yest, R);
   });
 
   // ---- v5.179 (audit F6): ESPN's week was read once per page; the NFL week box never moved
   await safe('the week follows ESPN', async()=>{
-    let wkNow=15, stNow=2, espn=0; await X.p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, r=>{ espn++; return r.fulfill({contentType:'application/json',body:JSON.stringify({week:{number:wkNow},season:{type:stNow},leagues:[{season:{type:{type:stNow}}}],events:[]})}); });
+    let wkNow=15, stNow=2, espn=0, mode='ok'; await X.p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, r=>{ espn++; if(mode==='hang') return; /* never answered */ if(mode==='500') return r.fulfill({status:500, contentType:'text/plain', body:'down'}); return r.fulfill({contentType:'application/json',body:JSON.stringify({week:{number:wkNow},season:{type:stNow},leagues:[{season:{type:{type:stNow}}}],events:[]})}); });
     let R=await ev(X.p,async()=>{ weekCache.NFL=14; seasonTypeCache.NFL=2; weekAt.NFL=Date.now()-60e3; scoreboardCache.NFL=[{id:'old'}]; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL}; });
     check('a week read a minute ago is not read again (no ESPN call)', R.wk===14 && R.sb===true && espn===0, [R,espn]);
     R=await ev(X.p,async()=>{ weekAt.NFL=Date.now()-7*3600e3; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL, st:seasonTypeCache.NFL}; });
@@ -163,6 +168,19 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     q=reqs[reqs.length-1]; check('a sport ticked under Several that is not the menu’s sport (NFL, menu on NCAAB) is asked by ESPN’s own week for it (15), not by the week box (3)', !!q && q.sp==='NFL' && q.co===false && q.week==='15', q);
     check('autoFillWeek leaves the box empty in the playoffs and remembers what it filled in', /const wk=ldcFillWeek\(sport\);/.test(html) && /weekInput\.dataset\.auto=wk;/.test(html));
     await ev(X.p,()=>{ document.getElementById('apiWeek').value=''; delete document.getElementById('apiWeek').dataset.auto; });
+    // review F8: every Load of a week sport waits on this read, so it has a time limit and a one-minute pause after a failure
+    mode='hang'; let e0=espn; R=await ev(X.p,async()=>{ espnWeekLearn.toMs=400; weekCache.NFL=15; seasonTypeCache.NFL=2; weekAt.NFL=Date.now()-7*3600e3; delete espnFailAt['wk|NFL']; const t=Date.now(); let threw=false; try{ await espnWeekLearn('NFL'); }catch(e){ threw=true; } return {threw, ms:Date.now()-t, wk:weekCache.NFL, failAt:!!espnFailAt['wk|NFL']}; });
+    check('ESPN never answers: the week read gives up at its time limit (here 0.4 s; 8 s on the page), the week already known (15) is kept, and the failure is noted', R.threw===true && R.ms<4000 && R.wk===15 && R.failAt===true && espn===e0+1, [R, espn-e0]);
+    check('the page’s own time limit is 8 seconds', /AbortSignal\.timeout\(espnWeekLearn\.toMs\|\|8000\)/.test(html));
+    e0=espn; R=await ev(X.p,async()=>{ let threw=false; try{ await espnWeekLearn('NFL'); }catch(e){ threw=true; } return threw; });
+    check('inside the next minute ESPN is not asked again for the week', R===true && espn===e0, [R, espn-e0]);
+    e0=espn; const t1=Date.now(); R=await ev(X.p,async()=>{ const H=3600e3; sportNext={NFL:Date.now()+2*H}; document.getElementById('apiSport').value='NFL'; document.getElementById('apiSeason').value='2026'; const el=document.getElementById('apiWeek'); el.value='15'; el.dataset.auto='15'; delete espnFailAt['wk|NFL']; const said=await loadApi(false); const lb=document.getElementById('loadApi'); return {said:String(said||'').slice(0,40), btn:lb.textContent, dis:lb.disabled}; });
+    q=reqs[reqs.length-1]; check('a Load of the NFL while ESPN never answers still loads (with the week already known) instead of sitting on Loading…', !!q && q.sp==='NFL' && q.week==='15' && Date.now()-t1<6000 && R.btn==='Load' && R.dis===false, [q, R, Date.now()-t1]);
+    mode='500'; e0=espn; R=await ev(X.p,async()=>{ delete espnFailAt['wk|NFL']; let threw=false; try{ await espnWeekLearn('NFL'); }catch(e){ threw=true; } return {threw, failAt:!!espnFailAt['wk|NFL'], wk:weekCache.NFL}; });
+    check('ESPN answering an error is a failed read too: the known week stays and the one-minute pause starts', R.threw===true && R.failAt===true && R.wk===15 && espn===e0+1, [R, espn-e0]);
+    mode='ok'; wkNow=16; R=await ev(X.p,async()=>{ delete espnFailAt['wk|NFL']; await espnWeekLearn('NFL'); return weekCache.NFL; });
+    check('after the pause, with ESPN answering again, the week is read (16)', R===16, R);
+    await ev(X.p,()=>{ delete espnWeekLearn.toMs; document.getElementById('apiWeek').value=''; delete document.getElementById('apiWeek').dataset.auto; document.getElementById('apiSport').value='NCAAB'; });
   });
 
   await safe('the load log', async()=>{
