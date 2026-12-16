@@ -27,7 +27,7 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
   // ---- GATE-2 with the lookup itself counted
   const setup=(nRows, mod)=>ev(X.p,({nRows, mod})=>{ const H=3600e3, now=Date.now(); autoOn=()=>true; scApproved=r=>!!(r&&r._t); caOldPxOk=()=>false; autoTabOk=()=>true; autoSportOk=()=>true; tnRow=()=>false; caApPmQuotes=async()=>{};
       orderIdentOf=r=>({mkt:'m', kind:'prop', bad:!!r._bad}); identWhyNot=I=>(I&&I.bad)?'Novig has not confirmed this market type yet':''; rowAsBet=r=>({id:'row'+r.idx, idx:r.idx});
-      window._calls=[]; window._ans=window._ans||(()=>({ok:true, ref:'R', outcome:'O'})); quoteFor=async(bet,book,fresh,extra)=>{ window._calls.push({idx:bet.idx, book, forOrder:!!(extra&&extra.forOrder), unique:!!(extra&&extra.unique)}); return window._ans(bet.idx); };
+      window._calls=[]; window._ans=window._ans||(()=>({ok:true, ref:'R', outcome:'O'})); quoteFor=async(bet,book,fresh,extra)=>{ window._calls.push({idx:bet.idx, book, forOrder:!!(extra&&extra.forOrder), unique:!!(extra&&extra.unique), toMs:(extra&&extra.toMs)||0}); return window._ans(bet.idx); };
       lastRows=[]; for(let i=0;i<nRows;i++){ const r={_t:true, idx:i, book:'Novig', apiKey:'k'+i, stake:5, sport:'NHL', kind:'prop', name:'P'+i, gameInfo:{startISO:new Date(now+(40-i)*H/4).toISOString()}}; lastRows.push(r); }   /* row 0 starts LAST, the last row starts first */
       (mod||[]).forEach(m=>{ const r=lastRows[m.i]; if(m.q){ r._apQ={ref:'old',outcome:'old'}; r._apQAt=now-(m.ageMin||0)*60e3; } if(m.bad) r._bad=true; if(m.noStart) delete r.gameInfo; if(m.book) r.book=m.book; if(m.plb) r.apiKey='plb-'+m.i; if(m.zero) r.stake=0; if(m.off) r._t=false; }); return lastRows.length; }, {nRows, mod});
   const run=()=>ev(X.p,async()=>{ window._calls=[]; await caApQuotes(); return {calls:window._calls.map(c=>c.idx), all:window._calls, have:lastRows.filter(r=>r._apQ).map(r=>r.idx)}; });
@@ -85,6 +85,17 @@ let pass=0, fail=0; const check=(n,ok,got)=>{ ok?pass++:fail++; console.log((ok?
     let R=await run(); check('first run: all four are asked', R.calls.length===4, R.calls);
     await ev(X.p,()=>{ lastRows.forEach(r=>{ if(r._apQTry) r._apQTry-=61e3; }); }); R=await run();
     check('one minute later the rows Novig answered 502 and 429 are asked again; the location check (451) and the unlisted market wait their 5 minutes', JSON.stringify(R.calls.slice().sort())===JSON.stringify([0,1]), R.calls);
+  });
+  // ---- second review (R2-3): a lookup that never answers (no error, no answer at all) held the run, the rows behind it and the pick list that run publishes
+  await safe('a lookup that never answers', async()=>{
+    await setup(3); await ev(X.p,()=>{ window._ans=()=>({ok:true, ref:'R', outcome:'O'}); }); let R=await run();
+    check('every lookup for the Autopilot is asked with a 10-second limit', R.all.length===3 && R.all.every(c=>c.toMs===10000), R.all);
+    await setup(3);
+    R=await ev(X.p,async()=>{ window._calls=[]; const stub=quoteFor, real=withTO; let limit=null;
+      quoteFor=async(bet,book,fresh,extra)=>{ window._calls.push({idx:bet.idx}); if(bet.idx===2) return real(()=>new Promise(()=>{}), (limit=extra.toMs)===10000?300:extra.toMs);   /* the soonest row's lookup never answers: the page's own time limit ends it (0.3 s here for its 10 s) */ return {ok:true, ref:'R'+bet.idx, outcome:'O'}; };
+      const t0=Date.now(); try{ await caApQuotes(); }finally{ quoteFor=stub; } const r2=lastRows[2];
+      return {calls:window._calls.map(c=>c.idx), have:lastRows.filter(r=>r._apQ).map(r=>r.idx), limit, ms:Date.now()-t0, again:Math.round((Date.now()-(r2._apQTry||0))/1000)}; });
+    check('the row whose lookup never answers gives up at the limit, the rows behind it are still looked up in the same run, and it is asked again in about a minute (not 5)', R.limit===10000 && JSON.stringify(R.calls)===JSON.stringify([2,1,0]) && JSON.stringify(R.have.slice().sort())===JSON.stringify([0,1]) && R.ms<5000 && R.again>=235 && R.again<=245, R);
   });
   check('no page errors', X.errs.length===0, X.errs.slice(0,3));
   await b.close(); console.log('\n'+pass+' passed, '+fail+' failed'); process.exit(fail?1:0); })();
