@@ -11859,9 +11859,9 @@ function apiHeaders(){
   let pass=''; try{ pass=localStorage.getItem('mbev.pass')||''; }catch(e){}
   return pass ? {'x-screener-pass':pass} : {};
 }
-async function apiGet(path){
-  const res=await fetch(API_BASE+path, {headers:apiHeaders()});
-  let data=null; try{ data=await res.json(); }catch(e){}
+async function apiGet(path, toMs){   /* v5.179 (second review): toMs = give up after this many ms (only a Board load passes it; every other caller is as before) */
+  const one=async sig=>{ const res=await fetch(API_BASE+path, {headers:apiHeaders(), ...(sig?{signal:sig}:{})}); let data=null; try{ data=await res.json(); }catch(e){} return {res, data}; };
+  const {res, data}=(toMs>0)?await withTO(one, toMs):await one(null);
   if(data && data._meta && data._meta.budget) showBudget(data._meta.budget);
   if(!res.ok){
     if(res.status===401) throw new Error('locked — enter the screener passphrase in Settings → Screener passphrase');
@@ -11934,10 +11934,10 @@ async function checkBpSports(){
 }
 document.addEventListener('click', e=>{ if(e.target.closest('#bpSportsCheck')) checkBpSports(); });
 document.addEventListener('change', e=>{ if(e.target && (e.target.id==='defSport')){ save(); _sportPicked=false; pickStartSport(); } });
-async function fetchApiSport(sport, date, booksParam, weekParam, evOnly, fresh, co){   /* v5.179: co = this one call is cache-only (a saved-load read by the load cycle) */
+async function fetchApiSport(sport, date, booksParam, weekParam, evOnly, fresh, co, toMs){   /* v5.179: co = this one call is cache-only (a saved-load read by the load cycle); toMs = the time limit of a Board load (second review) */
   const dateOrWeek=(WEEK_BASED_SPORTS.includes(sport)&&weekParam)?weekParam:'&date='+encodeURIComponent(date);
   const evParam = evOnly===false ? '&ev_only=0' : '&ev_only=1';
-  return apiGet('/props?sport='+encodeURIComponent(sport)+dateOrWeek+evParam+booksParam+'&pages='+apiPages()+(fresh?'&fresh=1':'')+((window._cacheOnly||co)?'&cache_only=1':''));   // v5.68: cache_only = the Worker's saved loads only, never a BettingPros call
+  return apiGet('/props?sport='+encodeURIComponent(sport)+dateOrWeek+evParam+booksParam+'&pages='+apiPages()+(fresh?'&fresh=1':'')+((window._cacheOnly||co)?'&cache_only=1':''), toMs);   // v5.68: cache_only = the Worker's saved loads only, never a BettingPros call
 }
 let lastBudget=null;
 function fmtCT(iso){ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'}); }
@@ -12716,7 +12716,7 @@ async function loadApi(fresh, spOver, fill, mk){   // v4.11: spOver = one of the
       const weekVal=(sport!==document.getElementById('apiSport').value)?ldcFillWeek(sport):document.getElementById('apiWeek').value.trim();   /* v5.179: a sport that is not the one in the menu (a saved-load read, or one ticked under Several) uses ESPN's own week for THAT sport, not the week box (which belongs to the menu's sport: NCAAF was asked for the NFL's week) */
       const weekParam=(seasonVal&&weekVal)?('&bp_season='+encodeURIComponent(seasonVal)+'&bp_week='+encodeURIComponent(weekVal)):null;
       byDay=(WEEK_BASED_SPORTS.includes(sport)&&weekParam)?'':date;   /* v5.179 (second review, R2-8): the same test fetchApiSport uses to send a week or a date */
-      data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh,co);   /* v5.179: + co */
+      data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh,co,120000);   /* v5.179: + co */   /* v5.179 (second review): + a 2-minute limit. A Board load whose request never answered kept the count of running Loads at 1 for the life of the page: the Load button stayed on Loading… and could not be pressed, and a cycle press or a saved-load read that hung stopped the whole all-day cycle. It now ends as a failed load after 2 minutes (the same 2 minutes after which a Load stops counting as running) */
       rows=(data.props||[]).map(p=>apiRowToInternal(p,sport)).filter(Boolean);
       const d=data.debug||{};
       msg=rows.length ? 'Loaded '+rows.length+' '+sport+' props'
@@ -12730,7 +12730,7 @@ async function loadApi(fresh, spOver, fill, mk){   // v4.11: spOver = one of the
       const typeName={moneyline:'moneylines',spread:'spreads',total:'totals'}[type];
       // v2.67: every sport with game-line IDs (soccer on hold: 3-way moneyline, many leagues)
       if(!GAMELINE_SPORTS.has(sport)) throw new Error(sport==='SOCCER' ? 'Soccer game lines from BettingPros come next (one 3-call look at their soccer markets first). For soccer lines now: Sources → Sportsbook API or The Odds API' : typeName[0].toUpperCase()+typeName.slice(1)+' aren\'t set up for '+sport+' yet');
-      data=await apiGet('/'+type+'?sport='+encodeURIComponent(sport)+booksParam+(fresh?'&fresh=1':'')+(co?'&cache_only=1':''));   // v5.68   /* v5.179: co */
+      data=await apiGet('/'+type+'?sport='+encodeURIComponent(sport)+booksParam+(fresh?'&fresh=1':'')+(co?'&cache_only=1':''), 120000);   // v5.68   /* v5.179: co */   /* v5.179 (second review): + the same 2-minute limit */
       rows=gameRowsToInternal(data, type, sport);
       msg = rows.length ? 'Loaded '+rows.length+' '+sport+' '+typeName+' (best price per side across your books)'
                         : (data.note || '0 '+sport+' '+type+' lines right now');

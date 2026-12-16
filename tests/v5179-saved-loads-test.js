@@ -29,7 +29,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
   const PROP=(player,key)=>({player, odds:-110, prob:0.60, side:'over', line:1.5, market:'Shots', book:'Novig', game:'NYR @ PIT', key, mkt_prob:0.57, team:'NYR'});
   await X.p.route(/api\.0xbeta\.dev\/props/, async r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
     if(co && HAND.onAsk){ try{ await HAND.onAsk(sp); }catch(e){} }   /* review F6: something happens on the page while this sport is being read */
-    const by=(!co && HAND.by && HAND.by[sp])||null; if(by && by.delay) await new Promise(z=>setTimeout(z, by.delay));   /* review F2, F3: HAND.by[sport] = {delay, meta} for a Load of that sport */
+    const by=(!co && HAND.by && HAND.by[sp])||null; if(by && by.delay) await new Promise(z=>setTimeout(z, by.delay)); if(by && by.hang) return new Promise(()=>{});   /* second review: this Load's request never answers */   /* review F2, F3: HAND.by[sport] = {delay, meta} for a Load of that sport */
     const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:(by&&by.props)||[],source_count:((by&&by.props)||[]).length,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
     if(!s || s==='empty') return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],note:'nothing saved by the Worker yet',_meta:{cache_only_empty:true}})});
     return r.fulfill({contentType:'application/json',body:JSON.stringify({props:s.props,source_count:s.props.length,debug:{total:s.props.length,kept:s.props.length},_meta:{fetched_at:new Date(s.at).toISOString(),from_cache:true,stale:!!s.stale}})}); });   /* a saved answer keeps the time it was fetched, as the real Worker's does */
@@ -275,6 +275,24 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('when the last one ends the button says Load again and can be pressed (it used to stay on Loading… until the page was reloaded)', R.btn==='Load' && R.dis===false && R.n===0 && R.run===false, R);
     await ev(X.p,()=>{ const now=Date.now(), s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); window._ldcFillAt=0; }); const b0=reqs.length; await tick();
     check('and the saved-load read still runs afterwards', reqs.slice(b0).filter(q=>q.co).length===2, reqs.slice(b0));
+  });
+
+  // ---- second review: a Board load whose request never answered kept the count of running Loads at 1 for the life of the page (the Load button stuck on Loading…), and a cycle press or read that hung stopped the all-day cycle
+  await safe('a Load that never answers', async()=>{
+    HAND.by={NHL:{hang:true}};
+    const R=await ev(X.p,async()=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:now+1*H, NHL:now+2*H}; const lb=document.getElementById('loadApi'); lb.textContent='Load'; lb.disabled=false; document.getElementById('apiSport').value='NHL'; document.getElementById('apiType').value='props';
+      const real=withTO; let asked=null; withTO=(run,ms)=>{ asked=ms; return real(run, ms===120000?300:ms); };   /* the test waits 0.3 s where the page waits 2 minutes */
+      let said=''; try{ said=await loadApi(false); }finally{ withTO=real; }
+      return {asked, said:String(said||''), status:document.getElementById('apiStatus').textContent, btn:lb.textContent, dis:lb.disabled, n:loadApi.n, run:ldcLoadRunning()}; });
+    HAND.by=null;
+    check('a Board load gives its request 2 minutes', R.asked===120000, R);
+    check('a Load whose request never answers ends as a failed load: the line says so, the button says Load again and can be pressed, and no Load counts as running', /Load failed: no answer in/.test(R.status) && R.btn==='Load' && R.dis===false && R.n===0 && R.run===false, R);
+    const R2=await ev(X.p,async()=>{ document.getElementById('apiSport').value='NCAAB'; const said=await loadApi(false); const lb=document.getElementById('loadApi'); return {said:String(said||''), btn:lb.textContent, dis:lb.disabled}; });
+    check('and the next Load runs normally', /NCAAB/.test(R2.said) && R2.btn==='Load' && R2.dis===false, R2);
+    HAND.onAsk=()=>new Promise(()=>{});   /* the Worker never answers the saved-load read */
+    const R3=await ev(X.p,async()=>{ const now=Date.now(), s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); sportNext={NHL:now+2*3600e3}; window._ldcFillAt=0; const real=withTO; let asked=null; withTO=(run,ms)=>{ if(ms===120000) asked=ms; return real(run, ms===120000?300:ms); }; try{ await ldcTick(); }finally{ withTO=real; } return {asked, busy:_ldcBusy, lb:document.getElementById('loadApi').disabled}; });
+    HAND.onAsk=null;
+    check('a saved-load read that never answers ends too, so the all-day cycle is not left stuck (and the Load button is not touched)', R3.asked===120000 && R3.busy===false && R3.lb===false, R3);
   });
 
   await safe('a hand press is unchanged', async()=>{
