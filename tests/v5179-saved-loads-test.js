@@ -145,6 +145,12 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('a box that shows today (you changed the date and came back, or you peeked at tomorrow and midnight came) follows the calendar again: at the next midnight it moves to the new day', R.a===false && R.auto===today && R.b===true && R.box===tmrw, R);
     R=await ev(X.p,({y,m})=>{ const el=document.getElementById('slate'); el.value=y; const real=ctDay; let b=null, box=null; try{ ctDay=()=>m; b=slateRoll(); box=el.value; }finally{ ctDay=real; } const t=ctDay(Date.now()); el.value=t; window._slateAuto=t; return {b, box}; }, {y:yest, m:tmrw});
     check('a day you keep in the past is still left alone at midnight', R.b===false && R.box===yest, R);
+    // second review (R2-6): an old mark moved the box off a past day picked on purpose
+    R=await ev(X.p,({y,t})=>{ const el=document.getElementById('slate'); window._slateAuto=y;   /* the page once marked that day as today (the box was then left on a later day past midnight) */
+      el.value=y; el.dispatchEvent(new Event('change',{bubbles:true})); const moved=slateRoll(), box=el.value, auto=window._slateAuto;   /* now you pick that past day by hand */
+      el.value=t; el.dispatchEvent(new Event('change',{bubbles:true})); slateRoll(); const back=window._slateAuto; return {moved, box, auto, back}; }, {y:yest, t:today});
+    check('a past day you pick by hand stays in the box even when the page once marked that day as its own', R.moved===false && R.box===yest && R.auto==='', R);
+    check('and a box put back on today is marked again, so it follows the calendar as before', R.back===today, R);
   });
 
   // ---- v5.179 (audit F6): ESPN's week was read once per page; the NFL week box never moved
