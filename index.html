@@ -2547,10 +2547,10 @@ details.sc-tkt-d>.sc-tkt{margin:4px 0 0}
 button.linkbtn.dh-btn{font-size:13px; color:var(--ink); background:var(--panel,transparent); border:1px solid var(--soft,#8a90a2); border-radius:8px; padding:6px 12px; margin:2px 6px 2px 0}
 button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 /* v5.180: the bar at the top of the page that says a newer version is live (a tab left open never learned it was old), with its Reload now button; and the short line after the tab has reloaded itself */
-.nv-bar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 10px; padding:8px 12px; border:1px solid var(--jetta,#2563eb); border-radius:8px; background:var(--panel-2); color:var(--ink); font-size:13.5px; line-height:1.4}
-.nv-bar[hidden]{display:none}
-.nv-bar .nv-t{flex:1 1 220px; min-width:0; overflow-wrap:anywhere}
-.nv-bar button{flex:0 0 auto}
+.vup-bar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 10px; padding:8px 12px; border:1px solid var(--jetta,#2563eb); border-radius:8px; background:var(--panel-2); color:var(--ink); font-size:13.5px; line-height:1.4}
+.vup-bar[hidden]{display:none}
+.vup-bar .vup-t{flex:1 1 220px; min-width:0; overflow-wrap:anywhere}
+.vup-bar button{flex:0 0 auto; min-height:32px; min-width:44px}
 </style>
 </head>
 <body>
@@ -20167,62 +20167,83 @@ async function cpShot(files){ const all=[...(files||[])], im=all.filter(f=>aiIsP
   /* the ⚠ El Compa put on the form goes once a bet is saved */
   document.addEventListener('click',e=>{ if(!(e.target.closest && e.target.closest('#abHost .eb-save'))) return; const n0=logged.length; setTimeout(()=>{ if(logged.length>n0) document.querySelectorAll('#addBetPanel .ai-unclear').forEach(x=>x.classList.remove('ai-unclear')); }, 800); }, true);
 })();
-/* v5.180 (found 2026-12-16: the owner's Mac tab ran v5.178 for 5.5 hours after v5.179 was published, so none of its fixes were running for him): an open tab keeps the code it was opened with, and nothing told it a newer one was live. Now the tab reads the first bytes of its own page a minute after it opens, every 10 minutes, and when it is shown again; it finds the version in the <title>, and when that is NEWER than its own it shows a bar at the top with a Reload now button. It reloads itself once nobody has touched it for 5 minutes and nothing of his is open (a bet form, typed text, a load or the Autopilot at work), after reading the version once more. One self-reload per version: when a reload still brings the old page the bar stays and says so. It never acts on an older or equal version, does nothing on a file: page or when the read fails, and decides nothing about bets. NV.auto=false leaves the bar and the button and stops the self-reload. Hoisted functions, state on NV (var: read by functions a timer calls). */
-var NV={auto:true, every:600000, first:60000, idle:300000, tick:30000, ver:null, at:0, busy:false, going:false, tried:null, triedAt:0, note:null, noteAt:0, born:0, touch:0, sig:''};
-function nvParse(v){ const m=/v(\d+)\.(\d+)/.exec(String(v==null?'':v)); return m?[+m[1],+m[2]]:null; }
-function nvFmt(v){ const x=nvParse(v); return x?('v'+x[0]+'.'+x[1]):''; }
-function nvNewer(a, b){ const x=nvParse(a), y=nvParse(b); return !!(x && y && (x[0]>y[0] || (x[0]===y[0] && x[1]>y[1]))); }   /* a is newer than b; anything that cannot be read is never "newer" */
-function nvTitleOf(text){ const m=/<title>([^<]{0,200})<\/title>/i.exec(String(text||'')); return m?m[1]:null; }
-function nvClock(ms){ try{ return new Date(+ms||0).toLocaleTimeString('en-US',{hour:'numeric', minute:'2-digit'}); }catch(e){ return ''; } }
-async function nvRead(){   /* the version in the <title> of this page as the server has it now ("v5.181"), or null. Only the start of the page is read (the title is in the first 8 KB) */
+/* v5.180 (found 2026-12-16: the owner's Mac tab ran v5.178 for 5.5 hours after v5.179 was published, so none of its fixes were running for him): an open tab keeps the code it was opened with, and nothing told it a newer one was live. Now the tab reads the first bytes of its own page a minute after it opens, every 10 minutes, and when it is shown again; it finds the version in the <title> (only a title that reads exactly "0xBeta Screener vN.N" counts, so an error or sign-in page with a number in its title is never taken for a version), and when that is NEWER than its own it shows a bar at the top with a Reload now button. It reloads itself once nobody has touched it for 5 minutes and nothing of his is open or on its way (a bet form, text typed or pasted and still in its box, a load, the Autopilot, a sync, a job on the bet log, an order being sent, the Board date on a later day), after reading the version once more. Each self-reload is first noted in this tab's own session store; when that note cannot be kept the tab does not reload itself (it could do it again and again). When a reload still brings the old page the bar says so and the tab tries again 30 minutes later, three times at most for one version. It never acts on an older or equal version, does nothing on a file: page or when the read fails, and decides nothing about bets. VUP.auto=false leaves the bar and the button and stops the self-reload. Hoisted functions, state on VUP (var: read by functions a timer calls). The names start with vup because nv is Novig in this file. */
+var VUP={auto:true, every:600000, first:60000, idle:300000, tick:30000, keep:7200000, again:1800000, tries:3, ver:null, at:0, busy:false, going:false, tried:null, triedAt:0, triedN:0, note:null, noteAt:0, born:0, touch:0, sig:'', typed:null, pt:0};
+function vupParse(v){ const m=/v(\d+)\.(\d+)/.exec(String(v==null?'':v)); return m?[+m[1],+m[2]]:null; }
+function vupFmt(v){ const x=vupParse(v); return x?('v'+x[0]+'.'+x[1]):''; }
+function vupNewer(a, b){ const x=vupParse(a), y=vupParse(b); return !!(x && y && (x[0]>y[0] || (x[0]===y[0] && x[1]>y[1]))); }   /* a is newer than b; anything that cannot be read is never "newer" */
+function vupTitleOf(text){ const m=/<title>([^<]{0,200})<\/title>/i.exec(String(text||'')); return m?m[1]:null; }
+function vupOurs(title){ const m=/^\s*0xBeta Screener (v\d+\.\d+)\s*$/.exec(String(title==null?'':title)); return m?vupFmt(m[1]):null; }   /* the version in a title of THIS app, or null: a maintenance, sign-in or error page with "v9.9" in its title is not a version of this page */
+function vupClock(ms){ try{ return new Date(+ms||0).toLocaleTimeString('en-US',{hour:'numeric', minute:'2-digit'}); }catch(e){ return ''; } }
+async function vupRead(){   /* the version in the <title> of this page as the server has it now ("v5.181"), or null. Only the start of the page is read (the title is in the first 8 KB) */
   if(!/^https?:$/.test(location.protocol)) return null;
   let ac=null, tm=null; try{ ac=new AbortController(); tm=setTimeout(()=>{ try{ ac.abort(); }catch(e){} }, 8000); }catch(e){ ac=null; }
   try{ const res=await fetch(location.pathname, {cache:'no-store', credentials:'same-origin', headers:{Range:'bytes=0-16383'}, signal:ac?ac.signal:undefined}); if(!res || !(res.ok || res.status===206)) return null;
     let text='';
     if(res.body && res.body.getReader){ const rd=res.body.getReader(), dec=new TextDecoder(); let n=0; while(n<65536){ const x=await rd.read(); if(x.done || !x.value) break; n+=x.value.length; text+=dec.decode(x.value.subarray(0,65536),{stream:true}); if(/<\/title>/i.test(text)) break; } try{ rd.cancel(); }catch(e){} }
     else text=String(await res.text()).slice(0,65536);
-    return nvFmt(nvTitleOf(text))||null;
+    return vupOurs(vupTitleOf(text));
   }catch(e){ return null; } finally{ if(tm) clearTimeout(tm); } }
-async function nvCheck(){ if(NV.busy || NV.going) return; NV.busy=true; try{ const v=await nvRead(); NV.at=Date.now(); if(v) NV.ver=nvNewer(v, SCREENER_VERSION)?v:null;   /* a read that failed changes nothing */ nvPaint(); }catch(e){} finally{ NV.busy=false; } }
-function nvTouched(){ return Math.max(+window._bUserT||0, +NV.touch||0, +NV.born||0); }   /* the last time he touched the page (wheel, tap, key, click, mouse move, typing), or when it opened */
-function nvQuiet(){ try{ if(ldcBusy() || syncUserBusy()) return false;   /* a bet form open on the Board or in the Bet log, a load or the Autopilot at work, a box in use */
+async function vupCheck(){ if(VUP.busy || VUP.going) return; VUP.busy=true; try{ const v=await vupRead(); VUP.at=Date.now(); if(v) VUP.ver=vupNewer(v, SCREENER_VERSION)?v:null;   /* a read that failed changes nothing */ vupPaint(); }catch(e){} finally{ VUP.busy=false; } }
+function vupTouched(){ return Math.max(+window._bUserT||0, +VUP.touch||0, +VUP.born||0); }   /* the last time he touched the page (wheel, tap, key, click, mouse move, typing), or when it opened */
+function vupLaterDay(){ try{ const v=String((document.getElementById('slate')||{}).value||''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && v>ctDay(Date.now()); }catch(e){ return false; } }   /* the Board date box is on a later day: a reload puts it back on today, and the next saved-load read would then replace that day’s rows */
+function vupTyped(){ try{ const S=VUP.typed; if(S){ for(const t of [...S]){ if(!t.isConnected){ S.delete(t); continue; } if(String(t.value==null?'':t.value).trim()==='') continue; if(t.tagName==='TEXTAREA' ? !t.readOnly : !!(t.closest && t.closest('.editor, #addBetPanel'))) return true; } }   /* a box he typed in, still in the page and still holding it: any text box of his, or a field of a bet form (+ Add a bet too, shown or not) */
+    const a=document.activeElement; if(a && (a.tagName==='TEXTAREA' || a.isContentEditable)) return true;
+    if(syncUserBusy()) return true;   /* the cursor is in a box and the window is in front */
+    return [...document.querySelectorAll('textarea')].some(t=>!t.readOnly && String(t.value||'').trim()!=='' && t.offsetParent!==null); }catch(e){ return false; } }
+function vupQuiet(){ try{ if(ldcBusy()) return false;   /* a bet form open on the Board or in the Bet log, a load or the Autopilot at work */
     if(typeof SY!=='undefined' && SY && (SY.busy || SY.applying)) return false;
     if(window._scBusy || window._cpBusy || window._histBusy || window._lcShotBusy) return false;   /* a scout, the AI helper, a price history or a picture being read: its answer is on the way */
     if(window._acInFlight && Date.now()-window._acInFlight<120000) return false;   /* a settings change on its way to the Worker */
-    const a=document.activeElement; if(a && (a.tagName==='TEXTAREA' || a.isContentEditable)) return false;
-    if([...document.querySelectorAll('textarea')].some(t=>!t.readOnly && String(t.value||'').trim()!=='' && t.offsetParent!==null)) return false;   /* text typed or pasted and still in its box */
+    if((typeof logBusy!=='undefined' && logBusy>0) || (typeof agBusy!=='undefined' && agBusy) || (typeof liveBusy!=='undefined' && liveBusy) || (typeof fillBusy!=='undefined' && fillBusy)) return false;   /* a job that is working on the bet log (grading, the Live tab, a read of his fills): a reload would drop what it has in hand */
+    if(typeof SC_SENDING!=='undefined' && SC_SENDING && SC_SENDING.size) return false;   /* an order he pressed is being sent */
+    if(vupLaterDay()) return false;
+    if(vupTyped() && Date.now()-vupTouched()<VUP.keep) return false;   /* text he typed or pasted and left in its box holds the reload for 2 hours after his last touch, then no longer (a tab left like that for the night still gets the new version) */
     if(document.querySelector('dialog[open]')) return false;
     return true; }catch(e){ return false; } }
-function nvTriedThis(){ return !!(NV.ver && NV.tried && !nvNewer(NV.ver, NV.tried)); }   /* this tab already reloaded itself for this version (or a later one) and still got the old page */
-async function nvMaybeReload(){ try{ if(!NV.auto || !NV.ver || NV.going || NV.busy || nvTriedThis()) return;
-    if(Date.now()-nvTouched()<NV.idle || !nvQuiet()) return;
-    NV.busy=true; let v=null; try{ v=await nvRead(); }finally{ NV.busy=false; }
-    if(!(v && nvNewer(v, SCREENER_VERSION))) return;   /* read once more right before: it must still be newer */
-    NV.ver=v; if(nvTriedThis() || Date.now()-nvTouched()<NV.idle || !nvQuiet()) return;   /* he came back, or something opened, while it was reading */
-    nvReload('idle'); }catch(e){} }
-function nvReload(why){ try{ if(NV.going) return; NV.going=true; try{ localStorage.setItem('mbev.nvReload', JSON.stringify({to:nvFmt(NV.ver), from:SCREENER_VERSION, at:Date.now(), why:why==='button'?'button':'idle'})); }catch(e){} location.reload(); }catch(e){ NV.going=false; } }
-function nvTick(){ try{ const now=Date.now(); if(NV.note && now-NV.noteAt>600000){ NV.note=null; nvPaint(); } if(now-NV.at>=NV.every) nvCheck(); else nvMaybeReload(); }catch(e){} }
-function nvPaint(){ try{ let el=document.getElementById('nvBar'); const failed=nvTriedThis(), sig=[NV.ver||'', failed?1:0, NV.note||'', NV.auto?1:0].join('|');
-    if(!NV.ver && !NV.note){ if(el) el.hidden=true; NV.sig=sig; return; }
-    if(el && !el.hidden && sig===NV.sig) return;   /* nothing changed: the bar is left alone (the button keeps its focus) */
-    if(!el){ el=document.createElement('div'); el.id='nvBar'; el.className='nv-bar'; el.setAttribute('role','status'); const w=document.querySelector('.wrap')||document.body; w.insertBefore(el, w.firstChild); }
-    el.hidden=false; el.textContent=''; NV.sig=sig; const sp=document.createElement('span'); sp.className='nv-t'; el.appendChild(sp);
-    if(NV.ver){ sp.textContent='A newer version ('+NV.ver+') is live. This tab is still on '+SCREENER_VERSION+'. '+(failed ? 'It reloaded itself at '+nvClock(NV.triedAt)+' and still got '+SCREENER_VERSION+'. Press Reload now; if that does not help, close this tab and open it again.' : NV.auto ? 'It reloads by itself once nobody has touched it for 5 minutes and no bet form or load is open.' : 'Press Reload now to get it.');
-      const b=document.createElement('button'); b.type='button'; b.id='nvGo'; b.className='act'; b.textContent='Reload now'; b.addEventListener('click',()=>{ nvReload('button'); }); el.appendChild(b); }
-    else { sp.textContent=NV.note; const x=document.createElement('button'); x.type='button'; x.id='nvOk'; x.className='linkbtn'; x.textContent='OK'; x.addEventListener('click',()=>{ NV.note=null; nvPaint(); }); el.appendChild(x); }
+function vupRecGet(){ try{ return JSON.parse(sessionStorage.getItem('mbev.vupReload')||'null'); }catch(e){ return null; } }   /* this tab’s own note of its last reload for a version (the session store is per tab and survives a reload) */
+function vupRecSet(o){ try{ const s=JSON.stringify(o); sessionStorage.setItem('mbev.vupReload', s); return sessionStorage.getItem('mbev.vupReload')===s; }catch(e){ return false; } }
+function vupRecDel(){ try{ sessionStorage.removeItem('mbev.vupReload'); }catch(e){} }
+function vupTriedThis(){ return !!(VUP.ver && VUP.tried && !vupNewer(VUP.ver, VUP.tried)); }   /* this tab already reloaded for this version (or a later one) and still got the old page */
+function vupMayRetry(){ return (+VUP.triedN||0)<VUP.tries && Date.now()-(+VUP.triedAt||0)>=VUP.again; }   /* another try for the same version: 30 minutes after the last one, three in all */
+async function vupMaybeReload(){ try{ if(!VUP.auto || !VUP.ver || VUP.going || VUP.busy || (vupTriedThis() && !vupMayRetry())) return;
+    if(Date.now()-vupTouched()<VUP.idle || !vupQuiet()) return;
+    VUP.busy=true; let v=null; try{ v=await vupRead(); }finally{ VUP.busy=false; }
+    if(!(v && vupNewer(v, SCREENER_VERSION))) return;   /* read once more right before: it must still be newer */
+    VUP.ver=v; if((vupTriedThis() && !vupMayRetry()) || Date.now()-vupTouched()<VUP.idle || !vupQuiet()) return;   /* he came back, or something opened, while it was reading */
+    vupReload('idle'); }catch(e){} }
+function vupReload(why){ try{ if(VUP.going) return; const idle=why!=='button', to=vupFmt(VUP.ver), n=(VUP.tried && VUP.tried===to ? (+VUP.triedN||0) : 0)+1, kept=vupRecSet({to:to, from:SCREENER_VERSION, at:Date.now(), why:idle?'idle':'button', n:n});
+    if(idle && !kept){ VUP.auto=false; VUP.sig=''; vupPaint(true); return; }   /* the note of this reload could not be kept (the session store is blocked or full): without it the tab could reload again and again, so it does not reload itself. The bar and the button stay */
+    VUP.going=true; location.reload(); }catch(e){ VUP.going=false; } }
+function vupTick(){ try{ const now=Date.now(); if(VUP.note && now-VUP.noteAt>600000) VUP.note=null; if(now-VUP.at>=VUP.every) vupCheck(); else { vupPaint(); vupMaybeReload(); } }catch(e){} }
+function vupPaint(now){ try{ let el=document.getElementById('vupBar'); const failed=vupTriedThis(), later=vupLaterDay(), sig=[VUP.ver||'', failed?(VUP.triedN+'@'+VUP.triedAt):0, VUP.note||'', VUP.auto?1:0, later?1:0].join('|');
+    if(!VUP.ver && !VUP.note){ if(el) el.hidden=true; VUP.sig=sig; return; }
+    if(el && !el.hidden && sig===VUP.sig) return;   /* nothing changed: the bar is left alone (the button keeps its focus) */
+    if(now!==true && (!el || el.hidden) && Date.now()-vupTouched()<4000){ clearTimeout(VUP.pt); VUP.pt=setTimeout(()=>{ vupPaint(); }, 1500); return; }   /* the bar pushes the page down when it appears, so it never appears while he is tapping: it waits for 4 quiet seconds */
+    if(!el){ el=document.createElement('div'); el.id='vupBar'; el.className='vup-bar'; el.setAttribute('role','status'); const w=document.querySelector('.wrap')||document.body; w.insertBefore(el, w.firstChild); }
+    el.hidden=false; el.textContent=''; VUP.sig=sig; const sp=document.createElement('span'); sp.className='vup-t'; el.appendChild(sp);
+    if(VUP.ver){ const cur=SCREENER_VERSION, head='A newer version ('+VUP.ver+') is live';
+      sp.textContent = failed ? ( (+VUP.triedN||0)>=VUP.tries ? head+', but '+VUP.tries+' reloads still brought '+cur+' (the last at '+vupClock(VUP.triedAt)+'). Press Reload now; if that does not help, close this tab and open it again.'
+                                : head+', but the reload at '+vupClock(VUP.triedAt)+' still brought '+cur+'. '+(VUP.auto ? 'This tab tries again 30 minutes after that (try '+(+VUP.triedN||1)+' of '+VUP.tries+'), or press Reload now.' : 'Press Reload now to try again.') )
+        : !VUP.auto ? head+'; this tab runs '+cur+'. Press Reload now to get it.'
+        : later ? head+'; this tab runs '+cur+'. It does not reload by itself while the Board date is on a later day (a reload puts the date back on today). Press Reload now when you are ready.'
+        : head+'; this tab runs '+cur+'. It reloads by itself after 5 untouched minutes, unless a bet form, typed text or a load is in the way.';
+      const b=document.createElement('button'); b.type='button'; b.id='vupGo'; b.className='act'; b.textContent='Reload now'; b.addEventListener('click',()=>{ vupReload('button'); }); el.appendChild(b); }
+    else { sp.textContent=VUP.note; const x=document.createElement('button'); x.type='button'; x.id='vupOk'; x.className='linkbtn'; x.textContent='OK'; x.addEventListener('click',()=>{ VUP.note=null; vupPaint(true); }); el.appendChild(x); }
   }catch(e){} }
-function nvInit(){ if(nvInit.done) return; nvInit.done=true;
-  try{ NV.born=Date.now(); NV.at=NV.born;   /* the first read is a minute after the page opens (below), then every 10 minutes */ let rec=null; try{ rec=JSON.parse(localStorage.getItem('mbev.nvReload')||'null'); }catch(e){ rec=null; }
-    if(rec && typeof rec==='object' && nvParse(rec.to)){
-      if(nvNewer(rec.to, SCREENER_VERSION)){ NV.tried=nvFmt(rec.to); NV.triedAt=+rec.at||0; }   /* the reload did not bring the new page: no second self-reload for that version; the bar will say so */
-      else { if(rec.why==='idle' && nvNewer(SCREENER_VERSION, rec.from) && Date.now()-(+rec.at||0)<600000){ NV.note='This tab reloaded itself to '+SCREENER_VERSION+' at '+nvClock(rec.at)+' (it was on '+nvFmt(rec.from)+').'; NV.noteAt=Date.now(); } try{ localStorage.removeItem('mbev.nvReload'); }catch(e){} } }
-    else if(rec!=null){ try{ localStorage.removeItem('mbev.nvReload'); }catch(e){} } }catch(e){}
-  try{ nvPaint(); }catch(e){}
+function vupInit(){ if(vupInit.done) return; vupInit.done=true;
+  try{ VUP.born=Date.now(); VUP.at=VUP.born;   /* the first read is a minute after the page opens (below), then every 10 minutes */ const rec=vupRecGet();
+    if(rec && typeof rec==='object' && vupParse(rec.to)){
+      if(vupNewer(rec.to, SCREENER_VERSION)){ VUP.tried=vupFmt(rec.to); VUP.triedAt=+rec.at||0; VUP.triedN=Math.max(1, Math.round(+rec.n)||1); }   /* the reload did not bring the new page: the bar will say so, and the next try waits 30 minutes */
+      else { if(rec.why==='idle' && vupNewer(SCREENER_VERSION, rec.from) && Date.now()-(+rec.at||0)<600000){ VUP.note='This tab reloaded itself to '+SCREENER_VERSION+' at '+vupClock(rec.at)+' (it was on '+vupFmt(rec.from)+').'; VUP.noteAt=Date.now(); } vupRecDel(); } }
+    else if(rec!=null) vupRecDel(); }catch(e){}
+  try{ vupPaint(true); }catch(e){}
   try{ if(!/^https?:$/.test(location.protocol)) return;
-    ['mousemove','pointerdown','input','touchmove'].forEach(ev=>window.addEventListener(ev,()=>{ NV.touch=Date.now(); },{passive:true, capture:true}));
-    setTimeout(()=>{ nvCheck(); }, NV.first); setInterval(()=>{ nvTick(); }, NV.tick);
-    document.addEventListener('visibilitychange',()=>{ try{ if(!document.hidden && Date.now()-NV.at>120000) nvCheck(); }catch(e){} }); }catch(e){} }
-try{ nvInit(); }catch(e){}
+    ['mousemove','pointerdown','input','touchmove'].forEach(ev=>window.addEventListener(ev,()=>{ VUP.touch=Date.now(); },{passive:true, capture:true}));
+    window.addEventListener('input',e=>{ try{ const t=e && e.target; if(!t || e.isTrusted===false) return; if(t.tagName!=='TEXTAREA' && !(t.tagName==='INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|hidden|image)$/i.test(String(t.type||'')))) return; (VUP.typed||(VUP.typed=new Set())).add(t); }catch(_){} },{passive:true, capture:true});   /* the boxes he typed in himself (not a tick box, not a value the page filled in) */
+    setTimeout(()=>{ vupCheck(); }, VUP.first); setInterval(()=>{ vupTick(); }, VUP.tick);
+    document.addEventListener('visibilitychange',()=>{ try{ if(!document.hidden && Date.now()-VUP.at>120000) vupCheck(); }catch(e){} }); }catch(e){} }
+try{ vupInit(); }catch(e){}
 </script>
 </body>
 </html>
