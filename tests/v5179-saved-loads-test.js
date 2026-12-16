@@ -30,7 +30,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
   await X.p.route(/api\.0xbeta\.dev\/props/, async r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
     if(co && HAND.onAsk){ try{ await HAND.onAsk(sp); }catch(e){} }   /* review F6: something happens on the page while this sport is being read */
     const by=(!co && HAND.by && HAND.by[sp])||null; if(by && by.delay) await new Promise(z=>setTimeout(z, by.delay)); if(by && by.hang) return new Promise(()=>{});   /* second review: this Load's request never answers */   /* review F2, F3: HAND.by[sport] = {delay, meta} for a Load of that sport */
-    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:(by&&by.props)||[],source_count:((by&&by.props)||[]).length,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
+    const s=SAVED[sp]; if(!co && HAND.refuse) return r.fulfill({status:429, contentType:'application/json', body:JSON.stringify(HAND.refuse)});   /* second review R2-2: the Worker refuses this press with a 429 */ if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:(by&&by.props)||[],source_count:((by&&by.props)||[]).length,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
     if(!s || s==='empty') return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],note:'nothing saved by the Worker yet',_meta:{cache_only_empty:true}})});
     return r.fulfill({contentType:'application/json',body:JSON.stringify({props:s.props,source_count:s.props.length,debug:{total:s.props.length,kept:s.props.length},_meta:{fetched_at:new Date(s.at).toISOString(),from_cache:true,stale:!!s.stale}})}); });   /* a saved answer keeps the time it was fetched, as the real Worker's does */
   await X.p.route(/api\.0xbeta\.dev\/loads\/log/, r=>{ try{ logs.push(JSON.parse(r.request().postData()||'{}')); }catch(e){} return r.fulfill({contentType:'application/json',body:'{"ok":true}'}); });
@@ -212,13 +212,20 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     // one press of the cycle costs "the pages setting" calls (2). On 12/14 the cycle stopped at its 45th press (90 counted) at 4:13 PM although many presses were answered from the Worker's saved copy.
     const press=(meta, next)=>{ HAND.meta=meta; return ev(X.p,async(nx)=>{ const H=3600e3, now=Date.now(); sportNext={NCAAB:nx===undefined?now+1*H:nx}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props';
       const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); s.last.bettingpros=now-2*H; s.pos=0; s.n.bettingpros=10; ldcStateSave(s); window._ldcFillAt=now; const k=ldcCost().bettingpros; await ldcTick();
-      const a=ldcStateRead(Date.now()); return {k, n:a.n.bettingpros, last:a.last.bettingpros>=now-1000, words:a.words.bettingpros, free:window._bpFree}; }, next); };
+      const a=ldcStateRead(Date.now()); return {k, n:a.n.bettingpros, last:a.last.bettingpros>=now-1000, words:a.words.bettingpros, free:window._bpFree, status:document.getElementById('apiStatus').textContent}; }, next); };
     const before=reqs.length; const real=await press(null);
     check('a press that really asked BettingPros is counted in calls, as before (10 + the pages setting)', real.k>=1 && real.n===10+real.k && real.last && real.free===false && reqs.length===before+1 && reqs[reqs.length-1].co===false, real);
     const saved=await press({from_cache:true, stale:false});
     check('a press the Worker answered from its own saved copy spent no BettingPros call, so it is NOT counted (10 stays 10); its time is still kept, so the next press waits its turn', saved.n===10 && saved.last && saved.free===true, saved);
     const stale=await press({from_cache:true, stale:true, stale_reason:'API unavailable'});
     check('an older saved copy served because BettingPros could not be reached IS counted (a call may have been spent)', stale.n===10+stale.k && stale.free===false, stale);
+    // second review (R2-2): a press the Worker holds back under its hand cap spends no call either
+    const capped=await press({from_cache:true, stale:true, stale_reason:'your calls for today are used (the rest are kept for the automatic loads)', hand_cap:true});
+    check('a press the Worker held back under its hand cap (it shows the saved copy and calls nobody) is NOT counted', capped.n===10 && capped.free===true && capped.last, capped);
+    HAND.refuse={error:'your BettingPros calls for today are used; the rest are kept for the automatic loads', hand_cap:true, _meta:{}}; const refused=await press(null);
+    check('the same when the Worker has no saved copy to show and refuses the press outright (429 with the hand-cap mark): not counted, and the line says why', refused.n===10 && refused.free===true && /your BettingPros calls for today are used/.test(refused.status||''), refused);
+    HAND.refuse={error:'BettingPros says the limit is used up (429 Limit Exceeded)', budget_exhausted:true, _meta:{}}; const limit=await press(null); HAND.refuse=null;
+    check('a 429 WITHOUT the hand-cap mark (BettingPros itself said no: a call may have been spent) is still counted', limit.n===10+limit.k && limit.free===false, limit);
     const b2=reqs.length; const skip=await press(null, null);
     check('a press skipped because the sport has no game in the next 24 hours asks nothing and is not counted', skip.n===10 && skip.free===true && reqs.length===b2, [skip, reqs.length-b2]);
     HAND.meta=null;

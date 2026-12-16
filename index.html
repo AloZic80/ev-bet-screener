@@ -11865,11 +11865,11 @@ async function apiGet(path, toMs){   /* v5.179 (second review): toMs = give up a
   if(data && data._meta && data._meta.budget) showBudget(data._meta.budget);
   if(!res.ok){
     if(res.status===401) throw new Error('locked — enter the screener passphrase in Settings → Screener passphrase');
-    const bud=data&&data._meta&&data._meta.budget;
+    const bud=data&&data._meta&&data._meta.budget, hc=(data&&data.hand_cap===true)?{handCap:true}:{};   /* v5.179 (second review, R2-2): the Worker refused the press under its hand cap, so no BettingPros call was made (loadApi reads this mark) */
     if(res.status===429 && bud && bud.next_free_at)   // v2.63: say when the next call frees up
-      throw new Error(((data&&data.error)||'API limit reached')+' — next call '+fmtCT(bud.next_free_at)+'. Saved boards still work');
+      throw Object.assign(new Error(((data&&data.error)||'API limit reached')+' — next call '+fmtCT(bud.next_free_at)+'. Saved boards still work'), hc);
     const sd=data&&data.schedule_debug;   // v2.67: show what BettingPros' game list sent, so it can be fixed
-    throw new Error(((data&&data.error)||('Worker returned '+res.status))+(sd?' [game list: '+JSON.stringify(sd).slice(0,400)+']':''));
+    throw Object.assign(new Error(((data&&data.error)||('Worker returned '+res.status))+(sd?' [game list: '+JSON.stringify(sd).slice(0,400)+']':'')), hc);
   }
   return data;
 }
@@ -12738,7 +12738,7 @@ async function loadApi(fresh, spOver, fill, mk){   // v4.11: spOver = one of the
     }
 
     const meta=data._meta||{};
-    if(mk && !fill && meta.from_cache && !meta.stale) mk.free=true;   /* v5.179 (audit F2): the Worker answered from its own saved copy, so BettingPros was not called */
+    if(mk && !fill && meta.from_cache && (!meta.stale || meta.hand_cap===true)) mk.free=true;   /* v5.179 (audit F2): the Worker answered from its own saved copy, so BettingPros was not called */   /* v5.179 (second review, R2-2): the same when the Worker held the press back under its hand cap (your calls for today are used; the rest are kept for its own loads): it shows the saved copy and calls nobody, so the press is not counted */
     if(co && meta.cache_only_empty){ status.textContent='The Worker has nothing saved for '+sport+' '+type+' yet. Press Load once and it will keep it fresh by itself.'; return status.textContent; }   // v5.68: an empty answer never replaces what is on the Board
     if(fill){ const sk='api:'+sport+':'+type, later=String((loadApi.day||{})[sk]||'')>today && lastRows.some(r=>r && r.src===sk); if(later && (boxDay>today || !rows.length)){ if(boxDay>today) fill.held=true; return ''; }   /* v5.179 (second review, R2-8): this sport’s rows were loaded by hand for a LATER day. While the date box still shows a later day they are left alone (you are looking at them). Once the box is back on today they are another day’s rows, so today’s saved answer goes on the Board whatever its time (before, their newer load time kept today’s answer off until the Worker pulled again, up to 3 hours); an empty answer for today takes nothing off */ const have=later?0:lastRows.reduce((m,r)=>(r && r.src===sk)?Math.max(m, caLoadAt(r)):m, 0); if(!ldcFillFresh(meta.fetched_at, have, Date.now())) return ''; if(!rows.length){ const f0=Date.parse(meta.fetched_at)||0, M=(loadApi.fill0=loadApi.fill0||{}); if((M[sk]||0)>=f0) return ''; M[sk]=f0; }   /* v5.179 (review of the fixes): a saved answer with NO rows left nothing on the Board to compare its time with, so the same empty answer counted as new at every read: a load-log line, a redraw and a Board save every 10 minutes for that sport. An empty answer is now taken once; a later one (a newer fetch time) is taken again */ fill.n=rows.length; }   /* v5.179: a saved-load read puts an answer on the Board only when it is newer than this sport's rows already there and at most 3 hours old (the Autopilot sends nothing older); the same answer is never merged twice, so a row keeps its live price and its Novig quote */
     if(meta.stale) msg+=' · ⚠ Saved copy from '+fmtSaved(meta.fetched_at)+' — '+(meta.stale_reason||'API unavailable');
@@ -12757,6 +12757,7 @@ async function loadApi(fresh, spOver, fill, mk){   // v4.11: spOver = one of the
       });
     }
   }catch(e){
+    if(mk && !fill && e && e.handCap===true) mk.free=true;   /* v5.179 (second review, R2-2): refused under the Worker's hand cap = no call spent */
     status.textContent='Load failed: '+e.message+(lastRows.length?' — your last board is still shown.':'');
   }finally{
     if(!fill) loadApi.n=Math.max(0,(loadApi.n||1)-1);   /* v5.179 (review F2) */
