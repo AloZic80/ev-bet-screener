@@ -56,10 +56,12 @@ const ZTXT_K='0 here means no bet is sized. To size bets again, type a number fr
   });
 
   await safe('only a written zero, only these two boxes, never a half-typed one', async()=>{
-    const z=await ev(X.p,()=>({yes:['0','0.0','0.00','.0','00','-0','+0',' 0 ','0.'].map(v=>[v,mbZero('kelly',v),mbZero('bank',v)]), no:['','   ','0.001','0.01','1','-1','abc','0x0','0e5','1e-9',null,undefined].map(v=>[String(v),mbZero('kelly',v),mbZero('bank',v)]),
+    const z=await ev(X.p,()=>({yes:['0','0.0','0.00','.0','00','-0','+0',' 0 ','0.','-0.0','0e0','0E0','0e5','0.0e-3','0x0'].map(v=>[v,mbZero('kelly',v),mbZero('bank',v)]), no:['','   ','0.001','0.01','1','-1','abc','.','-','0,0','0 0','1e-9',null,undefined].map(v=>[String(v),mbZero('kelly',v),mbZero('bank',v)]),
       other:['eMin','eMax','devig','gameCapPct','dayMaxPct','dayMaxMevPct','fKalshi','fNovig','shrink','mWeight','oMin'].map(id=>[id,mbZero(id,'0')])}));
-    check('a written zero in any form (0, 0.0, .0, 00, -0) is the stop', z.yes.every(x=>x[1]===true && x[2]===true), z.yes);
-    check('an EMPTY box is never taken for a 0, nor is 0.001, a negative, text, or a hex or exponent form', z.no.every(x=>x[1]===false && x[2]===false), z.no);
+    check('a written zero in any spelling the box takes (0, 0.0, .0, 00, -0, and 0e0: found by the review, it was read as the old number) is the stop', z.yes.every(x=>x[1]===true && x[2]===true), z.yes);
+    check('an EMPTY box is never taken for a 0, nor is 0.001, a negative, text, or a number that cannot be read', z.no.every(x=>x[1]===false && x[2]===false), z.no);
+    const e0=await ev(X.p,()=>{ const o={}; T.set('bank','500',true); T.set('kelly','0.25',true); o.appr0=T.appr().length; T.set('kelly','0e0'); o.box=T.box('kelly'); o.read=cfgRead().kelly; o.appr=T.appr().length; o.list=T.list().length; o.note=T.note('kelly'); T.set('kelly','0.25',true); o.back=T.appr().length; return o; });
+    check('0e0 typed in the Kelly box (a zero the number box accepts) is read as 0 at once: nothing approved, nothing listed, the box says so; 0.25 brings the bets back', e0.appr0>=2 && e0.box==='0e0' && e0.read===0 && e0.appr===0 && e0.list===0 && e0.note===ZTXT_K && e0.back===e0.appr0, e0);
     check('no other box has this rule (a 0% floor, a 0 fee and a 0 daily max mean what they meant)', z.other.every(x=>x[1]===false), z.other);
     const a=await ev(X.p,()=>{ const o={}; T.set('bank','500',true); T.set('kelly','0.25',true);
       T.set('kelly','0'); o.r1=cfgRead().kelly; T.set('kelly','0.2'); o.r2=cfgRead().kelly; o.n2=T.note('kelly'); T.set('kelly','0.25'); o.r3=cfgRead().kelly; T.leave('kelly');
