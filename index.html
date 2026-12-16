@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.178</title>
+<title>0xBeta Screener v5.179</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2554,7 +2554,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.178</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.179</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3577,7 +3577,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.178';
+const SCREENER_VERSION='v5.179';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -4172,7 +4172,7 @@ function caPmAdd(rows, picks, capSet){ try{ const add=[]; rows.forEach((r,i)=>{ 
 async function caApPmQuotes(){ try{ if(!autoOn()) return; const rows=(lastRows||[]).filter(r=>{ try{ return scApproved(r) && r.kind==='moneyline' && !isDrawRow(r) && ((LIVE_BOOK(r.book)==='novig' && r._apQ) || LIVE_BOOK(r.book)==='poly' /* v5.160: a Polymarket US row asks its own quote too */) && +r.stake>=1 /* v5.168: was 2.5 */ && !!pmLeagueOf(r.sport) && autoTabOk(r) && autoSportOk(r); }catch(e){ return false; } }).slice(0,12);
     for(const r of rows){ if(r._apPmQ && Date.now()-(r._apPmQ.at||0)<120000) continue; try{ const q=await quoteFor(rowAsBet(r), 'Polymarket US', false); r._apPmQ={q:q?{ok:q.ok===true, src:q.src, price:q.price, ref:q.ref, title:q.title}:null, at:Date.now()}; }catch(e){} } }catch(e){} }   /* v5.153: the Polymarket price for the Novig moneylines the Autopilot may send (Worker /live, no BettingPros calls), read again after 2 minutes */
 function caApOk(r){ return autoOn() && LIVE_BOOK(r.book)==='novig' && !/^plb-/.test(String(r.apiKey||'')) && autoTabOk(r) && autoSportOk(r) && !tnRow(r) && r.stake>0 && !!(r.gameInfo&&r.gameInfo.startISO); }   /* v5.174: + never tennis (by hand only) */   /* v5.140: a copy of the conditions inside caPicksBody below (a test checks the two stay the same), so the daily cap can read them */
-function caLoadAt(r){ const a=Date.parse(r&&r.loadedAt)||0, b=(r&&r.priceAt)?(Date.parse(r.priceAt)||0):0; return (a&&b)?Math.min(a,b):(b||a||rowSeenAt(r)||0); }   /* v5.168: when the Board loaded the prices behind this row's chance (money review: a saved answer counts from when it was fetched, the older of the two) */   /* v5.168: when the Board loaded the prices behind this row's chance */
+function caLoadAt(r){ const a=Date.parse(r&&r.loadedAt)||0, b=(r&&r.priceAt)?(Date.parse(r.priceAt)||0):0; if(r && r.priceAt && !b) return 0;   /* v5.179 (audit GATE-11, MONEY): a saved answer whose fetch time could not be read carries priceAt 'unknown'. That counted as loaded NOW, so a chance of unknown age passed the 3-hour rule. It now has no load time at all: the Worker holds a pick without one, Place it for me is not offered, and nothing changes for a row with a real time */ return (a&&b)?Math.min(a,b):(b||a||rowSeenAt(r)||0); }   /* v5.168: when the Board loaded the prices behind this row's chance (money review: a saved answer counts from when it was fetched, the older of the two) */   /* v5.168: when the Board loaded the prices behind this row's chance */
 function caOldPxOk(r){ try{ if(!r || scApproved(r) || LIVE_BOOK(r.book)!=='novig' || tnRow(r) /* v5.174: never tennis */) return false; if(!(r.pass && r.stake>0 && !r.prior && !r.waitOrder && !r.removed && !r.moved && !r.glConflict && !r.hiddenDup && !rowAwol(r) && !rowOld(r) && !r.outlier && !r.qGone && !(r.shopChk && r.shopChk.none) && !r.swapNone && scAhead(r))) return false; if(!shopStale(r)) return false; const la=caLoadAt(r); return !!la && Date.now()-la<=3*3600e3; }catch(e){ return false; } }   /* v5.168 (owner 12/09: "yes, 3 hours"): a Novig card whose ONLY problem is an old tab price still goes to the Worker, marked oldPx; the Worker reads Novig's live price itself and places only at or under La Contadora's most (OK up to); the load behind its chance is at most 3 hours old */
 function caPicksBody(){ const rows=(lastRows||[]).filter(r=>{ try{ return scApproved(r) || caOldPxOk(r); }catch(e){ return false; } }).slice(0,200);   /* v5.168: + caOldPxOk */
   const capSet=acCapKeys(rows);   /* v5.140: null at the default (no cap), so nothing below changes */
@@ -4189,10 +4189,21 @@ function caBrainAdd(B, rows){ try{ const keys=new Set((B.picks||[]).map(p=>p&&p.
     for(let i=(B.picks||[]).length-1; n>=120000 && i>=0; i--){ const p=B.picks[i]; if(p && p.ident){ delete p.ident; delete p.priceAt; delete p.smv; p.ap=false; /* v5.173 review: no identity = never marked, whatever the book */ n=JSON.stringify(B).length; } }   /* v5.173: still over the Worker's 120,000 limit: the last picks lose their identity and so are not marked for the Autopilot (fail closed); the picks themselves stay */
   }catch(e){} return B; }
 function caDayUsed(){ try{ const o={}, st=dayStats(), t=Date.now(); for(let i=-3;i<=3;i++){ const d=ctDay(t+i*864e5), x=st[d]; if(x && isFinite(+x.staked)) o[d]=+(+x.staked).toFixed(2); } return o; }catch(e){ return {}; } }   /* v5.122: what this log counts as staked per game day (the number the Hard stop uses), so the Worker's daily room never exceeds the app's; a day with no bets is simply absent */
-function caMineGames(){ try{ const d=new Date(Date.now()-3*864e5).toISOString().slice(0,10), o=[]; (logged||[]).forEach(b=>{ if(b && b.name && String(b.date||'')>=d && o.length<400){ let tm=[]; try{ tm=teamsOf(b.game||'')||[]; }catch(e){} o.push({name:String(b.name).slice(0,60), kind:String(b.kind||''), teams:tm, start:String(b.start||'')}); } }); return o; }catch(e){ return []; } }   /* v5.122: each bet of the last 4 days with its team codes, so the Worker knows which games you already have money on (a bet without codes makes it stop game lines, never guess) */
+function caMineGames(){ try{ const d=new Date(Date.now()-3*864e5).toISOString().slice(0,10), o=[]; (logged||[]).forEach(b=>{ if(b && b.name && String(b.date||'')>=d && o.length<400){ let tm=[]; try{ tm=teamsOf(b.game||'')||[]; }catch(e){} if(!(tm.length===2 && tm.every(t=>/^[A-Za-z0-9]{2,6}$/.test(String(t))))) tm=[];   /* v5.179 (audit GATE-1, MONEY): the Worker refuses the WHOLE pick list when one team code here is not 2 to 6 letters or digits, and since v5.174 a code can hold & or - (TA&M, M-OH, W&M): one logged college bet stopped every publish for 3 days, silently, and the already-bet list with it. Such a bet is now sent with no codes (the Worker then ties it by the name, as for a bet with no game text) */ o.push({name:String(b.name).slice(0,60), kind:String(b.kind||''), teams:tm, start:String(b.start||'')}); } }); return o; }catch(e){ return []; } }   /* v5.122: each bet of the last 4 days with its team codes, so the Worker knows which games you already have money on (a bet without codes makes it stop game lines, never guess) */
 function caMine(){ try{ const d=new Date(Date.now()-2*864e5).toISOString().slice(0,10), o=[]; (logged||[]).forEach(b=>{ if(b && b.name && String(b.date||'')>=d){ const n=String(b.name).toLowerCase().replace(/[^a-z]/g,''); if(n && o.indexOf(n)<0) o.push(n); } }); return o.slice(0,400); }catch(e){ return []; } }   /* v5.100: the players you bet in the last 3 days (any book, any result), so the Worker never bets them again by itself */   /* v5.100 (owner: the Autopilot on the Worker, tab closed): ap = the same conditions the Autopilot uses here (Automatic sending ticked, Novig, an allowed tab and sport), plus the Novig market and side found for it */
-async function caApQuotes(){ try{ if(!autoOn()) return; const rows=(lastRows||[]).filter(r=>{ try{ return (scApproved(r) || caOldPxOk(r)) && LIVE_BOOK(r.book)==='novig' && !/^plb-/.test(String(r.apiKey||'')) && autoTabOk(r) && autoSportOk(r) && !tnRow(r) /* v5.174 */ && r.stake>0; }catch(e){ return false; } }).slice(0,12);   /* v5.128 */ for(const r of rows){ if(r._apQ && Date.now()-(r._apQAt||0)<600000) continue; const I=orderIdentOf(r); if(identWhyNot(I)){ r._apQ=null; continue; } const q=await quoteFor(rowAsBet(r), r.book, false, ordLookX(I)); /* v5.173: unique, forOrder and the identity; a market not in the table is not looked up */ if(q && q.ok && q.ref && q.outcome){ r._apQ={ref:q.ref, outcome:q.outcome}; r._apQAt=Date.now(); } } }catch(e){} try{ await caApPmQuotes(); }catch(e){} }   // v5.153: + the Polymarket price for those moneylines
-async function caPicksPush(force){ try{ duetPruneNow(); /* v5.171: run by the minute timer that publishes the pick list (and by the Autopilot look): rows read from the site over 3 hours ago leave the Board before the list is built, even when nothing loads */ if(!(SY && SY.key) || (document.hidden && !force)) return; if(!(lastRows && lastRows.length)) return; await caApQuotes(); try{ if(autoOn() && !(acSavedCap() && acDirty()) && Date.now()-Math.max(+apAt||0, +((window._acW||{}).at)||0, +window._acTry||0)>300000){ window._acTry=Date.now(); await apStatusLoad(true); } }catch(_){}   /* v5.141 (re-review 3 nit): the attempt is stamped, so a failed status read also waits 5 minutes */   /* v5.141 (re-review S1): a Worker cap older than 5 minutes is read again before the pick list uses it (the same status call the Autopilot makes; at most once in 5 minutes, only with Automatic sending on) */ const body=caPicksBody(), sig=JSON.stringify([body.picks.map(p=>[p.key,p.stake,p.okUpTo,p.ap,p.ref]), body.mine, body.dayUsed, body.mineGames.length]), now=Date.now(); if(!force && sig===window._caPSig && now-(window._caPAt||0)<300000) return; const r=await apFetch('/ca/picks','POST',body); if(r && r.j && r.j.ok){ window._caPSig=sig; window._caPAt=now; } else window._caErr=(r&&r.j&&r.j.error)||('status '+(r&&r.status)); }catch(e){ window._caErr=String((e&&e.message)||e).slice(0,80); } }
+async function caApQuotes(){ try{ if(!autoOn()) return; const now=Date.now(), want=[];
+  /* v5.179 (audit GATE-2, MONEY path): the Novig market of an approved pick was looked up for the FIRST 12 eligible rows in Board order, cut BEFORE the rows that need nothing were skipped. A row that already had its market, a row whose market type Novig has no code for, and a row with no start time each kept a place, so the 13th approved Novig pick was never looked up and never marked for the Autopilot until a row ahead of it left the Board. Now only rows that NEED a lookup are counted, the soonest game first, 12 a run; a lookup that found nothing waits 5 minutes (1 minute after a busy answer) instead of being asked again every run. Which rows are eligible, the 10 minutes a found market is kept, and what the Worker checks are unchanged. */
+  (lastRows||[]).forEach(r=>{ try{ if(!((scApproved(r) || caOldPxOk(r)) && LIVE_BOOK(r.book)==='novig' && !/^plb-/.test(String(r.apiKey||'')) && autoTabOk(r) && autoSportOk(r) && !tnRow(r) /* v5.174 */ && r.stake>0)) return;   /* v5.128 */
+      if(r._apQ && now-(r._apQAt||0)<600000) return;
+      const I=orderIdentOf(r); if(identWhyNot(I)){ r._apQ=null; return; }   /* v5.173: a market not in the table is not looked up */
+      const st=Date.parse((r.gameInfo&&r.gameInfo.startISO)||''); if(!isFinite(st)) return;   /* no start time: never marked for the Autopilot (caPicksBody) */
+      if(now-(r._apQTry||0)<300000) return;
+      want.push({r:r, I:I, st:st}); }catch(e){} });
+  want.sort((a,b)=>a.st-b.st);
+  for(const w of want.slice(0,12)){ const r=w.r; let q=null, soon=false; try{ q=await quoteFor(rowAsBet(r), r.book, false, ordLookX(w.I, 10000)); /* v5.173: unique, forOrder and the identity */   /* v5.179 (second review, R2-3): + a 10-second limit. A lookup that never answered (not an error: no answer at all) held this run, the picks behind it and the pick list this run publishes, and stood first again at every run. It now counts as a lookup that could not be read: asked again in one minute, and the next row is asked */ }catch(e){ soon=true; }   /* v5.179 (review C1-F1): a lookup that could not be read at all (the network dropped, an answer that is not JSON) ended the whole run with that row unmarked, so the soonest pick stood first again every minute and the picks behind it were never looked up. It now waits one minute like a busy answer and the next row is asked */
+    if(q && q.ok && q.ref && q.outcome){ r._apQ={ref:q.ref, outcome:q.outcome}; r._apQAt=Date.now(); r._apQTry=0; } else r._apQTry=(soon || (q && (q.busy || /^Novig (429|5\d\d)\b/.test(String(q.note||'')))))?Date.now()-240000:Date.now(); }   /* v5.179 (review C1-F2): Novig answering 429 or 5xx is a passing trouble, not a missing market: asked again in one minute, as before this version (the 5-minute wait is for a market Novig does not list) */
+  }catch(e){} try{ await caApPmQuotes(); }catch(e){} }   // v5.153: + the Polymarket price for those moneylines
+async function caPicksPush(force){ try{ duetPruneNow(); /* v5.171: run by the minute timer that publishes the pick list (and by the Autopilot look): rows read from the site over 3 hours ago leave the Board before the list is built, even when nothing loads */ if(!(SY && SY.key) || (document.hidden && !force)) return; if(!(lastRows && lastRows.length)) return; await caApQuotes(); try{ if(autoOn() && !(acSavedCap() && acDirty()) && Date.now()-Math.max(+apAt||0, +((window._acW||{}).at)||0, +window._acTry||0)>300000){ window._acTry=Date.now(); await apStatusLoad(true); } }catch(_){}   /* v5.141 (re-review 3 nit): the attempt is stamped, so a failed status read also waits 5 minutes */   /* v5.141 (re-review S1): a Worker cap older than 5 minutes is read again before the pick list uses it (the same status call the Autopilot makes; at most once in 5 minutes, only with Automatic sending on) */ const body=caPicksBody(), sig=JSON.stringify([body.picks.map(p=>[p.key,p.stake,p.okUpTo,p.ap,p.ref]), body.mine, body.dayUsed, body.mineGames.length]), now=Date.now(); if(!force && sig===window._caPSig && now-(window._caPAt||0)<300000) return; const r=await apFetch('/ca/picks','POST',body); if(r && r.j && r.j.ok){ window._caPSig=sig; window._caPAt=now; if(window._caPErr){ window._caPErr=null; try{ acPaint(); }catch(_){} } } else { window._caErr=(r&&r.j&&r.j.error)||('status '+(r&&r.status)); window._caPErr=String(window._caErr).slice(0,120); try{ acPaint(); }catch(_){} } }catch(e){ window._caErr=String((e&&e.message)||e).slice(0,80); window._caPErr=window._caErr; try{ acPaint(); }catch(_){} } }   /* v5.179 (audit GATE-1): a pick list the Worker did not take is said on screen (it was written to a variable nobody read) */
 try{ setTimeout(()=>{ caSettingsPush(); setInterval(()=>{ caSettingsPush(); caPicksPush(); }, 60000); }, 25000); }catch(e){}
 document.addEventListener('click', e=>{ const ch=e.target.closest && e.target.closest('#autoChip'); if(ch){ const tb=document.querySelector('.tab[data-view="v-auto"]'); if(tb){ e.preventDefault(); tb.click(); } return; }   /* v5.97: the header button opens the Auto tab (and the Auto tab has a Board button back) */
   const t=e.target.closest && e.target.closest('.tab[data-view="v-auto"]'); if(!t) return; const fr=document.getElementById('autoFrame'); if(fr && !/control\.html/.test(fr.getAttribute('src')||'')) fr.setAttribute('src','control.html?part=auto'); });   /* v5.169: the Auto tab: the dashboard; its settings are on the Brain tab */   /* v5.97: the Auto tab loads the control page the first time it opens */
@@ -4220,22 +4231,30 @@ function oddsGood(lo,hi,commit){ const f=oddsGood; if(!f.last) f.last=[-300,500]
 function oddsNote(txt){ try{ const e=document.getElementById('oMax'); if(!e) return; let m=document.getElementById('oddsZ1'); if(!m){ if(!txt) return; m=document.createElement('div'); m.id='oddsZ1'; m.className='meta z1-bad'; m.setAttribute('role','alert'); e.insertAdjacentElement('afterend',m); } m.textContent=txt||''; ['oMin','oMax'].forEach(id=>{ const x=document.getElementById(id); if(x) x.setAttribute('aria-invalid', txt?'true':'false'); }); }catch(e){} }
 function cfgGuard(){ let fixed=false; try{ const a=document.getElementById('oMin'), b=document.getElementById('oMax'); if(a && b){ if(oddsRangeOk(a.value,b.value)){ oddsGood(a.value,b.value,true); } else { const was=String(a.value).trim()+' to '+String(b.value).trim(), g=oddsGood(NaN,NaN); a.value=String(g[0]); b.value=String(g[1]); fixed=true; oddsNote('It was '+was+', which no odds can be in, so it was put back to '+g[0]+' to '+g[1]+'.'); } } }catch(e){}
   try{ Object.keys(Z1).forEach(id=>{ if(!z1Ok(id)){ const e=document.getElementById(id); if(e){ e.value=Z1[id]; fixed=true; } } }); }catch(e){}   /* v5.167's two boxes (0 to 1) are held here too, so save and every send are safe */
+  try{ if(mbGuard()) fixed=true; }catch(e){}   /* v5.179: and the other money boxes (floor, ceiling, devig, bankroll, Kelly, the caps, the fees) */
   return fixed; }
+/* v5.179 (audit M1; owner 2026-12-15: "Make sure I'm betting only good bets"): the other money boxes get the guard the odds range has. An empty Net EV floor box was read as a 0% floor (any bet with any edge passed), a negative one was used as typed, an empty or negative fee made a bet look better than it is, and an empty bankroll or Kelly made every stake $0 with no message. Such a value is never read, saved or sent: the last good one is used and the box says so. No limit is changed: these are only the amounts a box can really hold (the Worker refuses the same ones). Hoisted functions with their state on the function (no later const), the oddsGood way. */
+function mbSpec(){ const f=mbSpec; if(!f.t) f.t={eMin:[0,50,'1.5','0 to 50'], eMax:[0,500,'40','0 to 500'], devig:[0,20,'2','0 to 20'], bank:[1,1e6,null,'1 to 1,000,000'], kelly:[0.01,1,null,'0.01 to 1'], gameCapPct:[0,100,'2','0 to 100'], dayMaxPct:[0,100,'10','0 to 100'], dayMaxMevPct:[0,100,'50','0 to 100'], fKalshi:[0,100,'7','0 to 100'], fProphet:[0,100,'2','0 to 100'], fPoly:[0,100,'6.95','0 to 100'], fNovig:[0,100,'0','0 to 100'], fFliff:[0,100,'0','0 to 100'], fBook:[0,100,'0','0 to 100'], fFdp:[0,100,'2','0 to 100']}; return f.t; }   /* each box: [lowest, highest, what a new page holds (null for the bankroll and Kelly: those are never guessed), the words for the range] */
+function mbOk(id, raw){ const s=mbSpec()[id], t=String(raw==null?'':raw).trim(), n=Number(t); return !!s && t!=='' && isFinite(n) && n>=s[0] && n<=s[1]; }
+function mbLast(id){ const f=mbGood, s=mbSpec()[id]; return (f.last && f.last[id]!=null) ? f.last[id] : (s && s[2]!=null ? Number(s[2]) : null); }   /* the last good value; with none yet, what a new page holds; for the bankroll and Kelly nothing (null) */
+function mbGood(id, commit){ const f=mbGood; if(!f.last) f.last={}; const e=document.getElementById(id), raw=e?e.value:''; if(mbOk(id,raw)){ const n=Number(String(raw).trim()); if(commit) f.last[id]=n; return n; } const g=mbLast(id); return g==null?0:g; }   /* the box is used while it holds a real amount; the last good one is only replaced when you leave the box or a saved copy arrives (commit), never by a half-typed number. A bankroll or Kelly with no good value at all reads 0, so no bet is sized */
+function mbNote(id, txt){ try{ const e=document.getElementById(id); if(!e) return; let m=document.getElementById(id+'MB'); if(!m){ if(!txt) return; m=document.createElement('div'); m.id=id+'MB'; m.className='meta z1-bad'; m.setAttribute('role','alert'); e.insertAdjacentElement('afterend',m); } m.textContent=txt||''; e.setAttribute('aria-invalid', txt?'true':'false'); }catch(e){} }
+function mbTyping(id){ const s=mbSpec()[id]; if(!s) return; const e=document.getElementById(id); if(mbOk(id, e?e.value:'')){ mbNote(id,''); return; } const g=mbLast(id); mbNote(id, g!=null ? 'Not used: this must be a number from '+s[3]+'. The app keeps '+g+' until it is.' : 'Type a number from '+s[3]+'. No bet is sized until you do.'); }   /* while you type: the box says when it holds nothing usable (the last good value is in use, and that is what is saved) */
+function mbGuard(){ let fixed=false; Object.keys(mbSpec()).forEach(id=>{ const e=document.getElementById(id), s=mbSpec()[id]; if(!e) return; if(mbOk(id,e.value)){ mbGood(id,true); mbNote(id,''); return; } const was=String(e.value==null?'':e.value).trim(), g=mbLast(id); if(g!=null){ e.value=String(g); fixed=true; mbNote(id,'It was '+(was||'empty')+'. It must be a number from '+s[3]+', so it was put back to '+g+'.'); } else mbNote(id,'Type a number from '+s[3]+'. No bet is sized until you do.'); }); return fixed; }   /* when you leave a box, a saved copy arrives or the page opens: a good value becomes the last good one, a bad one is put back and the box says what it was */
 var naDrawerOpen=false;   /* v5.168: the Not approved drawer stays as you left it between redraws (var: hoisted, read by render) */
 function bankStakes(bank){ const b=+bank, h=x=>Math.round(x*2)/2; if(!(b>0)) return {sMin:1, sMax:1}; const hi=Math.max(1,h(b*0.01)), lo=Math.min(hi, Math.max(1,h(b*0.002))); return {sMin:lo, sMax:hi}; }   /* v5.168 (money; owner 12/09: "floor $1 and Ceiling $5" at $500, then "follow the bankroll"): Largest bet 1% and Smallest bet 0.2% of the bankroll, nearest $0.50, never under $1 */
-function bankStakesPaint(){ try{ const s=bankStakes(parseFloat(document.getElementById('bank').value)); ['sMin','sMax'].forEach(id=>{ const e=document.getElementById(id); if(e && +e.value!==s[id]) e.value=s[id].toFixed(2); }); }catch(e){} }   /* v5.168: the two boxes show what the bankroll gives; they cannot be typed in */
+function bankStakesPaint(){ try{ const s=bankStakes(mbGood('bank') /* v5.179: the guarded bankroll, the one the stakes use */); ['sMin','sMax'].forEach(id=>{ const e=document.getElementById(id); if(e && +e.value!==s[id]) e.value=s[id].toFixed(2); }); }catch(e){} }   /* v5.168: the two boxes show what the bankroll gives; they cannot be typed in */
 function cfgReadBase(){
-  const v=id=>parseFloat(document.getElementById(id).value)||0;
   const og=oddsGood(document.getElementById('oMin').value, document.getElementById('oMax').value);   /* v5.168 */
   return {
-    oMin:og[0], oMax:og[1], eMin:v('eMin')/100, eMax:v('eMax')/100,
-    devig:v('devig')/100,
+    oMin:og[0], oMax:og[1], eMin:mbGood('eMin')/100, eMax:mbGood('eMax')/100,   /* v5.179: every money box below is read through mbGood: an empty or impossible box never becomes 0 */
+    devig:mbGood('devig')/100,
     books:document.getElementById('books').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),
-    bank:v('bank'), kelly:v('kelly'), shrink:v('shrink'), sMin:bankStakes(v('bank')).sMin, sMax:bankStakes(v('bank')).sMax,   /* v5.168: from the bankroll, never from a saved or restored box */
-    mWeight:(x=>isNaN(x)?0.35:Math.max(0,Math.min(1,x)))(parseFloat(document.getElementById('mWeight').value)),
-    gameCapPct:(x=>isNaN(x)?2:Math.max(0,x))(parseFloat(document.getElementById('gameCapPct').value)),
-    dayMaxPct:(x=>isNaN(x)?10:Math.max(0,x))(parseFloat(document.getElementById('dayMaxPct').value)),
-    dayMaxMevPct:(x=>isNaN(x)?50:Math.max(0,x))(parseFloat(document.getElementById('dayMaxMevPct').value)),
+    bank:mbGood('bank'), kelly:mbGood('kelly'), shrink:z1Read('shrink',0.5), sMin:bankStakes(mbGood('bank')).sMin, sMax:bankStakes(mbGood('bank')).sMax,   /* v5.168: from the bankroll, never from a saved or restored box */
+    mWeight:z1Read('mWeight',0.35),   /* v5.179: the two 0-to-1 boxes are read the way their note says (a value outside 0 to 1 is not used; it was used until you left the box) */
+    gameCapPct:mbGood('gameCapPct'),
+    dayMaxPct:mbGood('dayMaxPct'),
+    dayMaxMevPct:mbGood('dayMaxMevPct'),
     /* v5.14 (owner 11/15): the Daily bet goal is removed; an old saved dayGoal is ignored */
 
     deriv:document.getElementById('cDeriv').checked,
@@ -4243,10 +4262,11 @@ function cfgReadBase(){
     dfs:document.getElementById('cDfs').checked,
     showAll:document.getElementById('cShow').checked,
     hideStarted:document.getElementById('cHideStarted').checked,
-    fees:{kalshi:v('fKalshi'),prophet:v('fProphet'),poly:v('fPoly'),
-          novig:v('fNovig'),fliff:v('fFliff'),book:v('fBook'),fdp:v('fFdp')}
+    fees:{kalshi:mbGood('fKalshi'),prophet:mbGood('fProphet'),poly:mbGood('fPoly'),
+          novig:mbGood('fNovig'),fliff:mbGood('fFliff'),book:mbGood('fBook'),fdp:mbGood('fFdp')}
   };
 }
+function z1Read(id, dflt){ const e=document.getElementById(id), t=String(e&&e.value!=null?e.value:'').trim(), n=Number(t); if(t!=='' && isFinite(n) && n>=0 && n<=1) return n; let g=NaN; try{ g=Number(Z1[id]); }catch(_){} return (isFinite(g) && g>=0 && g<=1) ? g : dflt; }   /* v5.179: Edge haircut and Model weight: the box while it holds 0 to 1, else the last good value (Z1), else the page's own default */
 
 /* ============ audit ============ */
 /* v2.64: one bet, two sources. An API row (BettingPros' projection model) that also appears on the
@@ -7967,8 +7987,22 @@ const ESPN_WEEK_BASED = new Set(['NFL','NCAAF']); // games span Thu-Mon, not one
 const scoreboardCache={};
 const espnFailAt={};   /* v5.172: when a scoreboard read last failed (not OK, or the fetch threw), per key; that key is not asked again for 60 seconds, and the failure is never stored as the games */
 const weekCache={}; // ESPN's own current-week number per sport, from the same scoreboard call
+const weekAt={};   /* v5.179: when ESPN's week for a sport was last read (espnWeekLearn) */
 const seasonTypeCache={};   /* v5.174: ESPN's season type for that week, per sport: 3 = postseason (bowls, NFL playoffs), else 2 (regular season) */
 function espnSeasonType(meta){ const t=+((meta&&meta.season&&meta.season.type)!=null?meta.season.type:(meta&&meta.week&&meta.week.seasonType)); return t===3?3:2; }   /* v5.174: anything but postseason keeps 2, the old request */
+const ESPN_WEEK_MS=6*3600e3;   /* v5.179 */
+async function espnWeekLearn(sport){   /* v5.179: ESPN's own week number and season type for a week-based sport (the light today-only call still carries the week). Skipped while the week on hand is under 6 hours old. When the week or the season type moved, last week's game list is dropped so the next read asks for the new week. Throws on a failed read (the caller decides) */
+  const path=ESPN_MAP[sport]; if(!path || !ESPN_WEEK_BASED.has(sport)) return;
+  if(weekCache[sport]!=null && Date.now()-(weekAt[sport]||0)<ESPN_WEEK_MS) return;
+  if(Date.now()-(espnFailAt['wk|'+sport]||0)<60000) throw new Error('ESPN week: a read failed under a minute ago');   /* v5.179 (review F8): the same one-minute pause the game lists have */
+  let meta; try{ const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD(), (typeof AbortSignal!=='undefined' && AbortSignal.timeout)?{signal:AbortSignal.timeout(espnWeekLearn.toMs||8000)}:{});   /* v5.179 (review F8): at most 8 seconds. Every Load of a week sport now waits on this read, and one that never answered held the Load, and with it the whole load cycle, until the browser gave up */
+    if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
+    meta = await metaRes.json(); }catch(e){ espnFailAt['wk|'+sport]=Date.now(); throw e; }
+  const wk = meta.week?.number ?? null, stp=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
+  if(wk==null && weekCache[sport]!=null){ espnFailAt['wk|'+sport]=Date.now(); throw new Error('ESPN week: the answer had no week number'); }   /* v5.179 (review of the fixes): the week is now read again every 6 hours, and an answer that came back without a week number emptied the week already known, so the next Load asked BettingPros with no week (a second saved load for the same sport, and a paid call). Such an answer is now a failed read: the known week stays and the read is tried again after a minute. With no week known yet nothing changes */
+  if(weekAt[sport] && (wk!==weekCache[sport] || stp!==seasonTypeCache[sport])) delete scoreboardCache[sport];
+  weekCache[sport]=wk; seasonTypeCache[sport]=stp; weekAt[sport]=Date.now();
+}
 async function fetchScoreboard(sport){
   const path=ESPN_MAP[sport]; if(!path) return [];
   if(scoreboardCache[sport]) return scoreboardCache[sport];
@@ -7980,13 +8014,9 @@ async function fetchScoreboard(sport){
       // lightweight today-only call still returns correct week metadata even when zero
       // games fall on today), then re-fetch by week to get every game in it.
       let wk=weekCache[sport];
-      if(wk==null){
-        const metaRes = await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?dates='+todayYMD());
-        if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
-        const meta = await metaRes.json();
-        wk = meta.week?.number ?? null;
-        weekCache[sport]=wk;
-        seasonTypeCache[sport]=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
+      if(wk==null || Date.now()-(weekAt[sport]||0)>=ESPN_WEEK_MS){   /* v5.179 (audit F6): the week was read once per page and never again, so a page left open over the weekly rollover kept LAST week's games all week. It is read again when over 6 hours old; a failed read keeps the week already known */
+        try{ await espnWeekLearn(sport); }catch(e){ if(weekCache[sport]==null) throw e; }
+        wk=weekCache[sport];
       }
       if(wk==null){ scoreboardCache[sport]=[]; return []; } // ESPN gave us nothing to go on — don't guess a week
       const extra = sport==='NCAAF' ? '&groups=80&limit=400' : '&limit=300';
@@ -11814,10 +11844,12 @@ async function autoFillWeek(sport){
   if(weekInput.value.trim()) return; // don't overwrite a value already typed in
   weekInput.placeholder='checking ESPN…';
   await fetchScoreboard(sport); // populates weekCache as a side effect
-  const wk=weekCache[sport];
-  if(wk!=null && !weekInput.value.trim()){ weekInput.value=wk; weekInput.title='Auto-filled from ESPN — overwrite to use a different week'; }
+  const wk=ldcFillWeek(sport);   /* v5.179 (audit F6): ESPN's week in the regular season only. In bowl weeks and the playoffs ESPN's week is a POSTSEASON week (1, 2, ...): typed here it asked BettingPros for week 1 of the regular season. The box stays empty then and BettingPros uses its own current week */
+  if(wk!=='' && !weekInput.value.trim()){ weekInput.value=wk; weekInput.dataset.auto=wk; /* v5.179: remembered, so apiWeekSync can move it when ESPN's week moves */ weekInput.title='Auto-filled from ESPN — overwrite to use a different week'; }
   else weekInput.placeholder='week';
 }
+function apiWeekSync(sport){   /* v5.179 (audit F6): the week box was filled once and never again, so a page left open kept asking for last week. When the box still holds the week this page filled in by itself, it follows ESPN's week (empty in bowl weeks and the playoffs). A week you typed is left alone. */
+  try{ const el=document.getElementById('apiWeek'); if(!el || sport!==document.getElementById('apiSport').value) return; const a=el.dataset.auto; if(a==null || el.value.trim()!==a) return; const w=ldcFillWeek(sport); if(w!==a){ el.value=w; el.dataset.auto=w; } }catch(e){} }
 document.getElementById('apiSport').addEventListener('change',toggleApiWeekFields);
 document.getElementById('apiType').addEventListener('change',toggleApiWeekFields);
 toggleApiWeekFields();
@@ -11827,17 +11859,17 @@ function apiHeaders(){
   let pass=''; try{ pass=localStorage.getItem('mbev.pass')||''; }catch(e){}
   return pass ? {'x-screener-pass':pass} : {};
 }
-async function apiGet(path){
-  const res=await fetch(API_BASE+path, {headers:apiHeaders()});
-  let data=null; try{ data=await res.json(); }catch(e){}
+async function apiGet(path, toMs){   /* v5.179 (second review): toMs = give up after this many ms (only a Board load passes it; every other caller is as before) */
+  const one=async sig=>{ const res=await fetch(API_BASE+path, {headers:apiHeaders(), ...(sig?{signal:sig}:{})}); let data=null; try{ data=await res.json(); }catch(e){} return {res, data}; };
+  const {res, data}=(toMs>0)?await withTO(one, toMs):await one(null);
   if(data && data._meta && data._meta.budget) showBudget(data._meta.budget);
   if(!res.ok){
     if(res.status===401) throw new Error('locked — enter the screener passphrase in Settings → Screener passphrase');
-    const bud=data&&data._meta&&data._meta.budget;
+    const bud=data&&data._meta&&data._meta.budget, hc=(data&&data.hand_cap===true)?{handCap:true}:{};   /* v5.179 (second review, R2-2): the Worker refused the press under its hand cap, so no BettingPros call was made (loadApi reads this mark) */
     if(res.status===429 && bud && bud.next_free_at)   // v2.63: say when the next call frees up
-      throw new Error(((data&&data.error)||'API limit reached')+' — next call '+fmtCT(bud.next_free_at)+'. Saved boards still work');
+      throw Object.assign(new Error(((data&&data.error)||'API limit reached')+' — next call '+fmtCT(bud.next_free_at)+'. Saved boards still work'), hc);
     const sd=data&&data.schedule_debug;   // v2.67: show what BettingPros' game list sent, so it can be fixed
-    throw new Error(((data&&data.error)||('Worker returned '+res.status))+(sd?' [game list: '+JSON.stringify(sd).slice(0,400)+']':''));
+    throw Object.assign(new Error(((data&&data.error)||('Worker returned '+res.status))+(sd?' [game list: '+JSON.stringify(sd).slice(0,400)+']':'')), hc);
   }
   return data;
 }
@@ -11902,10 +11934,10 @@ async function checkBpSports(){
 }
 document.addEventListener('click', e=>{ if(e.target.closest('#bpSportsCheck')) checkBpSports(); });
 document.addEventListener('change', e=>{ if(e.target && (e.target.id==='defSport')){ save(); _sportPicked=false; pickStartSport(); } });
-async function fetchApiSport(sport, date, booksParam, weekParam, evOnly, fresh){
+async function fetchApiSport(sport, date, booksParam, weekParam, evOnly, fresh, co, toMs){   /* v5.179: co = this one call is cache-only (a saved-load read by the load cycle); toMs = the time limit of a Board load (second review) */
   const dateOrWeek=(WEEK_BASED_SPORTS.includes(sport)&&weekParam)?weekParam:'&date='+encodeURIComponent(date);
   const evParam = evOnly===false ? '&ev_only=0' : '&ev_only=1';
-  return apiGet('/props?sport='+encodeURIComponent(sport)+dateOrWeek+evParam+booksParam+'&pages='+apiPages()+(fresh?'&fresh=1':'')+(window._cacheOnly?'&cache_only=1':''));   // v5.68: cache_only = the Worker's saved loads only, never a BettingPros call
+  return apiGet('/props?sport='+encodeURIComponent(sport)+dateOrWeek+evParam+booksParam+'&pages='+apiPages()+(fresh?'&fresh=1':'')+((window._cacheOnly||co)?'&cache_only=1':''), toMs);   // v5.68: cache_only = the Worker's saved loads only, never a BettingPros call
 }
 let lastBudget=null;
 function fmtCT(iso){ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'}); }
@@ -12539,8 +12571,8 @@ document.addEventListener('click',e=>{
 });
 { const t=document.querySelector('.tab[data-view="v-leagues"]'); if(t) t.addEventListener('click',()=>setTimeout(()=>{ if(Date.now()-LG.at>30*60e3) lgScan(); else lgPaint(); },0)); }
 setTimeout(()=>{ try{ lgPaint(); }catch(e){} },0);
-async function refreshBudget(){
-  try{ const res=await fetch(API_BASE+'/budget',{headers:apiHeaders()}); if(res.ok){ const b=await res.json(); showBudget(b); window._bpLeft=b.left; paintSources(); } }catch(e){}
+async function refreshBudget(ms){   /* v5.179 (third review): ms = an optional time limit for the request and its answer; only the load cycle passes one, every other caller is as before */
+  try{ const one=async sig=>{ const res=await fetch(API_BASE+'/budget',{headers:apiHeaders(), ...(sig?{signal:sig}:{})}); return res.ok?{b:await res.json()}:null; }; const got=(ms>0)?await withTO(one, ms):await one(null); if(got){ const b=got.b; showBudget(b); window._bpLeft=b.left; paintSources(); } }catch(e){}
   if(!srcInfo) loadSources();
 }
 const GAMELINE_SPORTS=new Set(['NFL','NBA','NHL','NCAAF','MLB','NCAAB','WNBA']);   // v2.67
@@ -12647,19 +12679,27 @@ async function fetchPinnacleMap(sport, date, weekParam){
     return map;
   }catch(e){ pinnacleCache[cacheKey]={}; return {}; }
 }
-async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ticked under ☰ Several; returns what it says
+/* v5.179 (audit F1; owner 12/14: "check why it didn't make bets today even when armed"): the Board date was set once, when the page opened, and never moved. A page left open past midnight (the Autopilot needs it open) kept asking BettingPros for YESTERDAY's games all of the next day. slateRoll moves the date to today (Central) when it still holds the day this page set by itself; a date you picked is left alone. loadDay is the date a load asks for: never a day before today. */
+function slateRoll(){ try{ const el=document.getElementById('slate'), t=ctDay(Date.now()); if(el && el.value===t) window._slateAuto=t;   /* v5.179 (review F4): a box that shows today follows the calendar again. After ONE hand change of the date the box never moved again, so from the next midnight it named an old day over today’s games. A day you keep in the past or the future is still left alone */ const a=window._slateAuto; if(el && a && el.value===a && a<t){ el.value=t; window._slateAuto=t; return true; } }catch(e){} return false; }
+function loadDay(){ const t=ctDay(Date.now()); try{ slateRoll(); const v=String((document.getElementById('slate')||{}).value||''); return (/^\d{4}-\d{2}-\d{2}$/.test(v) && v>=t)?v:t; }catch(e){ return t; } }
+async function loadApi(fresh, spOver, fill, mk){   // v4.11: spOver = one of the sports ticked under ☰ Several; returns what it says   /* v5.179 (review F3): mk = the load cycle's own mark for THIS call ({free:false}); see below */
+  /* v5.179: fill = a saved-load read by the load cycle (ldcFill). It asks only for what the Worker has ALREADY saved (cache_only: never a BettingPros call), leaves the Load button and its status line alone, does not change which Board you are looking at, and puts the answer on the Board only when it is newer than this sport's rows already there (and at most 3 hours old). */
   fresh = fresh===true;
-  const btn=document.getElementById('loadApi'), status=document.getElementById('apiStatus');
-  const sport=spOver||document.getElementById('apiSport').value, type=document.getElementById('apiType').value;
+  /* v5.179 (audit F2): mk.free is set to true below only when THIS call is known to have spent no BettingPros call (skipped, or answered from the Worker’s saved copy). (review F3) It was one page-wide flag that every Load wrote, so a Several, Scout or Load-anyway call answered from a saved copy while the cycle’s own press was still pulling BettingPros marked that paid press free. The mark now belongs to the call that made it */
+  const co=!!(window._cacheOnly || fill);   /* v5.179 */
+  const btn=fill?{textContent:'',disabled:false}:document.getElementById('loadApi'), status=fill?{textContent:'',innerHTML:''}:document.getElementById('apiStatus');
+  const sport=spOver||document.getElementById('apiSport').value, type=fill?'props':document.getElementById('apiType').value;   /* v5.179: a saved-load read is always the props (the menu may be on a game line) */
   // v3.12: 24/7 — no game in the next 24 hours → don't spend calls (ESPN knows; sports ESPN doesn't cover always load)
-  { const nx=sportNext[sport], anyway=window._loadAnyway===sport; window._loadAnyway=null;
-    if(!anyway && !window._cacheOnly && (nx===null || (nx && nx-Date.now()>24*3600e3))){   // v5.68: the free cache-only open has nothing to save by skipping
+  { const nx=sportNext[sport], anyway=!fill && window._loadAnyway===sport; if(!fill) window._loadAnyway=null;
+    if(!anyway && !co && (nx===null || (nx && nx-Date.now()>24*3600e3))){   // v5.68: the free cache-only open has nothing to save by skipping
+      if(mk) mk.free=true;   /* v5.179: nothing is asked, so no call is spent */
       if(spOver) return sport+': no game in the next 24 hours, skipped (no calls)';   // v4.11
       status.innerHTML='No '+esc(sportLabel(sport))+' game in the next 24 hours'+(nx?' (next: '+esc(whenCT(new Date(nx).toISOString()))+')':'')+' — not spending BettingPros calls. <button type="button" class="ghost sm" id="loadAnyway" data-s="'+esc(sport)+'">Load anyway</button>';
       return; } }
-  const was=btn.textContent; btn.textContent='Loading…'; btn.disabled=true; status.textContent='';
+  if(!fill){ loadApi.n=(loadApi.n||0)+1; loadApi.at=Date.now(); if(!/Loading/.test(btn.textContent||'')) loadApi.was=btn.textContent; }   /* v5.179 (review F2): how many Loads are running, when the last one began, and the button's own words. Two Loads that overlapped (a hand press while the cycle pressed) left the button reading Loading… for the life of the page, because the second one put back the words it found */
+  const was=fill?'':(loadApi.was||'Load'); btn.textContent='Loading…'; btn.disabled=true; status.textContent='';
   try{
-    const date=document.getElementById('slate').value;
+    const boxDay=loadDay(), today=ctDay(Date.now()), date=fill?today:boxDay;   /* v5.179 (audit F1): never a day before today. (second review, R2-8) a saved-load read always asks for TODAY: with the date box left on a later day it asked for that day for every sport with games, took today’s rows off the Board and had the Worker repeat those loads */
     const booksTyped=document.getElementById('books').value.split(',').map(s=>s.trim()).filter(Boolean);
     const bookIds=[...new Set(booksTyped.flatMap(name=>{
       if(isPredBook(name)){ const n=name.toLowerCase(); return /draftkings|^dk\b/.test(n)?[74]:/underdog/.test(n)?[76]:[]; }   // v3.25: sportsbooks and Predictions apps kept apart   // v4.05: BettingPros does carry DraftKings Predictions (74) and Underdog Predict (76); FanDuel Predicts it does not
@@ -12668,13 +12708,15 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
     }))];
     const unmatchedBooks=booksTyped.filter(name=>!isPredBook(name) && !Object.keys(BOOK_IDS).some(k=>name.toLowerCase().includes(k)));
     const booksParam='&bp_books='+encodeURIComponent(bookIds.join(','));
-    let rows=[], data, msg;
+    let rows=[], data, msg, byDay='';   /* v5.179 (second review, R2-8): byDay = the day this load was asked for (empty for a load by week and for game lines, which carry no day) */
 
     if(type==='props'){
       const seasonVal=document.getElementById('apiSeason').value.trim();
-      const weekVal=document.getElementById('apiWeek').value.trim();
+      if(WEEK_BASED_SPORTS.includes(sport)){ try{ await espnWeekLearn(sport); }catch(e){} apiWeekSync(sport); }   /* v5.179 (audit F6): ESPN's week is fresh before it is asked for */
+      const weekVal=(sport!==document.getElementById('apiSport').value)?ldcFillWeek(sport):document.getElementById('apiWeek').value.trim();   /* v5.179: a sport that is not the one in the menu (a saved-load read, or one ticked under Several) uses ESPN's own week for THAT sport, not the week box (which belongs to the menu's sport: NCAAF was asked for the NFL's week) */
       const weekParam=(seasonVal&&weekVal)?('&bp_season='+encodeURIComponent(seasonVal)+'&bp_week='+encodeURIComponent(weekVal)):null;
-      data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh);
+      byDay=(WEEK_BASED_SPORTS.includes(sport)&&weekParam)?'':date;   /* v5.179 (second review, R2-8): the same test fetchApiSport uses to send a week or a date */
+      data=await fetchApiSport(sport,date,booksParam,weekParam,true,fresh,co,120000);   /* v5.179: + co */   /* v5.179 (second review): + a 2-minute limit. A Board load whose request never answered kept the count of running Loads at 1 for the life of the page: the Load button stayed on Loading… and could not be pressed, and a cycle press or a saved-load read that hung stopped the whole all-day cycle. It now ends as a failed load after 2 minutes (the same 2 minutes after which a Load stops counting as running) */
       rows=(data.props||[]).map(p=>apiRowToInternal(p,sport)).filter(Boolean);
       const d=data.debug||{};
       msg=rows.length ? 'Loaded '+rows.length+' '+sport+' props'
@@ -12688,7 +12730,7 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
       const typeName={moneyline:'moneylines',spread:'spreads',total:'totals'}[type];
       // v2.67: every sport with game-line IDs (soccer on hold: 3-way moneyline, many leagues)
       if(!GAMELINE_SPORTS.has(sport)) throw new Error(sport==='SOCCER' ? 'Soccer game lines from BettingPros come next (one 3-call look at their soccer markets first). For soccer lines now: Sources → Sportsbook API or The Odds API' : typeName[0].toUpperCase()+typeName.slice(1)+' aren\'t set up for '+sport+' yet');
-      data=await apiGet('/'+type+'?sport='+encodeURIComponent(sport)+booksParam+(fresh?'&fresh=1':'')+(window._cacheOnly?'&cache_only=1':''));   // v5.68
+      data=await apiGet('/'+type+'?sport='+encodeURIComponent(sport)+booksParam+(fresh?'&fresh=1':'')+(co?'&cache_only=1':''), 120000);   // v5.68   /* v5.179: co */   /* v5.179 (second review): + the same 2-minute limit */
       rows=gameRowsToInternal(data, type, sport);
       msg = rows.length ? 'Loaded '+rows.length+' '+sport+' '+typeName+' (best price per side across your books)'
                         : (data.note || '0 '+sport+' '+type+' lines right now');
@@ -12696,13 +12738,15 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
     }
 
     const meta=data._meta||{};
-    if(window._cacheOnly && meta.cache_only_empty){ status.textContent='The Worker has nothing saved for '+sport+' '+type+' yet. Press Load once and it will keep it fresh by itself.'; return status.textContent; }   // v5.68: an empty answer never replaces what is on the Board
+    if(mk && !fill && meta.from_cache && (!meta.stale || meta.hand_cap===true)) mk.free=true;   /* v5.179 (audit F2): the Worker answered from its own saved copy, so BettingPros was not called */   /* v5.179 (second review, R2-2): the same when the Worker held the press back under its hand cap (your calls for today are used; the rest are kept for its own loads): it shows the saved copy and calls nobody, so the press is not counted */
+    if(co && meta.cache_only_empty){ status.textContent='The Worker has nothing saved for '+sport+' '+type+' yet. Press Load once and it will keep it fresh by itself.'; return status.textContent; }   // v5.68: an empty answer never replaces what is on the Board
+    if(fill){ const sk='api:'+sport+':'+type, later=String((loadApi.day||{})[sk]||'')>today && lastRows.some(r=>r && r.src===sk); if(later && (boxDay>today || !rows.length)){ if(boxDay>today) fill.held=true; return ''; }   /* v5.179 (second review, R2-8): this sport’s rows were loaded by hand for a LATER day. While the date box still shows a later day they are left alone (you are looking at them). Once the box is back on today they are another day’s rows, so today’s saved answer goes on the Board whatever its time (before, their newer load time kept today’s answer off until the Worker pulled again, up to 3 hours); an empty answer for today takes nothing off */ const have=later?0:lastRows.reduce((m,r)=>(r && r.src===sk)?Math.max(m, caLoadAt(r)):m, 0); if(!ldcFillFresh(meta.fetched_at, have, Date.now())) return ''; if(!rows.length){ const f0=Date.parse(meta.fetched_at)||0, M=(loadApi.fill0=loadApi.fill0||{}); if((M[sk]||0)>=f0) return ''; M[sk]=f0; }   /* v5.179 (review of the fixes): a saved answer with NO rows left nothing on the Board to compare its time with, so the same empty answer counted as new at every read: a load-log line, a redraw and a Board save every 10 minutes for that sport. An empty answer is now taken once; a later one (a newer fetch time) is taken again */ fill.n=rows.length; }   /* v5.179: a saved-load read puts an answer on the Board only when it is newer than this sport's rows already there and at most 3 hours old (the Autopilot sends nothing older); the same answer is never merged twice, so a row keeps its live price and its Novig quote */
     if(meta.stale) msg+=' · ⚠ Saved copy from '+fmtSaved(meta.fetched_at)+' — '+(meta.stale_reason||'API unavailable');
     else if(meta.from_cache) msg+=' · from cache ('+Math.max(0,Math.round((Date.now()-new Date(meta.fetched_at))/60000))+' min old, no API calls used)';
     if(unmatchedBooks.length) msg+=' (Not recognized for the API filter: '+unmatchedBooks.join(', ')+')';
     status.textContent=msg;
 
-    mergeRows('api:'+sport+':'+type, rows, (meta.from_cache||meta.stale)?(Date.parse(meta.fetched_at)?new Date(Date.parse(meta.fetched_at)).toISOString():'unknown'):undefined); if(boardSrc!=='api') showBoardSrc('api');   // v4.61: a cached answer keeps the time BettingPros was read
+    mergeRows('api:'+sport+':'+type, rows, (meta.from_cache||meta.stale)?(Date.parse(meta.fetched_at)?new Date(Date.parse(meta.fetched_at)).toISOString():'unknown'):undefined); (loadApi.day=loadApi.day||{})['api:'+sport+':'+type]=byDay; /* v5.179 (second review, R2-8): the day these rows were asked for, kept for this page only */ if(boardSrc!=='api' && !fill) showBoardSrc('api');   // v4.61: a cached answer keeps the time BettingPros was read   /* v5.179: a saved-load read does not change which Board you are looking at */
     document.getElementById('savedNote').textContent='';
     const c=cfgRead(); render(audit(lastRows,c),c); save(); autoSaveBoard();
     try{ scAlertCheck(); }catch(e){}   // v5.18: 🔔 a new approved bet (a label only; not while a Scout is running: it checks once at its end)
@@ -12713,9 +12757,12 @@ async function loadApi(fresh, spOver){   // v4.11: spOver = one of the sports ti
       });
     }
   }catch(e){
+    if(mk && !fill && e && e.handCap===true) mk.free=true;   /* v5.179 (second review, R2-2): refused under the Worker's hand cap = no call spent */
+    if(fill) fill.err=String((e && e.message)||'').split(' — ')[0].replace(/\s+/g,' ').trim().slice(0,60)||'no reason given';   /* v5.179 (third review): a saved-load read that fails hands its reason to the cycle line. Before, the reason went only to a stand-in status nobody sees and the cycle line went on saying the sport was read: a locked passphrase or a Worker that was down looked like a normal day */
     status.textContent='Load failed: '+e.message+(lastRows.length?' — your last board is still shown.':'');
   }finally{
-    btn.textContent=was; btn.disabled=false;
+    if(!fill) loadApi.n=Math.max(0,(loadApi.n||1)-1);   /* v5.179 (review F2) */
+    if(fill || !loadApi.n){ btn.textContent=was; btn.disabled=false; }   /* the button goes back to its own words when the LAST running Load ends */
   }
   return status.textContent;   // v4.11
 }
@@ -13172,7 +13219,8 @@ const Z1={shrink:'0.5', mWeight:'0.35'};
 function z1Ok(id){ const e=document.getElementById(id); const v=e?String(e.value).trim():''; const n=Number(v); return v!=='' && isFinite(n) && n>=0 && n<=1; }
 function z1Note(id, bad){ const e=document.getElementById(id); if(!e) return; let m=document.getElementById(id+'Z1'); if(!m){ m=document.createElement('div'); m.id=id+'Z1'; m.className='meta z1-bad'; m.setAttribute('role','alert'); e.insertAdjacentElement('afterend',m); } m.textContent=bad?'Must be between 0 and 1 (for example '+Z1[id]+'). Not saved: the app keeps '+Z1[id]+'.':''; e.setAttribute('aria-invalid', bad?'true':'false'); }
 function z1Init(){ let fixed=false; Object.keys(Z1).forEach(id=>{ const e=document.getElementById(id); if(z1Ok(id)){ Z1[id]=String(e.value).trim(); z1Note(id,false); } else { const was=String(e.value).trim(); e.value=Z1[id]; fixed=true; z1Note(id,false); const m=document.getElementById(id+'Z1'); if(m) m.textContent='It was '+(was||'empty')+', outside 0 to 1, so it was put back to '+Z1[id]+'.'; } }); if(fixed){ refresh(); save(); renderDays(); } }   /* v5.167: a saved value outside 0 to 1 is never used: the default goes back in and the box says what it was */
-NUMS.forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(Z1[id]!=null){ if(!z1Ok(id)){ z1Note(id,true); return; } Z1[id]=String(document.getElementById(id).value).trim(); z1Note(id,false); } refresh(); manual(); save(); renderDays(); }));   // v5.167: Z1 boxes save only a value from 0 to 1
+NUMS.forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(Z1[id]!=null){ if(!z1Ok(id)){ z1Note(id,true); return; } Z1[id]=String(document.getElementById(id).value).trim(); z1Note(id,false); } mbTyping(id); /* v5.179: a money box that holds nothing usable says so; the last good value stays in use and is what save writes */ refresh(); manual(); save(); renderDays(); }));   // v5.167: Z1 boxes save only a value from 0 to 1
+Object.keys(mbSpec()).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(mbOk(id, document.getElementById(id).value)){ mbGood(id,true); mbNote(id,''); return; } if(mbGuard()){ refresh(); save(); renderDays(); } }));   // v5.179: leaving a money box with a good value makes it the last good one; with a bad one the last good goes back and the box says so
 Object.keys(Z1).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ if(!z1Ok(id)){ document.getElementById(id).value=Z1[id]; z1Note(id,false); refresh(); save(); renderDays(); } }));   // v5.167: leaving the box with a bad value puts the last good one back
 setTimeout(z1Init,1500);
 document.getElementById('bank').addEventListener('input', bankStakesPaint); bankStakesPaint();   // v5.168: Smallest and Largest bet follow the bankroll as you type it
@@ -14166,6 +14214,7 @@ function save(){
     const o={};
     KEYS.forEach(k=>o[k]=document.getElementById(k).value);
     try{ const g=oddsGood(o.oMin,o.oMax); o.oMin=String(g[0]); o.oMax=String(g[1]); Object.keys(Z1).forEach(id=>{ if(!z1Ok(id)) o[id]=Z1[id]; }); }catch(e){}   /* v5.168: a bad odds range or haircut is never saved, synced or sent: the last good value goes in its place (the boxes are not touched while you type; they are put back when you leave them) */
+    try{ Object.keys(mbSpec()).forEach(id=>{ if(!mbOk(id,o[id])){ const g=mbLast(id); o[id]=g!=null?String(g):''; } }); }catch(e){}   /* v5.179: the same for the other money boxes; a bankroll or Kelly that was never good is saved empty, never as a guess */
     CHECKS.forEach(k=>o[k]=document.getElementById(k).checked);
     o.cfgVer=5.89;
     cfgSaveFailNote(!lsSafeSet('mbev.cfg',JSON.stringify(o)));   // v5.25 (ENG-1): the safe save, and a note when it fails (was silent)
@@ -14232,7 +14281,10 @@ function loadCfg(){
 (function initDate(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   document.getElementById('slate').value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  window._slateAuto=document.getElementById('slate').value;   /* v5.179: the day this page set by itself (slateRoll) */
 })();
+setInterval(()=>{ try{ if(slateRoll() && !boardEditorOpen()) rerenderWithFilters(); }catch(e){} }, 60000);   /* v5.179 (audit F1): past midnight the Board date follows the calendar, as a page opened today would */
+document.addEventListener('change', e=>{ try{ const t=e.target; if(t && t.id==='slate'){ window._ldcFillAt=0; if(t.value!==ctDay(Date.now())) window._slateAuto=''; /* v5.179 (second review, R2-6): a day you pick by hand is no longer the day this page set by itself. An old mark could move the box off a PAST day picked on purpose (the Board date is part of a logged bet’s date and keys); a box put back on today is marked again by slateRoll and follows the calendar as before */ } }catch(_){} });   /* v5.179 (second review, R2-8): a hand change of the Board date lets the saved-load read run at the next minute instead of waiting out its 10 minutes, so today’s saved rows are back soon after the date is */
 SW_IDS.concat(SW_CHECKS).forEach(id=>document.getElementById(id).addEventListener('change',()=>{ saveSweet(); rerenderWithFilters(); }));
 loadSweet(); loadParlays();
 loadCfg(); loadLog(); try{ const raw0=localStorage.getItem('mbev.log'); if(raw0 && raw0.slice(0,3)!=='z1:' && raw0.length>=400000 && Array.isArray(logged) && logged.length && JSON.stringify(logged)===raw0){ const pk0=lsPack(raw0); if(pk0!==raw0) localStorage.setItem('mbev.log', pk0); } }catch(e){}   /* v5.34: a big plain log is packed once when the page opens (only if what was read equals what is stored), so the space comes back now, not at the next bet */ manual(); render([],cfgRead()); renderLog(); renderPerf();
@@ -15571,9 +15623,10 @@ async function quoteFor(obj, bookName, fresh, extra){   /* v5.31: fresh=true ski
   const X=extra&&typeof extra==='object'?extra:null, xd={}; if(X) Object.keys(X).forEach(k=>{ if(k!=='toMs' && k!=='prefill') xd[k]=X[k]; });
   const dIn=Object.assign({}, obj, {book:bookName, id:'q:'+(obj.id||obj.key||obj.idx)+':'+bookName});
   let d=(X && X.prefill && !X.forOrder)?liveDescPrefill(dIn):liveDesc(dIn); if(!d) return null; if(d.fromRow){ d=Object.assign({}, d, {unique:true}); delete d.fromRow; }   /* v5.173: a slip opened by hand may be described from the board row (never an order lookup); then unique */ if(X){ d=Object.assign({}, d, xd); if(X.forOrder) d.id=d.id+':ord'; }   /* v5.173 */
-  const old=liveQuotes[d.id]; if(!fresh && old && Date.now()-Date.parse(old.at||0)<60000) return old;
+  let sg=''; if(X && X.forOrder){ try{ sg=JSON.stringify(Object.assign({}, d, {id:''})); }catch(e){ sg=''; } }   /* v5.179 (audit GATE-10, MONEY path): the saved answer is filed under the row's PLACE on the Board (q:row12:Novig:ord), and places shift whenever a source reloads, so for up to 60 seconds a row could be handed the Novig market of the row that stood there before. A lookup that can lead to an order now reuses a saved answer only when it was asked for the very same bet (the whole description, apart from the id) */
+  const old=liveQuotes[d.id]; if(!fresh && old && (!sg || old._sg===sg) && Date.now()-Date.parse(old.at||0)<60000) return old;
   const one=async sig=>{ const res=await fetch(API_BASE+'/live?bets='+encodeURIComponent(JSON.stringify([d])), {headers:apiHeaders(), ...(sig?{signal:sig}:{})});
-  const j=await res.json(); const q=j&&j.results&&j.results[d.id]; if(q) liveQuotes[d.id]=q; return q||null; };
+  const j=await res.json(); const q=j&&j.results&&j.results[d.id]; if(q){ if(sg){ try{ Object.defineProperty(q, '_sg', {value:sg, enumerable:false, configurable:true}); }catch(e){} } liveQuotes[d.id]=q; } return q||null; };
   return (X && X.toMs>0) ? withTO(one, X.toMs) : one(null);   /* v5.173: the time limit only when asked */
 }
 /* v2.92: the most you can pay and still clear the EV floor after that book's fee (net EV falls as the price rises) */
@@ -16376,7 +16429,7 @@ async function apFetch1(path, method, body, sig){ const res=await fetch(API_BASE
 /* v5.173 (review of v5.172: a request that never answers kept Place it for me locked for good): run(signal) under a time limit. Past ms it is aborted and the promise is refused with an Error whose .timeout is true. Hoisted. */
 function withTO(run, ms){ let ac=null; try{ ac=(typeof AbortController!=='undefined')?new AbortController():null; }catch(e){ ac=null; } let tm=null; const to=new Promise((_,no)=>{ tm=setTimeout(()=>{ try{ if(ac) ac.abort(); }catch(e){} const er=new Error('no answer in '+Math.round(ms/1000)+' s'); er.timeout=true; no(er); }, ms); });
   return Promise.race([Promise.resolve().then(()=>run(ac?ac.signal:null)), to]).then(v=>{ clearTimeout(tm); return v; }, er=>{ clearTimeout(tm); if(ac && ac.signal && ac.signal.aborted && !(er && er.timeout)){ const e2=new Error('no answer in '+Math.round(ms/1000)+' s'); e2.timeout=true; throw e2; } throw er; }); }
-async function apStatusLoad(force){ if(!force && apStatus && Date.now()-apAt<45000) return apStatus; if(!(typeof SY!=='undefined' && SY.on && SY.key)) return null; let r=null; try{ r=await apFetch('/autobet/status'); }catch(e){ return null; } if(r && r.j && r.j.ok){ apStatus=r.j; apAt=Date.now(); try{ window._acW={orders:Array.isArray(r.j.orders)?r.j.orders:[], at:apAt, autoCap:(r.j.autoCap && typeof r.j.autoCap==='object' && !Array.isArray(r.j.autoCap))?r.j.autoCap:null, day:(typeof r.j.day==='string')?r.j.day:null};   /* v5.141 (re-review nit 2): + the Worker day */ }catch(_){} try{ acPaint(); }catch(_){} return r.j; }   /* v5.141 (re-review N1): + the Worker cap, and the cap box repainted on each status read */ return null; }   // v5.141: the last order record read is kept for the daily cap count (apStatus is cleared after each send)
+async function apStatusLoad(force, ms){ if(!force && apStatus && Date.now()-apAt<45000) return apStatus; if(!(typeof SY!=='undefined' && SY.on && SY.key)) return null; let r=null; try{ r=await apFetch('/autobet/status', undefined, undefined, ms); /* v5.179 (third review): ms = an optional time limit; only the load cycle passes one, every other caller is as before */ }catch(e){ return null; } if(r && r.j && r.j.ok){ apStatus=r.j; apAt=Date.now(); try{ window._acW={orders:Array.isArray(r.j.orders)?r.j.orders:[], at:apAt, autoCap:(r.j.autoCap && typeof r.j.autoCap==='object' && !Array.isArray(r.j.autoCap))?r.j.autoCap:null, day:(typeof r.j.day==='string')?r.j.day:null};   /* v5.141 (re-review nit 2): + the Worker day */ }catch(_){} try{ acPaint(); }catch(_){} return r.j; }   /* v5.141 (re-review N1): + the Worker cap, and the cap box repainted on each status read */ return null; }   // v5.141: the last order record read is kept for the daily cap count (apStatus is cleared after each send)
 /* v5.133: the Worker's order list is read only when a Novig fill still has no proven system, at most once per 10 minutes, and each order number is looked up once per page load. */
 var _apOrdSeen=new Set(), _apOrdTry=0;
 async function apOrdersLoad(){ try{ if(!(typeof SY!=='undefined' && SY.on && SY.key)) return false; const r=await apFetch('/autobet/orders'); if(r && r.j && r.j.ok && Array.isArray(r.j.orders)){ apOrdersAll=r.j.orders; window._apOrdAt=Date.now(); /* v5.141: when it was read, for the daily cap count */ return true; } }catch(e){} return false; }   /* an old Worker answers 404: apOrdersAll stays null and the status list alone is used */
@@ -16441,7 +16494,7 @@ function acCapPush(){ if(window._acInFlight && Date.now()-window._acInFlight<120
     else window._acErr='Could not send the cap to the Worker ('+String((r&&r.j&&r.j.error)||('status '+(r&&r.status))).slice(0,80)+'); it is tried again each minute.';
     try{ acPaint(); }catch(_){}
     { const nb=acCapBody(); if(window._acAgain || (nb && JSON.stringify(nb.autoCap)!==sentS && !window._acErr)){ window._acAgain=false; await acCapPush(); } } })(); return window._acP; }   /* v5.141 (re-review 3, lost update): the flag stays until the answered value is the saved one; if the saved cap changed while this request was out, it is sent again at once. v5.141 (re-review 3, blocker): a 400 clears the flag and drops the refused cap (no silent loop); any other failure keeps the flag and says so; every outcome is shown in the cap line. v5.141 (re-review 4): only the newest request started (sequence number) acts on its answer */
-function acErrHtml(){ return (window._acErr?' <b>'+esc(window._acErr)+'</b>':'')+(window._caSErr?' <b>Your settings did not reach the Worker: '+esc(window._caSErr)+'</b> (tried again each minute).':''); }   /* v5.141 (re-review 3) */
+function acErrHtml(){ return (window._acErr?' <b>'+esc(window._acErr)+'</b>':'')+(window._caSErr?' <b>Your settings did not reach the Worker: '+esc(window._caSErr)+'</b> (tried again each minute).':'')+(window._caPErr?' <b>Your pick list did not reach the Worker: '+esc(window._caPErr)+'</b> (tried again each minute; the Autopilot sends nothing from a list over 3 hours old).':''); }   /* v5.141 (re-review 3) */   /* v5.179: + the pick list */
 function acDirty(){ try{ return localStorage.getItem('mbev.autoCapDirty')==='1'; }catch(e){ return false; } }   /* v5.141 (re-review N1-b): 1 = the cap box or a tick was changed here and the Worker has not confirmed it yet */
 function acCfg(){ { if(!(acSavedCap() && acDirty())){ const w=acWorkerCap(); if(w) return {cap:w.cap, ap:w.ap}; } }   /* v5.141 (re-review N1, N1-b): unless a change made here is waiting for the Worker, the box shows and follows the Worker cap (read in the last 5 minutes), without saving it here, so it is never pushed back as new; with no fresh Worker cap, the cap last saved here (if any) is used on this screen only */ let c=null; try{ c=JSON.parse(localStorage.getItem('mbev.autoCap')||'null'); }catch(e){ c=null; } if(!c || typeof c!=='object' || Array.isArray(c)) c={}; const n=(typeof c.cap==='number' && isFinite(c.cap))?Math.floor(c.cap):0; return {cap:n>0?Math.min(200,n):0, ap:c.ap!==false}; }   /* v5.168: no hf */   /* v5.141: the saved cap counts only as a number (a string, null, an array or a bad save = no cap); the most is 200, as the Worker accepts */
 function acSysOf(x){ return (x && (x.system==='handsfree'||x.system==='autopilot'))?x.system:(/^hf:/.test(String((x&&x.key)||''))?'handsfree':'autopilot'); }   /* v5.141: the same rule the Worker uses (its system, else the hf: key) */
@@ -16566,10 +16619,12 @@ async function apSend(r, opt){   /* one order request for one approved pick (the
 /* v5.168 (owner 2026-12-09: two days with no bets and the screen said nothing): when bets clear the screens and have a stake but NONE is approved, a red line says how many and why, in the row's own words. Silent when something is approved or nothing clears. Display only. Hoisted. */
 function noApprPaint(rows){ const pv=(typeof boardSrc!=='undefined' && boardSrc==='paste'); let el=document.getElementById('noApprNote'); const R=(rows||[]).filter(r=>r && (pv?isPasteRow(r):!isPasteRow(r)));
   const cand=R.filter(r=>r.pass && r.stake>0 && !r.prior && !r.waitOrder && !r.removed && scAhead(r)); const ok=R.filter(r=>{ try{ return scApproved(r); }catch(e){ return false; } });
-  if(!cand.length || ok.length){ if(el) el.hidden=true; return; }
+  const mm=mbMissing();   /* v5.179: a Bankroll or Kelly box that never held a real amount sizes no bet at all: said here, where the bets would be */
+  if(!mm.length && (!cand.length || ok.length)){ if(el) el.hidden=true; return; }
   const T={}; cand.forEach(r=>{ const w=apWhyNot(r); T[w]=(T[w]||0)+1; }); const top=Object.entries(T).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[1]+' × '+x[0]).join(' · ');
   if(!el){ el=document.createElement('div'); el.id='noApprNote'; el.className='meta z1-bad'; el.setAttribute('role','alert'); const pc=document.getElementById('placeCards'); if(pc && pc.parentNode) pc.parentNode.insertBefore(el,pc); else return; }
-  el.hidden=false; el.textContent='✗ '+cand.length+' bet'+(cand.length===1?'':'s')+' clear your screens but none is APPROVED, so the Autopilot places nothing: '+top+'.'; }
+  el.hidden=false; el.textContent=mm.length ? '✗ No bet is sized: the '+mm.map(id=>id==='bank'?'Bankroll $':'Kelly fraction').join(' and the ')+(mm.length>1?' boxes hold':' box holds')+' no usable number. Type '+(mm.length>1?'them':'it')+' on the 🧠 Brain tab, under Stake sizing.' : '✗ '+cand.length+' bet'+(cand.length===1?'':'s')+' clear your screens but none is APPROVED, so the Autopilot places nothing: '+top+'.'; }
+function mbMissing(){ try{ return ['bank','kelly'].filter(id=>{ const e=document.getElementById(id); return !!e && !mbOk(id,e.value) && mbLast(id)==null; }); }catch(e){ return []; } }   /* v5.179: the two boxes that are never guessed, when they hold nothing usable and never did */
 function apWhyNot(r){ try{
   if(!scAhead(r)) return 'the game has started or is too close';
   if(r.prior) return 'you already bet it';
@@ -16721,7 +16776,7 @@ function ldcStateRead(now){ let raw=null; try{ raw=localStorage.getItem('mbev.lo
 function ldcStateSave(s){ try{ localStorage.setItem('mbev.loadCycle.state', JSON.stringify(s)); }catch(e){} }
 function ldcLeft(){ let sb=null; try{ const q=JSON.parse(localStorage.getItem('mbev.sbq')||'null'); if(q && q.utc===ldcUtcDay(Date.now()) && isFinite(+q.left)) sb=+q.left; }catch(e){} const pl=window._ldcPl; return {bettingpros:(window._bpLeft!=null && isFinite(+window._bpLeft))?+window._bpLeft:null, sbapi:sb, propline:(pl && Date.now()-pl.at<10*60e3 && pl.day===ldcUtcDay(Date.now()))?pl.left:null}; }   /* v5.139: Sportsbook API's left counts only from the same UTC day; PropLine's is the Worker's cap minus its count (requests) */
 function ldcCost(){ let p=2; try{ p=apiPages(); }catch(e){} return {bettingpros:p, propline:PLB_SPORTS.length}; }
-async function ldcPlRead(){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const pl=window._ldcPl; if(pl && Date.now()-pl.at<2*60e3) return; const r=await apFetch('/propline/board/cap'); if(r && r.j && r.j.ok && isFinite(+r.j.cap) && isFinite(+r.j.usedToday)) window._ldcPl={at:Date.now(), day:ldcUtcDay(Date.now()), left:Math.max(0,+r.j.cap-+r.j.usedToday), cap:+r.j.cap, used:+r.j.usedToday}; }catch(e){} }
+async function ldcPlRead(){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const pl=window._ldcPl; if(pl && Date.now()-pl.at<2*60e3) return; const r=await apFetch('/propline/board/cap', undefined, undefined, LDC_STEP_MS); /* v5.179 (third review): a time limit, see LDC_STEP_MS */ if(r && r.j && r.j.ok && isFinite(+r.j.cap) && isFinite(+r.j.usedToday)) window._ldcPl={at:Date.now(), day:ldcUtcDay(Date.now()), left:Math.max(0,+r.j.cap-+r.j.usedToday), cap:+r.j.cap, used:+r.j.usedToday}; }catch(e){} }
 function ldcBusy(){ const dis=id=>{ const b=document.getElementById(id); return !!(b && b.disabled); }; return !!(boardEditorOpen() || logEditorOpen() || _alBusy || window._apBusy || dis('shopBtn') || dis('sbLoad') || dis('plbLoad')); }
 function ldcRowsOf(src){ const L=(typeof lastRows!=='undefined' && lastRows)?lastRows:[], mine=src==='propline'?(r=>/^api:propline:/.test(r.src||'')):src==='sbapi'?(r=>r.src==='api:sbapi:ev'):src==='bettingpros'?(r=>/^api:/.test(r.src||'') && !/^api:(propline|sbapi|duet):/.test(r.src||'') /* v5.171: rows read from the site are not BettingPros API rows */):(r=>true); const list=L.filter(r=>r && mine(r)); let ap=0; list.forEach(r=>{ try{ if(scApproved(r)) ap++; }catch(e){} }); return {rows:list.length, approved:ap}; }
 function ldcLogBody(source, rows, approved, note, now, betsPlaced){ const i=(x,hi)=>Math.max(0,Math.min(hi,Math.floor(+x)||0)), b={at:Math.floor(now), source:LDC_ORDER.indexOf(source)>=0?source:'other', rows:i(rows,1e6), approved:i(approved,1e6), by:'page'}; if(betsPlaced!=null) b.betsPlaced=i(betsPlaced,1e5); if(note) b.note=String(note).slice(0,120); return b; }
@@ -16731,27 +16786,44 @@ function ldcShadowRows(rows, now, seen, cE, cG, isBet){ const out=[], keys=[], i
     out.push({key, at:Math.floor(now), sport:cut(r.sport), who:cut(r.name), side:cut(r.side), kind:cut(r.kind||r.market), line:(r.line==null||r.line===''||r.line===false)?null:num(+r.line), book:cut(r.book), odds:(r.offeredProb>0 && r.offeredProb<1)?num(americanOf(r.offeredProb)):null, net:num(r.net), gap:(r.fairProb!=null && r.mktProb!=null)?num(+(r.fairProb-r.mktProb).toFixed(4)):null, stake:num(r.stake), rule}); keys.push(key); }catch(e){} }); return {rows:out, keys:keys}; }
 function ldcSeenRead(now){ let o={}; try{ o=JSON.parse(localStorage.getItem('mbev.loadCycle.shadow')||'{}')||{}; }catch(e){ o={}; } if(o.day!==ldcUtcDay(now) || typeof o.keys!=='object' || !o.keys) o={day:ldcUtcDay(now), keys:{}}; return o; }
 async function ldcShadowPush(now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; if(window._apBusy){ window._ldcShadowPending=true; return; } window._ldcShadowPending=false;   /* v5.139: while the Autopilot is looking it may bet a row a moment from now: wait for the next tick */ const seen=ldcSeenRead(now), cE=(parseFloat((document.getElementById('swOutlier')||{}).value)||15)/100, cG=(parseFloat((document.getElementById('swGap')||{}).value)||8)/100, sent=autoSentGet(), P=ldcShadowRows(lastRows, now, seen.keys, cE, cG, r=>!!sent.keys[pxKey(r)]); if(!P.rows.length) return;
-    const r=await apFetch('/outliers/shadow','POST',{rows:P.rows}); if(r && r.j && r.j.ok){ P.keys.forEach(k=>{ seen.keys[k]=1; }); const ks=Object.keys(seen.keys); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>{ delete seen.keys[k]; }); try{ localStorage.setItem('mbev.loadCycle.shadow', JSON.stringify(seen)); }catch(e){} } }catch(e){} }
-async function ldcLogPush(source, note, now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const c=ldcRowsOf(source); await apFetch('/loads/log','POST',ldcLogBody(source, c.rows, c.approved, note, now)); }catch(e){} }
+    const r=await apFetch('/outliers/shadow','POST',{rows:P.rows}, LDC_STEP_MS); /* v5.179 (third review): a time limit, see LDC_STEP_MS */ if(r && r.j && r.j.ok){ P.keys.forEach(k=>{ seen.keys[k]=1; }); const ks=Object.keys(seen.keys); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>{ delete seen.keys[k]; }); try{ localStorage.setItem('mbev.loadCycle.shadow', JSON.stringify(seen)); }catch(e){} } }catch(e){} }
+async function ldcLogPush(source, note, now){ try{ if(!(typeof SY!=='undefined' && SY && SY.on && SY.key)) return; const c=ldcRowsOf(source); await apFetch('/loads/log','POST',ldcLogBody(source, c.rows, c.approved, note, now), LDC_STEP_MS); /* v5.179 (third review): a time limit, see LDC_STEP_MS */ }catch(e){} }
+/* v5.179 (owner 2026-12-14: "check why it didn't make bets today even when armed"): the cycle pressed Load for ONE sport only, the one showing in the BettingPros menu. On Monday 12/14 that was college basketball from 7 AM, so the hockey, NBA and NFL props the Worker had already saved never reached the Board until a hand press at 6:55 PM (three orders followed within 11 minutes). Now, every 10 minutes while the cycle is running, the tab also reads what the Worker has ALREADY SAVED for every sport with a game in the next 24 hours (cache_only: the Worker never calls BettingPros for it, so the read costs no call and is not counted). (review F1, said plainly:) the Worker remembers every sport asked for, this read included, and reloads each one itself about every 3 hours for 3 days after the last ask, out of its own share of the day’s calls (the day’s 100 minus what is held back; never more). So this read is what keeps hockey, the NBA and the NFL loaded without a hand press, and the calls for that come from the Worker’s share, not from this tab’s count. A saved answer goes on the Board only when it is newer than that sport's rows already there and at most 3 hours old. It changes no decision, no stake and no fee: the rows are judged exactly as after a hand press. Not in dry-run, not with Stop all, not while it is not armed, not in a break window, not while a load or an editor is open. */
+function ldcFillSports(){ try{ return bmOrder().filter(bmSoon); }catch(e){ return []; } }   /* every sport with a game in the next 24 hours, soonest first: the same list as "All with games" under Several */
+function ldcFillWeek(sp){ try{ return (WEEK_BASED_SPORTS.includes(sp) && weekCache[sp]!=null && seasonTypeCache[sp]!==3)?String(weekCache[sp]):''; }catch(e){ return ''; } }   /* ESPN's own week for that sport in the regular season; bowls and playoffs (season type 3) go by date */
+function ldcFillFresh(fetchedAt, have, now){ const f=Date.parse(fetchedAt)||0; return !!f && f<=now+60e3 && now-f<=3*3600e3 && f>(+have||0); }   /* pure: is this saved answer worth putting on the Board? (it has a time, not from the future, at most 3 hours old, newer than the rows already there) */
+function ldcLoadRunning(){ try{ return (loadApi.n||0)>0 && Date.now()-(loadApi.at||0)<120000; }catch(e){ return false; } }   /* v5.179 (review F2): a Load (by hand, Several, a Scout or the cycle) that began under 2 minutes ago is still running. It reads the count, not the button's words: words that stuck on Loading… would have stopped every saved-load read until the page was reloaded, with nothing on screen. A Load that never answers stops counting after 2 minutes */
+function ldcFillOk(c, st, now){ try{ return !!(c && c.on && !c.stop && !c.dry && c.src && c.src.bettingpros && c.src.bettingpros.on /* v5.179 (review F5): BettingPros switched off in the cycle means no BettingPros rows from the cycle, saved ones included */ && st && !st.killed && !(st.requireArm && !st.armed) && !ldcDeadAt(c.dead, ldcCtHour(now)) && !ldcBusy() && !window._scBusy && !window._cacheOnly && !ldcLoadRunning()); }catch(e){ return false; } }   /* the cycle's own gates, plus: not while a hand Load, a Scout or the free open is running */
+function ldcFillHold(){ try{ const c=ldcCfg(); return !!(!c.on || c.stop || c.dry || !(c.src && c.src.bettingpros && c.src.bettingpros.on) || boardEditorOpen() || logEditorOpen() || window._scBusy || window._cacheOnly); }catch(e){ return true; } }   /* v5.179 (review F6): asked between two sports of one read: Stop all, the cycle or BettingPros switched off, an editor you opened or a Scout that began meanwhile ends the round there (a Scout changes the pages box for its own loads, and a read with its pages would ask for a load nobody saved) */
+async function ldcFill(c, st, now){ if(!ldcFillOk(c, st, now) || now-(window._ldcFillAt||0)<10*60e3) return; const list=ldcFillSports(); if(!list.length) return; window._ldcFillAt=now;
+  const menu=(document.getElementById('apiSport')||{}).value||'', got=[], asked=[], held=[], bad=[]; let cut=false;   /* v5.179 (second review, R2-8): held = sports left as loaded by hand for a later day */
+  for(const sp of list){ if(asked.length && ldcFillHold()){ cut=true; break; }   /* v5.179 (review F6) */
+    try{ if(sp!==menu && WEEK_BASED_SPORTS.includes(sp)){ try{ await espnWeekLearn(sp); }catch(e){} if(weekCache[sp]==null) continue; }   /* the week is not known yet: not asked this round (asking by date instead would save the same sport a second way) */
+      const f={n:null}; asked.push(sp); await loadApi(false, sp, f); if(f.n!=null) got.push(sp+' '+f.n); if(f.held) held.push(sp); if(f.err) bad.push({sp:sp, why:f.err}); /* v5.179 (third review): a read that failed, with its reason */ }catch(e){} }
+  if(cut) window._ldcFillAt=0;   /* v5.179 (review F6): a round cut short is not the round: it is tried again at the next minute, once the gates allow */
+  if(!asked.length) return;
+  window._ldcFillLast={at:Date.now(), asked:asked, held:held, bad:bad}; if(got.length){ window._ldcFillGot={at:Date.now(), got:got}; try{ await ldcLogPush('bettingpros', 'saved loads read (no calls): '+got.join(', '), Date.now()); }catch(e){} } ldcPaint(); }
+function ldcFillLine(){ try{ const f=window._ldcFillLast, g=window._ldcFillGot; if(!f) return ''; const bad=Array.isArray(f.bad)?f.bad:[], ok=f.asked.filter(sp=>!bad.some(b=>b.sp===sp)), badTxt=bad.map(b=>b.sp+' ('+b.why+')').join(', ')+' (tried again in 10 minutes; press Load for that sport to see the full reason)';   /* v5.179 (third review): a sport whose read failed is named with its reason, and is not listed as read */
+  return (ok.length?'Saved loads read at '+ldcClock(f.at)+' for '+ok.join(', ')+' (the read uses no call; the Worker keeps these sports loaded from its own daily share)'+(bad.length?' · ⚠ could not be read: '+badTxt:''):'⚠ Saved loads could not be read at '+ldcClock(f.at)+': '+badTxt)+(g?' · last new rows at '+ldcClock(g.at)+': '+g.got.join(', '):'')+((f.held && f.held.length)?' · kept on the later day in the Board date box: '+f.held.join(', ')+' (set the Board date back to today and today’s saved rows return)':''); /* v5.179 (second review, R2-8; third review: the words are true whether you or the cycle loaded that day) */ }catch(e){ return ''; } }
 /* one press: the existing function behind each button (BettingPros: Load, the Sentinels: Send the Sentinels, Sportsbook API: Load, PropLine Books: Load all sports) */
 async function ldcPress(src){ let said='';
-  if(src==='bettingpros') said=String(await loadApi(false)||'');
+  if(src==='bettingpros'){ const mk={free:false}; window._bpFree=false; said=String(await loadApi(false, undefined, undefined, mk)||''); window._bpFree=mk.free===true; }   /* v5.179 (review F3): the cycle reads the mark of its own press only */
   else if(src==='sentinels'){ const sb=document.getElementById('shopBtn'); if(!sb || sb.disabled) return 'the Sentinels were busy'; await shopExchanges(); const m=document.getElementById('shopMsg'); said=m?m.textContent:''; }
   else if(src==='sbapi'){ await loadSbapi(true); const m=document.getElementById('srcMsg'); said=m?m.textContent:''; if(/^✗/.test(said)) said='failed: '+said.slice(1).trim(); }
   else if(src==='propline'){ const books=lsGetJSON('mbev.plb.books',PLB_ON_BY_DEFAULT).filter(k=>PLB_BOOKS.some(b=>b[0]===k)); await loadPlBoard(books.length?books:PLB_ON_BY_DEFAULT); const m=document.getElementById('plbMsg'); let l=null; try{ l=JSON.parse(localStorage.getItem('mbev.plb.last')||'null'); }catch(e){} said=m&&m.textContent?m.textContent:(l?l.rows+' rows':''); }
   return said.replace(/\s+/g,' ').trim().slice(0,80); }
-let _ldcBusy=false, _ldcNote='';
+let _ldcBusy=false, _ldcNote='', LDC_STEP_MS=20000;   /* v5.179 (third review): LDC_STEP_MS = how long one step of the cycle (the Worker status, the calls-left number, the PropLine count, a log line, the outlier list) waits for its answer. A request that never answered (a laptop that slept, a connection dropped with no error) left the whole all-day cycle waiting for the life of the page, with nothing on screen. Past this time the request is ended and the cycle goes on exactly as it does when a request fails */
 async function ldcTick(){ if(_ldcBusy) return; _ldcBusy=true; try{ const c0=ldcCfg(); if(!c0.on || c0.stop){ ldcPaint(); return; }
     if(window._ldcShadowPending && !window._apBusy) await ldcShadowPush(Date.now());
-    const st=await apStatusLoad(false); if(c0.src.bettingpros.on){ try{ await refreshBudget(); }catch(e){} } if(c0.src.propline.on) await ldcPlRead();   /* v5.139: fresh calls-left numbers before every decision */
+    const st=await apStatusLoad(false, LDC_STEP_MS); if(c0.src.bettingpros.on){ try{ await refreshBudget(LDC_STEP_MS); }catch(e){} } if(c0.src.propline.on) await ldcPlRead();   /* v5.139: fresh calls-left numbers before every decision */
     const c=ldcCfg(); if(!c.on || c.stop){ ldcPaint(); return; }   /* read again after the wait: Stop all takes effect at once */
     const now=Date.now(), cost=ldcCost(), d=ldcDue(c, ldcStateRead(now), now, {status:st, left:ldcLeft(), cost, busy:ldcBusy()});
-    if(!d.go){ _ldcNote=d.why; ldcPaint(); return; }
+    if(!d.go){ _ldcNote=d.why; ldcPaint(); try{ await ldcFill(c, st, now); }catch(e){} return; }   /* v5.179: no press is due this minute: read the Worker's saved loads for every sport with games (at most every 10 minutes, no calls) */
     if(d.dry){ _ldcNote='dry-run: would load '+LDC_NAME[d.source]+' now (nothing is pressed or written)'; ldcPaint(); return; }
     const k=cost[d.source]||1, s=ldcStateRead(now); s.n[d.source]=Math.min(LDC_HARD[d.source], s.n[d.source]+k); s.last[d.source]=now; s.pos=(LDC_ORDER.indexOf(d.source)+1)%LDC_ORDER.length; s.words[d.source]='loading'; ldcStateSave(s);   /* counted BEFORE the press: calls for BettingPros, requests for PropLine (down to what was really asked when it ends) */
     try{ apDoing('Load cycle: pressing '+LDC_NAME[d.source]); }catch(e){}
     let said=''; try{ said=await ldcPress(d.source); }catch(e){ said='the load failed'; }
-    const s2=ldcStateRead(Date.now()); s2.words[d.source]=(said||'done').slice(0,80); if(d.source==='propline' && isFinite(window._plbReq) && window._plbReq>=0 && window._plbReq<k) s2.n.propline=Math.max(0, s2.n.propline-(k-window._plbReq)); ldcStateSave(s2); try{ apDoing(''); }catch(e){}
+    const s2=ldcStateRead(Date.now()); s2.words[d.source]=(said||'done').slice(0,80); if(d.source==='propline' && isFinite(window._plbReq) && window._plbReq>=0 && window._plbReq<k) s2.n.propline=Math.max(0, s2.n.propline-(k-window._plbReq)); if(d.source==='bettingpros' && window._bpFree===true) s2.n.bettingpros=Math.max(0, s2.n.bettingpros-k); /* v5.179 (audit F2): a press that spent no BettingPros call (skipped, or the Worker's saved copy) is not counted: the count is CALLS, as LDC_DEF says. On 12/14 free presses used up the day's 90 by 4:13 PM */ ldcStateSave(s2); try{ apDoing(''); }catch(e){}
     if(d.source==='propline') window._ldcPl=null;
     await ldcLogPush(d.source, said, Date.now()); await ldcShadowPush(Date.now()); _ldcNote=''; ldcPaint();
   }catch(e){ console.error(e); } finally{ _ldcBusy=false; } }
@@ -16759,7 +16831,7 @@ function ldcClock(ms){ return ms?new Date(ms).toLocaleTimeString('en-US',{hour:'
 function ldcLastLines(){ const now=Date.now(), s=ldcStateRead(now); return LDC_ORDER.map(k=>LDC_NAME[k]+': '+(s.last[k]?ldcClock(s.last[k])+(s.words[k]?' ('+s.words[k]+')':''):'not yet today')+' · '+s.n[k]+' today'); }
 function ldcPaint(){ try{ const el=document.getElementById('ldcLine'); const c=ldcCfg(), now=Date.now();
     if(el){ const stopBtn='<button type="button" class="linkbtn" id="ldcStop">'+(c.stop?'Stop all is ON (press to allow loads again)':'Stop all')+'</button>';
-      el.innerHTML=(c.on?('<b>All-day load cycle is ON'+(c.dry?' (dry-run: nothing is pressed)':'')+'</b>'+(_ldcNote?' · now: '+esc(_ldcNote):'')):'All-day load cycle is off. Nothing is loaded for you. Turn it on in Control › Loads.')+' '+stopBtn+'<br>Last ran (Central time): '+ldcLastLines().map(esc).join(' · ')+'<br>Loads only happen while this tab is open.'; }
+      el.innerHTML=(c.on?('<b>All-day load cycle is ON'+(c.dry?' (dry-run: nothing is pressed)':'')+'</b>'+(_ldcNote?' · now: '+esc(_ldcNote):'')):'All-day load cycle is off. Nothing is loaded for you. Turn it on in Control › Loads.')+' '+stopBtn+'<br>Last ran (Central time): '+ldcLastLines().map(esc).join(' · ')+(ldcFillLine()?'<br>'+esc(ldcFillLine()):'') /* v5.179 */+'<br>Loads only happen while this tab is open.'; }
     const b=document.getElementById('loadApi'); if(b){ const g=ldcManualGrey(c, ldcStateRead(now), now, window._bpLeft); if(g.warn && el) el.insertAdjacentHTML('beforeend','<br><b>'+esc(g.warn)+'</b>'); if(g.grey){ b.disabled=true; b.title=g.why; b.dataset.ldcGrey='1'; } else if(b.dataset.ldcGrey){ b.disabled=false; delete b.dataset.ldcGrey; b.title='Reuses the last pull for 30 minutes, so repeat loads cost no API calls'; } }
   }catch(e){} }
 document.addEventListener('click', e=>{ const t=e.target; if(t && t.id==='ldcStop'){ const c=ldcCfg(); c.stop=!c.stop; ldcCfgSave(c); ldcPaint(); } });
