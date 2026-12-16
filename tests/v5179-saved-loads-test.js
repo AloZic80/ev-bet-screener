@@ -189,6 +189,15 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('a read that brought new rows writes one line in the load log (source BettingPros, by the page, saying they were saved loads and no calls)', logs.length===1 && logs[0].source==='bettingpros' && logs[0].by==='page' && /saved loads read \(no calls\): NHL 1/.test(logs[0].note||''), logs);
     await ev(X.p,()=>{ window._ldcFillAt=0; }); logs.length=0; await tick(); await X.p.waitForTimeout(200);
     check('a read that brought nothing new writes nothing in the load log', logs.length===0, logs);
+    // review of the fixes: a saved answer with no rows is taken once, not at every read
+    SAVED.NHL=sv(0, []); await ev(X.p,()=>{ window._ldcFillAt=0; }); logs.length=0; let E=await tick(); await X.p.waitForTimeout(300); const e1=logs.slice();
+    await ev(X.p,()=>{ window._ldcFillAt=0; window._emptySave=0; const o=autoSaveBoard; window._asb=o; autoSaveBoard=function(){ window._emptySave++; return o.apply(this, arguments); }; }); logs.length=0; const E2=await tick(); await X.p.waitForTimeout(300); const e2=logs.slice(), sv2=await ev(X.p,()=>{ const n=window._emptySave; autoSaveBoard=window._asb; return n; });
+    check('a newer saved answer with NO rows is taken once: that sport’s older rows leave the Board and one line says NHL 0', e1.length===1 && /saved loads read \(no calls\): NHL 0/.test(e1[0].note||'') && E.nhl.length===0, [e1, E.nhl]);
+    check('the SAME empty answer is not taken again at the next read: no load-log line and no Board save', e2.length===0 && sv2===0 && E2.nhl.length===0, [e2, sv2, E2.nhl]);
+    await X.p.waitForTimeout(30); SAVED.NHL=sv(0, []); await ev(X.p,()=>{ window._ldcFillAt=0; }); logs.length=0; await tick(); await X.p.waitForTimeout(300);
+    check('a LATER empty answer (a newer fetch time) is taken again, once', logs.length===1 && /NHL 0/.test(logs[0].note||''), logs);
+    SAVED.NHL=sv(0, [PROP('Back Skater','e1-m1-p8-over')]); await ev(X.p,()=>{ window._ldcFillAt=0; }); logs.length=0; E=await tick(); await X.p.waitForTimeout(300);
+    check('and rows that come back after an empty answer are put on the Board as always', E.nhl.length===1 && E.nhl[0].name==='Back Skater' && logs.length===1 && /NHL 1/.test(logs[0].note||''), [E.nhl, logs]);
   });
 
   await safe('a press that spent no call is not counted (audit F2)', async()=>{
