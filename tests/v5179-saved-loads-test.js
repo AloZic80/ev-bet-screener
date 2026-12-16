@@ -28,7 +28,8 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
   const sv=(ago, props, stale)=>({at:pageNow()-ago*MIN, props, stale:!!stale});
   const PROP=(player,key)=>({player, odds:-110, prob:0.60, side:'over', line:1.5, market:'Shots', book:'Novig', game:'NYR @ PIT', key, mkt_prob:0.57, team:'NYR'});
   await X.p.route(/api\.0xbeta\.dev\/props/, async r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
-    if(co && HAND.onAsk){ try{ await HAND.onAsk(sp); }catch(e){} }   /* review F6: something happens on the page while this sport is being read */
+    if(co && HAND.onAsk){ try{ await HAND.onAsk(sp); }catch(e){} }
+    if(co && HAND.fail && HAND.fail[sp]) return r.fulfill({status:HAND.fail[sp], contentType:'application/json', body:'{}'});   /* third review: the Worker fails this sport's saved-load read with that status */   /* review F6: something happens on the page while this sport is being read */
     const by=(!co && HAND.by && HAND.by[sp])||null; if(by && by.delay) await new Promise(z=>setTimeout(z, by.delay)); if(by && by.hang) return new Promise(()=>{});   /* second review: this Load's request never answers */   /* review F2, F3: HAND.by[sport] = {delay, meta} for a Load of that sport */
     const s=SAVED[sp]; if(!co && HAND.refuse) return r.fulfill({status:429, contentType:'application/json', body:JSON.stringify(HAND.refuse)});   /* second review R2-2: the Worker refuses this press with a 429 */ if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:(by&&by.props)||[],source_count:((by&&by.props)||[]).length,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
     if(!s || s==='empty') return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],note:'nothing saved by the Worker yet',_meta:{cache_only_empty:true}})});
@@ -263,10 +264,10 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('a hand Load with the box on tomorrow asks for tomorrow, as before, and shows tomorrow’s rows', hd==='Tomorrow Skater' && !!hl && hl.co===false && hl.date===tmrw, [hd, hl]);
     SAVED.NHL=sv(-0.5, [PROP('Today Skater 2','e1-m1-p22-over')]);   /* an answer for today NEWER than the rows loaded by hand */
     await ev(X.p,()=>{ window._ldcFillAt=0; }); reqs.length=0; R=await tick();
-    check('while the box still shows a later day, hockey loaded by hand for that day is left alone (even by a newer answer for today), and the cycle line says so', names(R)==='Tomorrow Skater' && reqs.length===1 && reqs[0].date===today && /left as you loaded them for a later day: NHL \(set the Board date back to today/.test(R.line), [R.nhl, reqs, R.line]);
+    check('while the box still shows a later day, hockey loaded by hand for that day is left alone (even by a newer answer for today), and the cycle line says so', names(R)==='Tomorrow Skater' && reqs.length===1 && reqs[0].date===today && /kept on the later day in the Board date box: NHL \(set the Board date back to today/.test(R.line), [R.nhl, reqs, R.line]);
     SAVED.NHL=sv(40, [PROP('Today Skater 2','e1-m1-p22-over')]);   /* today's answer is OLDER than the rows loaded by hand */
     await box(today); reqs.length=0; R=await tick();
-    check('with the box back on today, today’s saved rows return at the next read whatever their time (they used to stay off until the Worker pulled again, up to 3 hours)', names(R)==='Today Skater 2' && !/left as you loaded/.test(R.line), [R.nhl, R.line]);
+    check('with the box back on today, today’s saved rows return at the next read whatever their time (they used to stay off until the Worker pulled again, up to 3 hours)', names(R)==='Today Skater 2' && !/kept on the later day/.test(R.line), [R.nhl, R.line]);
     const l0=logs.length; await ev(X.p,()=>{ window._ldcFillAt=0; }); R=await tick();
     check('and the same answer is not merged again at the next read', names(R)==='Today Skater 2' && logs.length===l0, [R.nhl, logs.length-l0]);
     await box(tmrw); await handTmrw(); SAVED.NHL=sv(5, []); await box(today); reqs.length=0; R=await tick();
@@ -306,6 +307,19 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     const R3=await ev(X.p,async()=>{ const now=Date.now(), s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); sportNext={NHL:now+2*3600e3}; window._ldcFillAt=0; const real=withTO; let asked=null; withTO=(run,ms)=>{ if(ms===120000) asked=ms; return real(run, ms===120000?300:ms); }; try{ await ldcTick(); }finally{ withTO=real; } return {asked, busy:_ldcBusy, lb:document.getElementById('loadApi').disabled}; });
     HAND.onAsk=null;
     check('a saved-load read that never answers ends too, so the all-day cycle is not left stuck (and the Load button is not touched)', R3.asked===120000 && R3.busy===false && R3.lb===false, R3);
+  });
+
+  // ---- third review: a saved-load read that failed said nothing. The line went on saying the sport was read, so a locked passphrase or a Worker that was down looked like a normal day
+  await safe('a saved-load read that fails', async()=>{
+    const prep=()=>ev(X.p,()=>{ const H=3600e3, now=Date.now(); sportNext={NHL:now+2*H, NBA:now+3*H}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props'; const el=document.getElementById('slate'); el.value=ctDay(now); loadApi.day={}; const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); window._ldcFillAt=0; });
+    SAVED.NHL=sv(5, [PROP('Read Skater','e1-m1-p30-over')]); SAVED.NBA=sv(5, [PROP('Read Guard','e2-m1-p31-over')]);
+    await prep(); HAND.fail={NHL:500, NBA:401}; reqs.length=0; const said0=await ev(X.p,()=>document.getElementById('apiStatus').textContent); let R=await tick();
+    check('both reads fail (the Worker answers 500 for hockey and 401 for the NBA): the cycle line says they could not be read, each with its reason, and does not say they were read', reqs.length===2 && /⚠ Saved loads could not be read at \d{1,2}:\d\d\s[AP]M CT: NHL \(Worker returned 500\), NBA \(locked\) \(tried again in 10 minutes; press Load for that sport to see the full reason\)/.test(R.line) && !/Saved loads read at/.test(R.line), [reqs.length, R.line]);
+    check('a failed read leaves the Load line and the Load button alone', R.status===said0 && R.btnDis===false && R.btn==='Load', [said0, R.status, R.btn]);
+    await prep(); HAND.fail={NHL:500}; R=await tick();
+    check('one read fails and one works: the one that worked is listed as read, the other is named with its reason and is not listed as read', /Saved loads read at \d{1,2}:\d\d\s[AP]M CT for NBA \(the read uses no call/.test(R.line) && /· ⚠ could not be read: NHL \(Worker returned 500\) \(tried again in 10 minutes/.test(R.line) && !/ for NHL/.test(R.line), R.line);
+    await prep(); HAND.fail=null; R=await tick();
+    check('the next read that works takes the warning off', /Saved loads read at \d{1,2}:\d\d\s[AP]M CT for NHL, NBA \(/.test(R.line) && !/could not be read/.test(R.line), R.line);
   });
 
   await safe('a hand press is unchanged', async()=>{
