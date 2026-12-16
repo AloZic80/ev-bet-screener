@@ -64,9 +64,13 @@ const loaded=(X, v)=>X.p.waitForFunction(v=>{ try{ return SCREENER_VERSION===v &
       ['a load running', ()=>{ _alBusy=true; }],
       ['the Autopilot at work', ()=>{ window._apBusy=true; }],
       ['a sync at work', ()=>{ SY.busy=true; }],
+      ['the AI helper thinking', ()=>{ window._cpBusy=true; }],
+      ['a scout running', ()=>{ window._scBusy=true; }],
+      ['a picture being read', ()=>{ window._lcShotBusy=true; }],
+      ['a settings change on its way to the Worker', ()=>{ window._acInFlight=Date.now(); }],
       ['text typed in a box and not sent', ()=>{ const t=document.createElement('textarea'); t.id='tBlock'; t.value='half a note'; (document.querySelector('.wrap')||document.body).appendChild(t); }],
       ['an open dialog', ()=>{ const d=document.createElement('dialog'); d.id='tBlock'; d.setAttribute('open',''); document.body.appendChild(d); }]];
-    const undo=()=>{ const e=document.getElementById('tBlock'); if(e) e.remove(); _alBusy=false; window._apBusy=false; SY.busy=false; };
+    const undo=()=>{ const e=document.getElementById('tBlock'); if(e) e.remove(); _alBusy=false; window._apBusy=false; SY.busy=false; window._cpBusy=false; window._scBusy=false; window._lcShotBusy=false; window._acInFlight=0; };
     for(const [name,fn] of blocks){ await ev(X.p,IDLE); await ev(X.p,fn); const q=await ev(X.p,()=>({quiet:nvQuiet()})); await ev(X.p,()=>nvMaybeReload()); const m=await ev(X.p,()=>window._mark); await ev(X.p,undo);
       check('6 untouched minutes but '+name+': no reload', q.quiet===false && m===1 && S.nav===0, [q,m,S]); }
     const q2=await ev(X.p,()=>nvQuiet()); check('with all of that closed the tab is quiet again', q2===true, q2);
