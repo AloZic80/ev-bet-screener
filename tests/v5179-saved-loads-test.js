@@ -30,7 +30,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
   await X.p.route(/api\.0xbeta\.dev\/props/, async r=>{ const u=new URL(r.request().url()), sp=u.searchParams.get('sport'), co=u.searchParams.get('cache_only')==='1'; reqs.push({sp, co, fresh:u.searchParams.get('fresh')==='1', week:u.searchParams.get('bp_week'), season:u.searchParams.get('bp_season'), date:u.searchParams.get('date')});
     if(co && HAND.onAsk){ try{ await HAND.onAsk(sp); }catch(e){} }   /* review F6: something happens on the page while this sport is being read */
     const by=(!co && HAND.by && HAND.by[sp])||null; if(by && by.delay) await new Promise(z=>setTimeout(z, by.delay));   /* review F2, F3: HAND.by[sport] = {delay, meta} for a Load of that sport */
-    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],source_count:0,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
+    const s=SAVED[sp]; if(!co) return r.fulfill({contentType:'application/json',body:JSON.stringify({props:(by&&by.props)||[],source_count:((by&&by.props)||[]).length,debug:{},_meta:Object.assign({fetched_at:new Date(pageNow()).toISOString()}, (by?by.meta:HAND.meta)||{})})});   /* HAND.meta: what the Worker says about a Load that is not cache_only (from its saved copy, stale, or a real BettingPros call) */
     if(!s || s==='empty') return r.fulfill({contentType:'application/json',body:JSON.stringify({props:[],note:'nothing saved by the Worker yet',_meta:{cache_only_empty:true}})});
     return r.fulfill({contentType:'application/json',body:JSON.stringify({props:s.props,source_count:s.props.length,debug:{total:s.props.length,kept:s.props.length},_meta:{fetched_at:new Date(s.at).toISOString(),from_cache:true,stale:!!s.stale}})}); });   /* a saved answer keeps the time it was fetched, as the real Worker's does */
   await X.p.route(/api\.0xbeta\.dev\/loads\/log/, r=>{ try{ logs.push(JSON.parse(r.request().postData()||'{}')); }catch(e){} return r.fulfill({contentType:'application/json',body:'{"ok":true}'}); });
@@ -231,6 +231,37 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
       const t=ldcTick(); await new Promise(z=>setTimeout(z,250)); const said=String(await loadApi(false,'NHL')||''); await t; const a=ldcStateRead(Date.now()); return {k, n:a.n.bettingpros, free:window._bpFree, cached:/from cache/.test(said), said:said.slice(0,60)}; });
     HAND.by=null;
     check('another Load answered from a saved copy WHILE the cycle’s own press is still pulling BettingPros does not make that paid press free: it is counted (10 + the pages setting)', over.n===10+over.k && over.free===false && over.cached===true, over);
+  });
+
+  // ---- second review (R2-8): with the date box left on a later day the read asked for THAT day for every sport with games, took today's rows off the Board, and they did not come back when the box did
+  await safe('the date box on a later day', async()=>{
+    const today=await ev(X.p,()=>ctDay(Date.now())), tmrw=await ev(X.p,()=>ctDay(Date.now()+24*3600e3));
+    const box=(d)=>ev(X.p,(d)=>{ const el=document.getElementById('slate'); window._ldcFillAt=Date.now(); el.value=d; el.dispatchEvent(new Event('change',{bubbles:true})); return window._ldcFillAt; }, d);
+    const names=R=>R.nhl.map(x=>x.name).join();
+    const handTmrw=async()=>{ HAND.by={NHL:{delay:0, meta:null, props:[PROP('Tomorrow Skater','e9-m1-p21-over')]}}; const out=await ev(X.p,async()=>{ document.getElementById('apiSport').value='NHL'; await loadApi(false); document.getElementById('apiSport').value='NCAAB'; return lastRows.filter(r=>r.src==='api:NHL:props').map(r=>r.name).join(); }); HAND.by=null; return out; };
+    await ev(X.p,()=>{ const H=3600e3, now=Date.now(); sportNext={NHL:now+2*H}; lastRows=lastRows.filter(r=>r.src!=='api:NHL:props'); loadApi.day={}; loadApi.fill0={}; document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props'; const el=document.getElementById('slate'); el.value=ctDay(now); window._slateAuto=el.value; const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); window._ldcFillAt=0; });
+    SAVED.NHL=sv(40, [PROP('Today Skater','e1-m1-p20-over')]); reqs.length=0; let R=await tick();
+    check('today’s saved hockey is on the Board', names(R)==='Today Skater', R.nhl);
+    const at0=await box(tmrw);
+    check('a hand change of the Board date lets the read run at the next minute (it does not wait out its 10 minutes)', at0===0, at0);
+    reqs.length=0; R=await tick();
+    check('with the date box on TOMORROW the saved-load read still asks for TODAY, and today’s rows stay on the Board', reqs.length===1 && reqs[0].co===true && reqs[0].date===today && names(R)==='Today Skater', [reqs, R.nhl]);
+    const hd=await handTmrw(), hl=reqs[reqs.length-1];
+    check('a hand Load with the box on tomorrow asks for tomorrow, as before, and shows tomorrow’s rows', hd==='Tomorrow Skater' && !!hl && hl.co===false && hl.date===tmrw, [hd, hl]);
+    SAVED.NHL=sv(-0.5, [PROP('Today Skater 2','e1-m1-p22-over')]);   /* an answer for today NEWER than the rows loaded by hand */
+    await ev(X.p,()=>{ window._ldcFillAt=0; }); reqs.length=0; R=await tick();
+    check('while the box still shows a later day, hockey loaded by hand for that day is left alone (even by a newer answer for today), and the cycle line says so', names(R)==='Tomorrow Skater' && reqs.length===1 && reqs[0].date===today && /left as you loaded them for a later day: NHL \(set the Board date back to today/.test(R.line), [R.nhl, reqs, R.line]);
+    SAVED.NHL=sv(40, [PROP('Today Skater 2','e1-m1-p22-over')]);   /* today's answer is OLDER than the rows loaded by hand */
+    await box(today); reqs.length=0; R=await tick();
+    check('with the box back on today, today’s saved rows return at the next read whatever their time (they used to stay off until the Worker pulled again, up to 3 hours)', names(R)==='Today Skater 2' && !/left as you loaded/.test(R.line), [R.nhl, R.line]);
+    const l0=logs.length; await ev(X.p,()=>{ window._ldcFillAt=0; }); R=await tick();
+    check('and the same answer is not merged again at the next read', names(R)==='Today Skater 2' && logs.length===l0, [R.nhl, logs.length-l0]);
+    await box(tmrw); await handTmrw(); SAVED.NHL=sv(5, []); await box(today); reqs.length=0; R=await tick();
+    check('an EMPTY saved answer for today does not take off the rows loaded by hand for a later day', names(R)==='Tomorrow Skater' && reqs.length===1, [R.nhl, reqs]);
+    await box(tmrw); SAVED.NHL=sv(5, [PROP('Today Skater 3','e1-m1-p23-over')]);
+    await ev(X.p,()=>{ lastRows=lastRows.filter(r=>r.src!=='api:NHL:props'); window._ldcFillAt=0; }); reqs.length=0; R=await tick();
+    check('when the Board holds no row of that sport (cleared), the read puts today’s saved rows on it even with the box on a later day', names(R)==='Today Skater 3', R.nhl);
+    await box(today);
   });
 
   // ---- review F2: two Loads that overlapped left the button reading Loading… for the life of the page, and the saved-load read took that for a running Load
