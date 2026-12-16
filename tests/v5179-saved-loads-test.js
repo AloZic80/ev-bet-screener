@@ -149,7 +149,7 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
 
   // ---- v5.179 (audit F6): ESPN's week was read once per page; the NFL week box never moved
   await safe('the week follows ESPN', async()=>{
-    let wkNow=15, stNow=2, espn=0, mode='ok'; await X.p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, r=>{ espn++; if(mode==='hang') return; /* never answered */ if(mode==='500') return r.fulfill({status:500, contentType:'text/plain', body:'down'}); return r.fulfill({contentType:'application/json',body:JSON.stringify({week:{number:wkNow},season:{type:stNow},leagues:[{season:{type:{type:stNow}}}],events:[]})}); });
+    let wkNow=15, stNow=2, espn=0, mode='ok'; await X.p.route(/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/scoreboard/, r=>{ espn++; if(mode==='hang') return; /* never answered */ if(mode==='500') return r.fulfill({status:500, contentType:'text/plain', body:'down'}); if(mode==='noweek') return r.fulfill({contentType:'application/json',body:JSON.stringify({season:{type:stNow},leagues:[{season:{type:{type:stNow}}}],events:[]})}); /* review of the fixes: a 200 answer that carries no week number */ return r.fulfill({contentType:'application/json',body:JSON.stringify({week:{number:wkNow},season:{type:stNow},leagues:[{season:{type:{type:stNow}}}],events:[]})}); });
     let R=await ev(X.p,async()=>{ weekCache.NFL=14; seasonTypeCache.NFL=2; weekAt.NFL=Date.now()-60e3; scoreboardCache.NFL=[{id:'old'}]; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL}; });
     check('a week read a minute ago is not read again (no ESPN call)', R.wk===14 && R.sb===true && espn===0, [R,espn]);
     R=await ev(X.p,async()=>{ weekAt.NFL=Date.now()-7*3600e3; await espnWeekLearn('NFL'); return {wk:weekCache.NFL, sb:!!scoreboardCache.NFL, st:seasonTypeCache.NFL}; });
@@ -180,6 +180,14 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('ESPN answering an error is a failed read too: the known week stays and the one-minute pause starts', R.threw===true && R.failAt===true && R.wk===15 && espn===e0+1, [R, espn-e0]);
     mode='ok'; wkNow=16; R=await ev(X.p,async()=>{ delete espnFailAt['wk|NFL']; await espnWeekLearn('NFL'); return weekCache.NFL; });
     check('after the pause, with ESPN answering again, the week is read (16)', R===16, R);
+    // review of the fixes: an answer with no week number must not empty a week already known
+    mode='noweek'; e0=espn; R=await ev(X.p,async()=>{ weekAt.NFL=Date.now()-7*3600e3; delete espnFailAt['wk|NFL']; scoreboardCache.NFL=[{id:'this week'}]; let threw=false; try{ await espnWeekLearn('NFL'); }catch(e){ threw=true; } return {threw, wk:weekCache.NFL, st:seasonTypeCache.NFL, failAt:!!espnFailAt['wk|NFL'], sb:!!scoreboardCache.NFL}; });
+    check('an ESPN answer with no week number keeps the week already known (16), its season type and its game list, and counts as a failed read (tried again after a minute)', R.threw===true && R.wk===16 && R.st===2 && R.failAt===true && R.sb===true && espn===e0+1, [R, espn-e0]);
+    reqs.length=0; R=await ev(X.p,async()=>{ delete espnFailAt['wk|NFL']; document.getElementById('apiSport').value='NFL'; document.getElementById('apiType').value='props'; const el=document.getElementById('apiWeek'); el.value='16'; el.dataset.auto='16'; await loadApi(false); return {box:el.value}; });
+    q=reqs[reqs.length-1]; check('a Load of the NFL after such an answer still asks for week 16 (never with no week, which would be a second saved load and a paid call)', !!q && q.sp==='NFL' && q.week==='16' && R.box==='16', [q, R]);
+    R=await ev(X.p,async()=>{ delete weekCache.NFL; delete weekAt.NFL; delete espnFailAt['wk|NFL']; let threw=false; try{ await espnWeekLearn('NFL'); }catch(e){ threw=true; } const o={threw, wk:weekCache.NFL===undefined?'none':weekCache.NFL, failAt:!!espnFailAt['wk|NFL']}; weekCache.NFL=16; seasonTypeCache.NFL=2; weekAt.NFL=Date.now(); return o; });
+    check('with no week known yet, an answer without one is not an error, as before (the week stays unknown)', R.threw===false && R.wk===null && R.failAt===false, R);
+    mode='ok';
     await ev(X.p,()=>{ delete espnWeekLearn.toMs; document.getElementById('apiWeek').value=''; delete document.getElementById('apiWeek').dataset.auto; document.getElementById('apiSport').value='NCAAB'; });
   });
 

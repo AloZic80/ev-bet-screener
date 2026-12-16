@@ -7999,6 +7999,7 @@ async function espnWeekLearn(sport){   /* v5.179: ESPN's own week number and sea
     if(!metaRes.ok) throw new Error('ESPN '+metaRes.status);   /* v5.172 */
     meta = await metaRes.json(); }catch(e){ espnFailAt['wk|'+sport]=Date.now(); throw e; }
   const wk = meta.week?.number ?? null, stp=espnSeasonType(meta);   /* v5.174: bowl weeks and the NFL playoffs are season type 3 */
+  if(wk==null && weekCache[sport]!=null){ espnFailAt['wk|'+sport]=Date.now(); throw new Error('ESPN week: the answer had no week number'); }   /* v5.179 (review of the fixes): the week is now read again every 6 hours, and an answer that came back without a week number emptied the week already known, so the next Load asked BettingPros with no week (a second saved load for the same sport, and a paid call). Such an answer is now a failed read: the known week stays and the read is tried again after a minute. With no week known yet nothing changes */
   if(weekAt[sport] && (wk!==weekCache[sport] || stp!==seasonTypeCache[sport])) delete scoreboardCache[sport];
   weekCache[sport]=wk; seasonTypeCache[sport]=stp; weekAt[sport]=Date.now();
 }
