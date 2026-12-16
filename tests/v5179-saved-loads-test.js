@@ -322,6 +322,46 @@ const L=require('./v527-jarvis-lib.js'); const {chromium, ev, safe, open}=L;
     check('the next read that works takes the warning off', /Saved loads read at \d{1,2}:\d\d\s[AP]M CT for NHL, NBA \(/.test(R.line) && !/could not be read/.test(R.line), R.line);
   });
 
+  // ---- third review: ONE request of the cycle that never answered (the Worker status, the calls-left number, the PropLine count, a log line, the outlier list) left the whole all-day cycle waiting for the life of the page.
+  // A second page with the page's real functions and a Worker stand-in that can leave any one route unanswered.
+  await safe('a step of the cycle that never answers', async()=>{
+    const Y=await open(b,1280); const tY=Date.now(), nowY=()=>L.NOW+(Date.now()-tY), hung=new Set(), seen=[];
+    await Y.p.route(/api\.0xbeta\.dev\//, r=>{ const u=new URL(r.request().url()), pn=u.pathname; seen.push(pn); if(hung.has(pn)) return;   /* this route never answers */
+      const J=o=>r.fulfill({contentType:'application/json', body:JSON.stringify(o)});
+      if(pn==='/autobet/status') return J({ok:true, armed:true, killed:false, requireArm:true, orders:[]});
+      if(pn==='/budget') return J({limit:100, used:40, left:60});
+      if(pn==='/propline/board/cap') return J({ok:true, cap:100, usedToday:1});
+      if(pn==='/props') return J({props:[PROP('Step Skater','e1-m1-p40-over')], source_count:1, debug:{total:1,kept:1}, _meta:{fetched_at:new Date(nowY()-30e3).toISOString(), from_cache:true, stale:false}});
+      return J({ok:true}); });
+    const def=await ev(Y.p,()=>LDC_STEP_MS);
+    check('each step of the cycle waits 20 seconds for its answer', def===20000, def);
+    const run=(shadow)=>ev(Y.p, async(shadow)=>{ const H=3600e3, now=Date.now(); sportNext={NHL:now+2*H}; paintSportSelects(); document.getElementById('apiSport').value='NCAAB'; document.getElementById('apiType').value='props';
+      SY={on:true, key:'k'.repeat(16), dev:'test'}; boardEditorOpen=()=>false; logEditorOpen=()=>false; scanSportTimes=async()=>{}; apStatus=null; apAt=0; window._ldcPl=null; window._apBusy=false; _ldcBusy=false; _ldcNote='';
+      ldcCfgSave({on:true,dry:false}); const s=ldcStateRead(now); LDC_ORDER.forEach(k=>{ s.last[k]=now; }); ldcStateSave(s); window._ldcFillAt=0;
+      window._ldcShadowPending=!!shadow; if(shadow) ldcShadowRows=()=>({rows:[{key:'k1'}], keys:['k1']});
+      LDC_STEP_MS=300;   /* the test waits 0.3 s where the page waits 20 */
+      const t=Date.now(), done=await Promise.race([ldcTick().then(()=>true), new Promise(z=>setTimeout(()=>z(false), 4000))]);
+      return {done, ms:Date.now()-t, busy:_ldcBusy, note:_ldcNote, line:document.getElementById('ldcLine').textContent}; }, shadow);
+    const one=async(route, shadow)=>{ hung.clear(); if(route) hung.add(route); seen.length=0; const R=await run(shadow); R.seen=seen.slice(); hung.clear(); return R; };
+    let R=await one(null);
+    check('with every route answering, a tick ends and reads the saved loads (the stand-in works)', R.done===true && R.busy===false && R.seen.includes('/autobet/status') && R.seen.includes('/budget') && R.seen.includes('/propline/board/cap') && R.seen.includes('/props') && R.seen.includes('/loads/log'), R);
+    R=await one('/autobet/status');
+    check('the Worker status never answers: the tick ends at the limit, nothing is pressed or read, the line says no answer from the Worker, and the cycle is free for the next minute', R.done===true && R.busy===false && R.ms<3000 && /no answer from the Worker yet/.test(R.note) && !R.seen.includes('/props'), R);
+    R=await one('/budget');
+    check('the calls-left number never answers: the tick goes on without it (the saved loads are still read) and ends', R.done===true && R.busy===false && R.ms<3000 && R.seen.includes('/props'), R);
+    R=await one('/propline/board/cap');
+    check('the PropLine count never answers: the tick goes on and ends', R.done===true && R.busy===false && R.ms<3000 && R.seen.includes('/props'), R);
+    R=await one('/loads/log');
+    check('the log line never answers: the tick ends (the rows it read are on the Board)', R.done===true && R.busy===false && R.ms<3000 && R.seen.includes('/props') && R.seen.includes('/loads/log'), R);
+    R=await one('/outliers/shadow', true);
+    check('the outlier list never answers: the tick goes on and ends', R.done===true && R.busy===false && R.ms<3000 && R.seen.includes('/outliers/shadow') && R.seen.includes('/autobet/status'), R);
+    hung.add('/autobet/status'); hung.add('/budget');
+    const O=await ev(Y.p, async()=>{ apStatus=null; apAt=0; LDC_STEP_MS=300; const wait=(p)=>Promise.race([p.then(()=>'ended'), new Promise(z=>setTimeout(()=>z('still waiting'), 1200))]); return {st:await wait(apStatusLoad(true)), bud:await wait(refreshBudget())}; });
+    check('every other caller is as before: a status read or a calls-left read asked without a limit gets none', O.st==='still waiting' && O.bud==='still waiting', O);
+    check('no page errors on the second page', Y.errs.length===0, Y.errs.slice(0,3));
+    await Y.p.context().close();
+  });
+
   await safe('a hand press is unchanged', async()=>{
     const R=await ev(X.p,async()=>{ const H=3600e3; sportNext={NCAAB:Date.now()+1*H}; document.getElementById('apiSport').value='NCAAB'; const said=await loadApi(false); return {said, status:document.getElementById('apiStatus').textContent}; });
     const last=reqs[reqs.length-1]; check('a hand Load still goes to the Worker without cache_only and writes its own status line', !!last && last.sp==='NCAAB' && last.co===false && R.said===R.status && /NCAAB/.test(R.status), [last,R]);
