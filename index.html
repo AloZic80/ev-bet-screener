@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.180</title>
+<title>0xBeta Screener v5.181</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2559,7 +2559,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.180</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.181</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3582,7 +3582,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.180';
+const SCREENER_VERSION='v5.181';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -16477,7 +16477,20 @@ function apPaint(st){ const el=document.getElementById('apBody'); if(!el) return
   if(!st){ el.textContent='No answer from the Worker: turn on sync (Settings, Your bets on every device) and check the screener passphrase.'; return; }
   const apOnly=(st.orders||[]).filter(o=>!/^hf:/.test(String(o.key||''))) /* v5.172: old hf: orders are still left out, no longer counted on a line */, apWhy=r=>({same_game_axis:'already bet on this game',already_at_novig:'already holding it at Novig',duplicate:'already sent today', daily_cap:'held back by your daily cap of automatic bets' /* v5.141 */}[r]||r);   /* v5.107 (owner 2026-11-30: "its under AUTOPILOT, but it has the bets that Hands-free did. Isnt that supposed to be separate?"): only the Autopilot's own orders are listed here; the Hands-free orders (keys that start hf:) are counted on a line and live in the control page Hands-free tab */
   const rows=apOnly.slice(0,8).map(o=>'<li>'+esc(new Date(o.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+' · '+esc(o.name||o.key||'')+' · <b>'+esc(o.result||'')+'</b>'+(o.reason?' ('+esc(apWhy(o.reason))+')':'')+(o.price?' · '+esc(((+o.qty||0)/100).toFixed(2))+' contracts at up to '+esc((+o.price*100).toFixed(1))+'%':'')   /* v5.36: the Worker counts hundredths of a contract (208 = 2.08 contracts, about $1) */+'</li>').join('');
-  el.innerHTML='<b>'+(st.mode==='LIVE'?'REAL money':'Paper money')+'</b> · '+(st.killed?'<b class="no-t">STOPPED (kill switch is on)</b>':(st.requireArm?(st.armed?'<span class="ok-t">armed for today</span>':'not armed: press Proceed for today'):'no daily Proceed needed yet'))+'<br>Autopilot today: $'+(+((st.reservedBy&&st.reservedBy.autopilot)||0)).toFixed(2)+' · all systems together: $'+(+st.reserved).toFixed(2)+' used of $'+(+st.budget).toFixed(2)+' shared · $'+(+st.left).toFixed(2)+' left'+(rows?'<ul class="meta" style="margin:6px 0 0 16px">'+rows+'</ul>':'<br>No Autopilot orders yet today.'); /* v5.172 (owner 2026-12-10: "remove anything related to Hands-free"): the line about old Hands-free orders is gone */ }
+  el.innerHTML='<b>'+(st.mode==='LIVE'?'REAL money':'Paper money')+'</b> · '+(st.killed?'<b class="no-t">STOPPED (kill switch is on)</b>'+apStopWhy(st):(st.requireArm?(st.armed?'<span class="ok-t">armed for today</span>':'not armed: press Proceed for today'):'no daily Proceed needed yet'))+apGeoLine(st)+'<br>Autopilot today: $'+(+((st.reservedBy&&st.reservedBy.autopilot)||0)).toFixed(2)+' · all systems together: $'+(+st.reserved).toFixed(2)+' used of $'+(+st.budget).toFixed(2)+' shared · $'+(+st.left).toFixed(2)+' left'+(rows?'<ul class="meta" style="margin:6px 0 0 16px">'+rows+'</ul>':'<br>No Autopilot orders yet today.'); /* v5.172 (owner 2026-12-10: "remove anything related to Hands-free"): the line about old Hands-free orders is gone */ }
+function apGeoWhen(ms){ return new Date(ms).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'}); }   /* v5.181 (owner 2026-12-16: "Build the Resume button and geolocation warning"): Novig takes orders only while the phone has reported its location in the last 3 days; the Worker reads when that ends (Worker v3.208) and the Autopilot fold says it, and says why a stop happened */
+function apStopWhy(st){ const k=(st&&st.kill)||{}, why=String(k.why||''), by=String(k.by||''); if(!k.on) return ''; const t=+k.at?' at '+new Date(+k.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+  if(/GEOLOCATION/i.test(why)) return ' since'+t+': Novig’s location pass ran out. Open the Novig app on your phone, then press Resume';
+  if(/\b451\b/.test(why)) return ' since'+t+': Novig refused an order (451). Open the Novig app on your phone, check Novig, then press Resume';
+  if(why==='owner') return ' since'+t+': Stop was pressed';
+  if(by==='auto') return ' since'+t+': the Worker stopped itself ('+esc(why.replace(/\s+/g,' ').slice(0,70))+')';
+  return why?' ('+esc(why.replace(/\s+/g,' ').slice(0,60))+')':''; }
+function apGeoLine(st){ const g=st&&st.geo; if(!g||!g.state) return ''; const left=g.expiresAt?(g.expiresAt-Date.now())/3600000:null;
+  if(g.state==='expired'&&g.code&&!/GEOLOCATION/i.test(g.code)) return '<br><b class="no-t">Novig would refuse an order right now (code '+esc(g.code)+'). Open the Novig app on your phone and check your account.</b>';
+  if(g.state==='expired') return '<br><b class="no-t">Novig location pass: OVER'+(g.expiresAt?' (it ended '+esc(apGeoWhen(g.expiresAt))+')':'')+'. Novig refuses every order until you open the Novig app on your phone.</b>';
+  if((g.state==='near'||g.state==='soon')&&left!=null) return '<br><b class="no-t">Novig location pass ends '+esc(apGeoWhen(g.expiresAt))+' (in about '+Math.max(1,Math.round(left))+' h). Open the Novig app on your phone to renew it for 3 days.</b>';
+  if(g.state==='ok'&&left!=null) return '<br>Novig location pass: good until '+esc(apGeoWhen(g.expiresAt))+' (about '+Math.round(left)+' h). Opening the Novig app on your phone renews it.';
+  return '<br>Novig location pass: could not be read just now.'; }
 function apTabsPaint(){ const box=document.getElementById('apTabsBoxes'); if(!box) return; const on=autoTabs(), nm={boring:'75%+',tranqui:'70–75%',safe:'65–70%',parejo:'60–65%',volado:'55–60%',dado:'50–55%',lucky:'45–50%',clair:'under 45%'};
   box.innerHTML=autoTabIds().map(id=>'<label style="margin-right:10px;white-space:nowrap"><input type="checkbox" data-aut="'+id+'"'+(on.indexOf(id)>=0?' checked':'')+'> '+nm[id]+'</label>').join(''); }
 document.addEventListener('change', e=>{ const c=e.target && e.target.closest && e.target.closest('#apTabsBoxes input[data-aut]'); if(!c) return; try{ const ids=[...document.querySelectorAll('#apTabsBoxes input[data-aut]')].filter(x=>x.checked).map(x=>x.getAttribute('data-aut')); localStorage.setItem('mbev.autoTabs', JSON.stringify(ids)); try{ paintModes(); }catch(_){} }catch(err){} });
