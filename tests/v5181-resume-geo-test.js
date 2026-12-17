@@ -44,6 +44,9 @@ const T=Date.now();
   check('(f) a Worker that sends no geo: the pass line stays hidden, STOP shows', F.t.geoHidden && F.t.stop && !F.t.resume, F.t); await F.b.close();
   const G=await run({kill:{on:false},geo:{state:'unknown'}});
   check('(g) the Worker could not read it: one plain line, no alarm colour', /could not be read just now/.test(G.t.geo) && !G.t.geoColor, G.t); await G.b.close();
+  const K=await run({kill:{on:false},geo:{state:'expired',code:'ACCOUNT_LOCKED'}});
+  check('(k) a Novig code that is not a location code is said plainly, in red, with the code', /Novig would refuse an order right now \(code ACCOUNT_LOCKED\)\. Open the Novig app on your phone and check your account\./.test(K.t.geo) && !/location pass: OVER/.test(K.t.geo) && /255, 136, 136/.test(K.t.geoColor), K.t); await K.b.close();
+  check('(a) the master-resume question says it also lifts the Autopilot card\'s own Stop', /also lifts the Autopilot card’s own Stop/.test(A.dialogs[0]), A.dialogs[0]);
   // (h) widths
   for(const w of [390,1000,1280,1960]){ const X=await run({kill:{on:true,why:'blocked 451 GEOLOCATION_EXPIRED',by:'auto',at:T-60000},geo:{state:'expired',expiresAt:T-2*H}},w); check('(h) '+w+' px: no sideways scroll, no page error', X.t.sw<=X.t.cw+1 && X.errs.length===0, [X.t.sw,X.t.cw,X.errs]); await X.b.close(); }
   // (i) the Board's Autopilot fold (index.html): same words
@@ -54,6 +57,7 @@ const T=Date.now();
     check('(i) the Board fold: a 451 stop says the pass ran out and to press Resume; a pressed Stop says so; a stop that is off says nothing', /since at? ?.*Novig’s location pass ran out/.test(o.stopGeo) && /Stop was pressed/.test(o.stopOwner) && o.stopOff==='', o);
     check('(i) the Board fold: an odd reason is escaped (no tag gets through)', /&lt;b&gt;x&lt;\/b&gt;/.test(o.stopAuto) && !/<b>x/.test(o.stopAuto), o.stopAuto);
     check('(i) the Board fold: the pass line for over, soon, ok, none and unknown', /OVER/.test(o.expired) && /in about 9 h/.test(o.soon) && /good until/.test(o.ok) && o.none==='' && /could not be read/.test(o.unk), o);
+    check('(i) the Board fold: a non-location code is said with the code, escaped', /code ACCOUNT_LOCKED/.test(await p.evaluate(()=>apGeoLine({geo:{state:'expired',code:'ACCOUNT_LOCKED'}}))) && /&lt;i&gt;/.test(await p.evaluate(()=>apGeoLine({geo:{state:'expired',code:'<i>'}}))));
     check('(i) the version is v5.181 in the tag and the title', o.ver==='v5.181' && /v5\.181$/.test(o.title), [o.ver,o.title]);
     check('(i) no page error', errs.length===0, errs); await b.close(); }
   console.log(pass+' passed, '+fail+' failed'); if(fail) process.exit(1);
