@@ -58,7 +58,7 @@ const T=Date.now();
     check('(i) the Board fold: an odd reason is escaped (no tag gets through)', /&lt;b&gt;x&lt;\/b&gt;/.test(o.stopAuto) && !/<b>x/.test(o.stopAuto), o.stopAuto);
     check('(i) the Board fold: the pass line for over, soon, ok, none and unknown', /OVER/.test(o.expired) && /in about 9 h/.test(o.soon) && /good until/.test(o.ok) && o.none==='' && /could not be read/.test(o.unk), o);
     check('(i) the Board fold: a non-location code is said with the code, escaped', /code ACCOUNT_LOCKED/.test(await p.evaluate(()=>apGeoLine({geo:{state:'expired',code:'ACCOUNT_LOCKED'}}))) && /&lt;i&gt;/.test(await p.evaluate(()=>apGeoLine({geo:{state:'expired',code:'<i>'}}))));
-    check('(i) the version is v5.181 in the tag and the title', o.ver==='v5.181' && /v5\.181$/.test(o.title), [o.ver,o.title]);
+    check('(i) the version tag and the title agree', /^v5\.\d+$/.test(o.ver) && o.title===('0xBeta Screener '+o.ver), [o.ver,o.title]);
     check('(i) no page error', errs.length===0, errs); await b.close(); }
   console.log(pass+' passed, '+fail+' failed'); if(fail) process.exit(1);
 })();
