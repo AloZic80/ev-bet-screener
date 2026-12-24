@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.182</title>
+<title>0xBeta Screener v5.183</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2559,7 +2559,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.182</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.183</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3582,7 +3582,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.182';
+const SCREENER_VERSION='v5.183';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -4736,6 +4736,7 @@ function auditCore(rows,cfg){
   try{ shAssign(rows,cfg); }catch(e){ console.error(e); }   /* v4.84: synthetic hold, a label */
   try{ watchNote(rows); }catch(e){}   // v4.44: Watch bets saved once as shadow records (never bets)
   try{ paperNote(rows); }catch(e){ console.error(e); }   // v5.30: Paper money: approved cards under the plan minimum, recorded at $1 (never bets)
+  try{ stNote(rows); }catch(e){ console.error(e); }   // v5.183: the forecast study (records only: nothing on the Board reads it)
   return rows;
 }
 /* v2.65: daily limits, filled best-first (edge after the safety cut), counting what's already logged for
@@ -6337,6 +6338,45 @@ function sentScore(r){ const mdl=r&&r.net!=null&&isFinite(r.net)?r.net:null, net
   return {total:Math.max(0,Math.min(100,e+m+f+sg.s)), total1:Math.max(0,Math.min(100,e1+m+f+sg.s)), e, e1, m, f, s:sg.s, sig:sg.g, net, mdl, mTxt, age, noM}; }
 /* price history: one series per bet (sport, name, market, side, game day), [minute, price, fair], kept 3 days on this device (mbev.px,
    dropped first when the storage is full: LS_CACHES). A point is added when the price or the fair price changes, or every 15 minutes. */
+/* v5.183 (owner 2026-12-24: "Build all four", part A): the forecast study. RECORDS ONLY: nothing on the Board, no stake, limit or order reads any of this.
+   One record per card the Board judged, passed or refused, every source: the first sighting is frozen (raw, not rounded) and goes to the Worker (POST /study, its own store), which grades it from ESPN. When a card's yes / no changes, that is one event (6 at most a card).
+   Kept on this device (IndexedDB "mbev-study"): the cards not sent yet, and the keys of the sent ones. The other weights (0, 0.10, 0.20) are worked out later from the saved model and market, never here. Hoisted. */
+function stS(){ return window._st || (window._st={by:new Map(), ready:false, db:null, dirty:new Set(), ev:[], t:0, last:0, busy:false, next:0, fails:0, err:'', dropped:0}); }
+function stTxt(x){ return String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim(); }
+function stOutKey(r){ const gi=r.gameInfo||{}; return [r.sport||'', r.kind||'prop', stTxt(r.name), stTxt(r.team), stTxt(r.market), r.side||'', r.line!=null?String(r.line):'', stTxt(r.game||r.matchup), gi.startISO||''].join('|').slice(0,320); }   /* the whole market text (period, alternate line, every qualifier), so two different contracts are never one */
+function stSrc(r){ const k=String(r.src||''); return srcIdOfKey(k)||k.split(':').slice(0,2).join(':'); }
+function stBasis(r){ const f=r.fairProb, m=r.mktProb; if(!(m>0 && m<1)) return LIVE_BOOK(r.book)==='novig'?'novig_only':'none'; return Math.abs(f-m)<=1e-6?'price_pick':'consensus'; }   /* novig_only: no consensus price came with the card, so Novig's own book (read at the order check) is the only market there is */
+function stWhy(r){ const L=[]; const add=t=>{ t=String(t||'').replace(/<[^>]*>/g,'').slice(0,140); if(t && L.indexOf(t)<0 && L.length<24) L.push(t); };   /* EVERY reason, not the first one */
+  (r.flags||[]).forEach(f=>{ if(f && f[0]!=='live') add(f[1]); });
+  if(!r.pass) add('not past the floor'); if(!(r.stake>0)) add('no stake'); if(r.prior) add('already bet'); if(r.waitOrder) add('an order is waiting'); if(r.removed) add('removed'); if(r.moved) add('moved'); if(r.glConflict) add('a game-line conflict'); if(r.hiddenDup) add('the same bet is shown at another book'); if(r.outlier) add('outlier');
+  try{ if(rowAwol(r)) add('closed at the book'); }catch(e){} try{ if(rowOld(r)) add('the price is old'); }catch(e){} try{ const st=evDisplayState(r); if(st!=='actionable') add('not actionable: '+st); }catch(e){} try{ if(!scAhead(r)) add('started or starting'); }catch(e){}
+  return L; }
+function stSet(){ const c=caSettingsBody(); return {mWeight:c.mWeight, eMin:c.eMin, eMax:c.eMax, swGap:c.swGap, swOutlier:c.swOutlier, bank:c.bank, kelly:c.kelly, shrink:c.shrink, sMin:c.sMin, sMax:c.sMax}; }
+function stRecon(model, mkt, act){ const n=v=>typeof v==='number' && v>0 && v<1; if(!n(model) || !n(act)) return {w:0.35, ok:false}; const c=n(mkt)?Math.min(model, mkt+0.35*(model-mkt)):model; return {w:0.35, chance:c, ok:Math.abs(c-act)<=1e-12}; }   /* the saved model and market must give the saved chance again at the owner's 0.35; if not, the study leaves the card out */
+function stRec(k, r, yes, now, set){ const gi=r.gameInfo||{}, t0=Date.parse(gi.startISO), num=v=>typeof v==='number' && isFinite(v)?v:null; let most=null, bn=''; try{ most=num(maxPriceFor(okProbR(r), r.book, cfgRead().eMin)); }catch(e){} try{ bn=String(betNowOf(r)||''); }catch(e){}
+  return {k, v:1, policy:'study-v1', okey:stOutKey(r), pkey:String(pxKey(r)||'').slice(0,200), sport:String(r.sport||''), kind:String(r.kind||'prop'), name:String(r.name||''), team:r.team?String(r.team):null, market:String(r.market||''), side:String(r.side||''), line:r.line!=null?r.line:null, betnow:bn, game:String(r.game||r.matchup||''), matchup:String(r.matchup||''),
+    ev:gi.eventId||null, start:gi.startISO, date:ctDay(t0), dateSet:true, src:stSrc(r), feedRank:r.feedRank>0?r.feedRank:null, feedBasis:r.feedBasis||null, ver:SCREENER_VERSION, dev:watchDev(),
+    first:{t:now, at:new Date(now).toISOString(), readAt:rowSeenAt(r)||null, book:String(r.book||''), price:num(r.offeredProb), model:num(r.fairProb), market:num(r.mktProb), sharp:r.mktSharp===true, basis:stBasis(r), chance:num(r.actProb), net:num(r.actNet), fee:num(r.fee), feeRule:'feeRate '+SCREENER_VERSION, okUpTo:most, stake:num(r.stake)||0, yes, why:yes?[]:stWhy(r), set, recon:stRecon(r.fairProb, r.mktProb, r.actProb)}}; }
+function stNote(rows){ if(!ppOn() || rows!==lastRows) return; const S=stS(); if(S.t) return; S.t=setTimeout(()=>{ S.t=0; try{ stLook(); }catch(e){ S.err=String((e&&e.message)||e).slice(0,120); } }, 4000); }   /* after the Board has drawn, never inside its work */
+function stLook(){ const S=stS(); if(!S.ready){ stOpen(); return 0; } const now=Date.now(); let set=null, n=0;
+  (lastRows||[]).forEach(r=>{ try{ if(!r || !Array.isArray(r.flags) || !/^(api:|paste)/.test(String(r.src||'')) || r._fill || !(r.offeredProb>0 && r.offeredProb<1)) return; const t0=Date.parse((r.gameInfo||{}).startISO||''); if(!(t0>now)) return;
+    const k=(stOutKey(r)+'|'+stSrc(r)+'|'+stTxt(r.book)).slice(0,400), yes=scApproved(r), o=S.by.get(k);
+    if(!o){ set=set||stSet(); S.by.set(k,{k, start:t0, yes, n:0, rec:stRec(k, r, yes, now, set)}); S.dirty.add(k); n++; return; }
+    if(o.yes!==yes && o.n<6){ o.yes=yes; o.n++; o.ev=(o.ev||[]).concat([{type:'decision', uid:('d|'+k).slice(0,370)+'|'+now+'|'+o.n, t:now, k, to:yes?'yes':'no', price:r.offeredProb, model:r.fairProb!=null?r.fairProb:null, market:r.mktProb!=null?r.mktProb:null, chance:r.actProb!=null?r.actProb:null, stake:+r.stake||0, why:yes?[]:stWhy(r).slice(0,8)}]); S.dirty.add(k); n++; }
+  }catch(e){ S.err=String((e&&e.message)||e).slice(0,120); } });
+  if(n) stSave(); stPush().catch(()=>{}); return n; }
+function stOpen(){ const S=stS(); if(S.opening) return S.opening; S.opening=new Promise(res=>{ const go=()=>{ if(S.ready) return; S.ready=true; res(); try{ stLook(); }catch(e){} }; setTimeout(go, 5000); let q=null; try{ q=window.indexedDB && indexedDB.open('mbev-study',1); }catch(e){ q=null; } if(!q) return go();   /* no storage: kept while the page is open, and sent */
+    q.onupgradeneeded=()=>{ q.result.createObjectStore('c',{keyPath:'k'}); }; q.onerror=go; q.onblocked=go;
+    q.onsuccess=()=>{ S.db=q.result; try{ const g=S.db.transaction('c','readwrite').objectStore('c'), a=g.getAll(); a.onerror=go; a.onsuccess=()=>{ const old=Date.now()-3*864e5; (a.result||[]).forEach(o=>{ if(o.start<old && !o.rec && !(o.ev||[]).length || o.start<Date.now()-25*864e5){ g.delete(o.k); return; } if(!S.by.has(o.k)) S.by.set(o.k,o); }); go(); }; }catch(e){ go(); } }; }); return S.opening; }
+function stSave(){ const S=stS(); if(!S.db || !S.dirty.size) return; const L=[...S.dirty]; S.dirty.clear(); try{ const st=S.db.transaction('c','readwrite').objectStore('c'); L.forEach(k=>{ const o=S.by.get(k); if(o) st.put(o); }); }catch(e){ S.err='study save: '+String((e&&e.name)||e); L.forEach(k=>S.dirty.add(k)); } }
+async function stPush(){ const S=stS(); if(S.busy || !S.ready || !ppWkOk() || Date.now()<S.next) return 0; const R=[], E=[], took=[]; let size=0;
+  for(const o of S.by.values()){ if(!o.rec && !(o.ev||[]).length) continue; if(R.length>=200 || E.length>=200 || size>1200000) break; if(o.rec){ const t=JSON.stringify(o.rec); if(t.length>30000){ delete o.rec; S.dropped++; S.dirty.add(o.k); continue; } R.push(o.rec); size+=t.length; } const ev=(o.ev||[]).slice(); E.push(...ev); took.push([o, !!o.rec, ev.length]); }
+  if(!took.length) return 0; S.busy=true;
+  try{ let res=null, j=null; try{ res=await ppFetch(API_BASE+'/study', {method:'POST', headers:syncHeaders({'Content-Type':'application/json'}), body:JSON.stringify({records:R, events:E}), cache:'no-store'}); j=await res.json(); }catch(e){ j=null; }
+    if(!res || !res.ok || !j || !j.ok){ S.fails++; S.next=Date.now()+Math.min(30*60e3, 60e3*Math.pow(2, S.fails-1)); S.err='the Worker did not take the study records ('+((res&&res.status)||'no answer')+'); kept here and tried again'; return 0; }   /* a Worker without the study yet (404): the cards wait on this device */
+    S.fails=0; S.next=0; S.err=''; S.last=Date.now(); if(j.dropped) S.dropped+=j.dropped; took.forEach(([o,rec,n])=>{ if(rec) delete o.rec; if(n) o.ev=o.ev.slice(n); S.dirty.add(o.k); }); stSave(); }
+  finally{ S.busy=false; }
+  if([...S.by.values()].some(o=>o.rec || (o.ev||[]).length)) setTimeout(()=>{ stPush().catch(()=>{}); }, 1500); return took.length; }
 function pxKey(r){ return [r.sport||'', nrmT(r.name), nrmT(r.market), r.side||'', ((r.gameInfo&&r.gameInfo.startISO)||'').slice(0,10)].join('|'); }
 function pxAll(){ if(!window._pxS){ let s={}; try{ s=JSON.parse(localStorage.getItem('mbev.px')||'{}')||{}; }catch(e){ s={}; } window._pxS=(s&&typeof s==='object'&&!Array.isArray(s))?s:{}; } return window._pxS; }
 function pxNote(r){ if(!r || !(r.offeredProb>0 && r.offeredProb<1)) return; const S=pxAll(), k=pxKey(r), now=Math.floor(Date.now()/60000), A=Array.isArray(S[k])?S[k]:(S[k]=[]), L=A[A.length-1];
@@ -10830,7 +10870,7 @@ function ppWkLine(){ const S=ppS(), W=ppWk(); let paused=false; try{ paused=wkPa
   pk.forEach(o=>{ const w=String(o.gradeWhy||'no reason given'); R[w]=(R[w]||0)+1; });
   const t=W.lastGet?new Date(W.lastGet).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'}):'not yet';
   return 'Graded by your Worker: '+by+' · waiting: '+wait+' · parked: '+pk.length+(pk.length?' ('+Object.keys(R).map(k=>k+' '+R[k]).join('; ')+')':'')+' · last check '+t+(S.up.size?' · '+S.up.size+' to send':'')+rjT; }
-setInterval(()=>{ try{ ppWkTick(); }catch(e){} }, 60e3);   // v5.30 (round 3): the Worker check, at most one GET every 4 minutes and only when it is needed
+setInterval(()=>{ try{ ppWkTick(); }catch(e){} try{ if(ppOn()) stPush().catch(()=>{}); }catch(e){} /* v5.183 */ }, 60e3);   // v5.30 (round 3): the Worker check, at most one GET every 4 minutes and only when it is needed
 setTimeout(()=>{ try{ ppLoad(); }catch(e){ console.error('paper load', e); } }, 0);   // v5.30: the paper record opens once the page has started (a board drawn before that waits in ppS().q)
 /* ============ calibration (v2.48) ============ */
 function calibrationPoints(){
@@ -11834,6 +11874,7 @@ function apiRowToInternal(p, sport){
     // Worker's match key (event_id-market_id-participant_id-side) — used to look
     // up this same player/market/side against a separate Pinnacle-only fetch.
     apiKey: p.key || null,
+    feedRank: +p.feed_rank>0 ? +p.feed_rank : undefined, feedBasis: +p.feed_rank>0 ? 'source' : undefined,   // v5.183 (a record only): the place BettingPros gave it, stamped by the Worker before it filtered or converted anything
   };
 }
 // NHL and NCAAB added v2.44 (official API key). Out-of-season sports just come back empty.
@@ -12253,7 +12294,7 @@ function sbToRows(data){
     if(!avgs.has(k)) avgs.set(k,new Map()); avgs.get(k).set(slot, st.value/100); }); });
   const compOf=a=>((((a.market||{}).event||{}).competitionInstance||{}).competition)||{};
   const threeWay=new Set(A.filter(a=>(a.market||{}).type==='MONEYLINE_3WAY').map(a=>compOf(a).shortName||''));   // v3.57: a 3-way moneyline = a sport with draws (soccer)
-  const rows=A.map(a=>{
+  const rows=A.map((a,ai)=>{   // v5.183: + ai, the place in the source's own answer
     const m=a.market||{}, ev=m.event||{}, o=(a.outcomes||[])[0]; if(!o) return no('no outcome');
     const C=compOf(a), comp=C.shortName||'';
     let sport=SB_SPORTS[comp];
@@ -12277,7 +12318,7 @@ function sbToRows(data){
     const d=new Date(start);
     const row={ game, sport, book, offeredRaw, offeredProb, fairProb:fair, fairRaw:fmtOdds(americanOf(fair)), mktProb:fair, mktConsensus:fair,
       screenerEV: Math.round((o.payout*avg-1)*1000)/10, stars:null, l15Hit:null, l15N:0, seasonHit:null, seasonN:0, evModel:'market',
-      consensusEdge:null, sbHow:how,
+      consensusEdge:null, sbHow:how, feedRank:ai+1, feedBasis:'source',   /* v5.183 */
       gameInfo:{state:'pre', startISO:d.toISOString(), timeCT:d.toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'2-digit',day:'2-digit',year:'2-digit',hour:'numeric',minute:'2-digit'})+' CT'},
       apiKey:'sb-'+m.key+'-'+o.type+'-'+(o.participantKey||'')+'-'+(o.modifier||0) };
     if(m.type==='POINT_TOTAL'){
@@ -12644,7 +12685,7 @@ function gameRowsToInternal(data, kind, sport){
    NBA doesn't wipe the NFL rows you loaded earlier. */
 const BOARD_KEY='mbev.board';
 const KEEP_FIELDS=['mktSharp','mktConsensus','name','game','side','matchup','matchupAlt','noMatchup','sport','market','kind','book','offeredRaw','fairRaw',
-  'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt','plSize','duet','duetAt'];   /* v5.171: duet, duetAt = read from the BettingPros site, and when */   // v4.61: priceAt; v5.133: plSize
+  'offeredProb','fairProb','screenerEV','apiKey','stars','l15Hit','l15N','seasonHit','seasonN','evModel','consensusEdge','mktProb','team','consOdds','consOtherOdds','gameInfo','src','projValue','pos','pid','jersey','loadedAt','priceAt','plSize','duet','duetAt','feedRank','feedBasis'];   /* v5.183: feedRank, feedBasis = the place in the source's own answer (a record only) */   /* v5.171: duet, duetAt = read from the BettingPros site, and when */   // v4.61: priceAt; v5.133: plSize
 function slimRow(r){ const o={}; KEEP_FIELDS.forEach(k=>{ if(r[k]!==undefined) o[k]=r[k]; }); return o; }
 function boardPayload(){ return {v:1, savedAt:new Date().toISOString(), slate:document.getElementById('slate').value, rows:lastRows.map(slimRow)}; }
 function autoSaveBoard(){ try{ localStorage.setItem(BOARD_KEY, lsPack(JSON.stringify(boardPayload()))); }catch(e){}   /* v5.157 (owner 2026-12-07: "if the Board signals an Alert for an Approved Bet, then WORKERS should be notified and make the bet"): whenever the Board changes (a Load, a merge, a grade), the pick list goes to the Worker's Autopilot within seconds, not at the next 60-second tick. Same list, same gates; a change that alters nothing is not sent again. */ try{ clearTimeout(window._caBoardT); window._caBoardT=setTimeout(()=>{ try{ caPicksPush(); }catch(e){} }, 3000); }catch(e){}   /* v5.129: compressed once big */ if(SY && SY.on && !SY.applying) syncSoon(8000); }
@@ -12661,7 +12702,7 @@ function restoreBoard(){
   try{ const p=JSON.parse(lsPlain(BOARD_KEY)||'null'); if(p && p.rows && p.rows.length) useBoard(p,'Saved board'); }catch(e){}
 }
 function mergeRows(srcKey, rows, priceAt){
-  const now=new Date().toISOString(); rows.forEach(r=>{ r.src=srcKey; r.loadedAt=now; if(priceAt) r.priceAt=priceAt; });   /* v4.61: priceAt = when the Worker fetched the prices, set only for a saved answer ('unknown' when it does not say); the best-book choice reads it */
+  const now=new Date().toISOString(); rows.forEach((r,i)=>{ if(!(r.feedRank>0)){ r.feedRank=i+1; r.feedBasis='rows kept'; } /* v5.183 (a record only): a source that lists games, not picks, has no place of its own: the place among the rows made from its answer */ r.src=srcKey; r.loadedAt=now; if(priceAt) r.priceAt=priceAt; });   /* v4.61: priceAt = when the Worker fetched the prices, set only for a saved answer ('unknown' when it does not say); the best-book choice reads it */
   // v2.51: identity without apiKey (pasted rows don't have one) — player, market, side, book, price
   const idOf=r=>[r.sport,r.name,r.market,r.side||'',r.book||'',r.offeredRaw].join('|').toLowerCase();
   const incoming=new Set(rows.map(idOf));
