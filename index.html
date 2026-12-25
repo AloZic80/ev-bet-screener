@@ -38,7 +38,7 @@
   if(m==='desktop' && narrow && !embed){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=1280'); }
   else if(m==='phone' && !narrow && !embed && window.top===window.self){ try{ window.stop(); }catch(e){} location.replace('phone.html'); }
 })();</script>
-<title>0xBeta Screener v5.184</title>
+<title>0xBeta Screener v5.185</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2559,7 +2559,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 <div class="head">
   <div class="head-row">
     <div class="brandbox">
-      <h1>0xBeta Screener <span class="ver" id="verTag">v5.184</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
+      <h1>0xBeta Screener <span class="ver" id="verTag">v5.185</span><button type="button" class="sync-chip" id="syncChip" title="Your bets on every device (Settings)">☁ off</button><a class="auto-chip" id="autoChip" href="control.html" title="Autopilot: today, Proceed, Stop, Approve tomorrow">⚙<span class="ac-t"> Auto</span></a></h1>
       <div class="date">Board for <input autocomplete="off" type="date" id="slate" aria-label="Board date"> <span class="built">· build 22 Sep 2026</span><span class="ver-m" id="verM"></span></div>
     </div>
     <div class="statbox">
@@ -3582,7 +3582,7 @@ button.linkbtn.dh-btn:hover{border-color:var(--ink)}
 
 </div>
 <script>
-const SCREENER_VERSION='v5.184';
+const SCREENER_VERSION='v5.185';
 /* v5.173 (Worker v3.203: ONE stat table for the app and the Worker, so the matcher and the slip never disagree): a byte copy of the object literal in the Worker's src/statmap.js between the same two markers
    (a test compares them), and statCanon / statPeriod / statNested / statSame written to behave exactly like the Worker's. Unknown text = null = no automatic order (fail closed). Read only inside functions. */
 const STAT_MAP_V = "sm2";
@@ -15616,15 +15616,19 @@ const isPhone=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
 /* v5.81 (owner: "make ProphetX open up prefilled"): ProphetX opens a slip with the bet in it from its own id for that side (strike id), which the Worker looks up (GET /mine/prophetx/slip: the one game with exactly these two teams, then the one selection of that kind, team and line). No exact find: its home page. */
 /* v5.142 (owner 2026-12-05: "build props at ProphetX"): a player prop goes to the Worker (v3.165) as player, stat family, Over/Under and line; the Worker finds exactly one ProphetX selection or says why not. The families are the ones the Worker maps (PX_PROP_STATS); anything else is not sent. */
 var PX_PROP_FAMS=['pts','reb','ast','threes','pra','pr','pa','ra','blk','stl','tov','passyds','rushyds','recyds','rec','passtd','passatt','passcmp','int','sog','saves','blkshots','hits','tb','hr','rbi','runs','hrr','sb','outs','er','k'];
+/* v5.185 (owner 2026-12-25: "fix the ProphetX pick"): the question to the Worker named each team the SHORT way (ESPN: "Steelers"), and ProphetX lists the full name ("Pittsburgh Steelers"), so no game was ever found for a team sport. The short names stay as they were (home, away, team); the question now also carries the full names (hf, af) and the two team codes (hc, ac). The Worker (v3.215) accepts a game only when ProphetX’s name is exactly one of the two spellings, and checks the codes against the pick’s own game before anything is asked. A Worker that does not know the new words ignores them. */
+function pxFullName(x){ const l=String((x&&x.loc)||'').trim(), n=String((x&&x.nick)||'').trim(); if(!l || !n) return ''; const L=' '+nrmT(l)+' ', N=' '+nrmT(n)+' '; return N.indexOf(L)>=0 ? n : L.indexOf(N)>=0 ? l : l+' '+n; }   /* place and nickname ("Pittsburgh" + "Steelers"); when one already holds the other (a soccer club: "Newcastle United" twice) it is said once */
+function pxGameQ(AH){ const o={}; try{ const hf=pxFullName(AH[1]), af=pxFullName(AH[0]); if(hf) o.hf=hf; if(af) o.af=af; if(AH[1].abbr && AH[0].abbr){ o.hc=String(AH[1].abbr); o.ac=String(AH[0].abbr); } }catch(e){} return o; }   /* AH = [away, home], as giTeamsOf gives them */
 function pxPropQs(b,AH){ const start=b.start||(b.gameInfo&&b.gameInfo.startISO), d=start?new Date(start):null; if(!d || isNaN(d)) return null;
   const full=x=>x.name||((x.loc||'')+' '+(x.nick||'')).trim(), player=String(b.name||'').trim(), side=String(b.side||'').toUpperCase(), line=lineOfMarket(b.market), stat=statFam(statOfMarket(b.market));
   if(!player || !/^[OU]$/.test(side) || !(typeof line==='number' && isFinite(line)) || !PX_PROP_FAMS.includes(stat)) return null;
-  return new URLSearchParams({home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind:'prop', player, stat, side, line:String(line)}).toString(); }
+  return new URLSearchParams({home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind:'prop', player, stat, side, line:String(line), ...pxGameQ(AH) /* v5.185 */}).toString(); }
 function pxSlipQs(b){ const AH=giTeamsOf(b), kind=String(b&&b.kind||''); if(!AH || !/^(moneyline|spread|total|prop)$/.test(kind)) return null; if(kind==='prop') return pxPropQs(b,AH);   // v5.142
   if(kind!=='total' && isDrawRow(b)) return null;   /* v5.146: a Draw row carries the home team’s name: asking for it would put the HOME TEAM’s bet in the ticket, so a Draw is not asked */
   const full=x=>x.name||((x.loc||'')+' '+(x.nick||'')).trim(), start=b.start||(b.gameInfo&&b.gameInfo.startISO), d=start?new Date(start):null; if(!d || isNaN(d)) return null;
   const mk=String(b.market||'').match(/^([+-]?[\d.]+)/), line=mk?parseFloat(mk[1]):null, tx=kind==='total'?null:giTeamFor(b,b.team||b.name); if(kind!=='total' && !tx) return null;
   const p={home:full(AH[1]), away:full(AH[0]), start:d.toISOString(), kind}; if(tx) p.team=full(tx); if(kind!=='moneyline' && line!=null && isFinite(line)) p.line=String(line); if(kind==='total') p.side=String(b.side||sideOf(b)||'');
+  Object.assign(p, pxGameQ(AH)); if(tx && tx.abbr) p.tc=String(tx.abbr);   // v5.185 (owner 2026-12-25: "fix the ProphetX pick"): + the full team names and the team codes (pxGameQ), and the code of the pick’s own team (tc)
   if(pxSoccerMl(b)) return null;   /* v5.148 (review of v5.146, which sent way=3 here for EVERY soccer moneyline): a soccer moneyline is not asked at ProphetX. ProphetX lists two (a 2-way one, and a 90-minute 3-way one where a draw loses), the feeds name both kinds "Moneyline" on a card, and the wrong one is another bet. Until a card can say which one its price is for, there is no prefilled ticket, no Place at ProphetX and no Autopilot ProphetX pick for it (all three ask through this function). */
   return new URLSearchParams(p).toString(); }
 function pxNoPrefill(r){ try{ return /prophetx/i.test(String(r&&r.book||'')) && !pxSlipQs(rowAsBet(r)); }catch(e){ return false; } }   /* v5.128: a ProphetX card that cannot be prefilled says so in its tooltip */
